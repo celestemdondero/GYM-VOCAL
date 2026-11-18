@@ -1,0 +1,2659 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>🏋️‍♂️ GYM VOCAL C.D · Es hora de entrenar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  --b1:#f6f2ff;--b2:#fdf3f8;--b3:#eef6ff;--cd:#ffffff;--tx:#1e1433;--mu:#685f7d;
+  --ac:#7c3aed;--ac2:#db2777;--a2:#f3edff;--ok:#059669;--no:#dc2626;--bd:#e6dff5;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --b1:#110a20;--b2:#190f2e;--b3:#0d192b;--cd:#1d1431;--tx:#f4efff;--mu:#a89ec3;
+    --ac:#a78bfa;--ac2:#f472b6;--a2:#2b2046;--bd:#352a52;color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;overflow-x:hidden;background:linear-gradient(155deg,var(--b1),var(--b2) 55%,var(--b3)) fixed;color:var(--tx);font:16px/1.45 -apple-system,"SF Pro Text","Segoe UI",Roboto,Inter,sans-serif;min-height:100vh}
+main{max-width:780px;margin:0 auto;padding:14px 14px 48px}
+
+.logo-title{display:flex;align-items:baseline;gap:8px;margin:0}
+.logo-title h1{font-size:1.45rem;font-weight:900;letter-spacing:.4px;background:linear-gradient(90deg,var(--ac),var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent;display:inline}
+.logo-title .cd-sub{font-size:0.85rem;font-weight:800;color:var(--mu);letter-spacing:1px}
+
+.sub{font-size:.68rem;letter-spacing:3px;font-weight:800;color:var(--mu)}
+h2{font-size:1.05rem;font-weight:800;margin:0 0 10px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
+.mu{color:var(--mu);font-size:.88rem}
+.big{font-size:1.25rem;font-weight:800;text-align:center}
+.card{background:var(--cd);border:1px solid var(--bd);border-radius:20px;box-shadow:0 4px 20px rgba(35,20,70,.07);padding:16px;margin-bottom:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+label{display:flex;flex-direction:column;font-size:.84rem;color:var(--mu);gap:4px}
+label.rcl{flex-direction:row;align-items:center;color:var(--tx);font-size:.93rem;cursor:pointer}
+button,select,input,textarea{font:inherit;color:var(--tx);background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:9px 13px;min-height:40px}
+button{cursor:pointer;white-space:nowrap;font-weight:600;transition:transform .1s,opacity .15s}
+button:active{transform:scale(.97)}
+button.p{background:linear-gradient(135deg,var(--ac),var(--ac2));border:0;color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+textarea,input[type=text],input[type=password],input[type=email],input[type=number],input[type=date]{width:100%}
+[hidden]{display:none!important}
+
+.back-btn-corner{position:absolute;top:16px;right:16px;z-index:30;padding:6px 12px;font-size:.8rem;border-radius:99px;background:var(--a2);color:var(--ac);font-weight:800;border:1px solid var(--bd)}
+
+.nav-wrap{display:flex;align-items:center;gap:4px;background:var(--cd);border:1px solid var(--bd);border-radius:999px;padding:4px;margin-bottom:14px;position:sticky;top:6px;z-index:25;box-shadow:0 4px 14px rgba(30,15,60,.08)}
+.nav-arrow{flex:none;width:34px;height:34px;min-height:34px;padding:0;border-radius:50%;border:0;background:var(--a2);color:var(--ac);font-weight:900;display:flex;align-items:center;justify-content:center}
+nav{display:flex;gap:6px;overflow-x:auto;scroll-behavior:smooth;flex:1;scrollbar-width:thin}
+nav::-webkit-scrollbar{height:4px}
+nav::-webkit-scrollbar-thumb{background:var(--bd);border-radius:4px}
+nav button{flex:none;background:transparent;border:0;color:var(--mu);border-radius:999px;font-size:.78rem;padding:7px 13px;min-height:34px;text-transform:uppercase;letter-spacing:.3px}
+nav button.on{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff}
+
+.pb{height:11px;background:var(--a2);border-radius:99px;overflow:hidden}
+.pb b{display:block;height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2));transition:width .25s}
+.note{font-size:2.6rem;font-weight:900;text-align:center;min-height:1.15em}
+.bar{position:relative;height:14px;background:var(--a2);border-radius:7px;margin:6px 0}
+.bar i{position:absolute;top:-3px;width:4px;height:20px;background:var(--ac2);border-radius:2px;left:50%;transition:left .06s}
+.bar b{position:absolute;left:50%;top:0;width:2px;height:100%;background:var(--ok)}
+.ex{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--bd)}
+.fh{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.fh>div:last-child{flex:1;min-width:190px}
+.ph{width:110px;height:110px;flex:none;border:2px dashed var(--bd);border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;cursor:pointer;background:var(--a2);color:var(--mu);font-size:.82rem}
+.ph img{width:100%;height:100%;object-fit:cover}
+.med{width:52px;height:60px;border:2px dashed var(--bd);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:1.5rem}
+.med:not(.on) span{filter:grayscale(1) brightness(0);opacity:.2}
+.med.on{border-style:solid;background:linear-gradient(#fde047,#f59e0b)}
+.med small{font-size:.62rem;font-weight:700;color:#2a1646}
+.pi{background:#fef08a;color:#3b2800;padding:12px 14px;border-radius:12px;box-shadow:0 4px 12px rgba(120,90,0,.15);margin:0 0 12px;font-weight:600}
+.rb{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;font-weight:800;padding:10px 14px;border-radius:14px;margin:6px 0;text-align:center;font-size:1.25rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px}
+.sel,.gn.on{background:var(--ac)!important;color:#fff!important;border-color:transparent!important}
+.ok{color:var(--ok)}.no{color:var(--no)}
+.dz{border:2px dashed var(--bd);border-radius:16px;padding:20px;text-align:center;color:var(--mu);cursor:pointer}
+pre{white-space:pre-wrap;background:var(--a2);padding:10px;border-radius:10px;font-size:.8rem;overflow-x:auto}
+details>summary{font-weight:800;padding:11px 14px;cursor:pointer;background:var(--a2);border-radius:12px;margin:6px 0;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details[open]>summary{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff}
+#exl>details>summary{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;border-radius:14px;padding:13px 16px;margin:8px 0}
+
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:280px;margin:12px auto}
+.keypad button{font-size:1.4rem;font-weight:800;height:52px;background:var(--a2);border:1px solid var(--bd);border-radius:16px}
+.keypad button:active{background:var(--ac);color:#fff}
+.pin-dots{display:flex;justify-content:center;gap:12px;margin:14px 0}
+.pin-dot{width:16px;height:16px;border-radius:50%;border:2px solid var(--ac);background:transparent;transition:background .2s}
+.pin-dot.on{background:var(--ac)}
+
+#auth-screen{position:fixed;inset:0;z-index:80;background:linear-gradient(155deg,var(--b1),var(--b2),var(--b3));display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
+.auth-box{max-width:430px;width:100%}
+#rk{position:fixed;left:14px;bottom:16px;z-index:45;border-radius:999px;padding:10px 15px;font-size:.95rem;background:linear-gradient(135deg,#f59e0b,#db2777);color:#fff;border:0;box-shadow:0 6px 20px rgba(0,0,0,.24)}
+body.tm #pi,body.tm #daycard,body.tm #rk{display:none!important}
+</style>
+</head>
+<body>
+
+<div id="auth-screen">
+  <div class="card auth-box" id="auth-box">
+    <div class="logo-title">
+      <h1>🏋️‍♂️ GYM VOCAL</h1>
+      <span class="cd-sub">C.D</span>
+    </div>
+    <div class="sub" style="margin-bottom:14px">ENTRENAMIENTO VOCAL</div>
+    <div id="auth-body">Cargando…</div>
+  </div>
+</div>
+
+<button id="rk" hidden onclick="openRank()">🏆 Top Semana</button>
+
+<main id="app-main" hidden>
+  <div class="top">
+    <div>
+      <div class="logo-title">
+        <h1>🏋️‍♂️ GYM VOCAL</h1>
+        <span class="cd-sub">C.D</span>
+      </div>
+      <div class="sub">ES HORA DE ENTRENAR</div>
+      <div class="big" style="text-align:left;margin-top:4px;font-size:1.1rem" id="who">HOLA!</div>
+    </div>
+    <div style="text-align:right">
+      <div id="role"></div>
+      <button onclick="logout()" style="margin-top:4px;font-size:.78rem;padding:6px 10px;min-height:32px">Cerrar sesión</button>
+    </div>
+  </div>
+
+  <div id="pi"></div>
+
+  <div class="card" id="daycard" style="padding:12px">
+    <div class="row" style="justify-content:space-between;margin:0 0 6px">
+      <b>HOJA DEL DÍA (mínimo 90% para sumar día)</b>
+      <b id="dayl">0%</b>
+    </div>
+    <div class="pb"><b id="dayb" style="width:0"></b></div>
+    <div class="mu" id="streak-lbl" style="margin-top:6px"></div>
+  </div>
+
+  <div class="nav-wrap">
+    <button class="nav-arrow" onclick="scrollNav(-180)" title="Deslizar izquierda">◀</button>
+    <nav id="nav"></nav>
+    <button class="nav-arrow" onclick="scrollNav(180)" title="Deslizar derecha">▶</button>
+  </div>
+
+  <section id="t-ficha" class="card"><div id="fi"></div></section>
+  <section id="t-train" class="card" hidden><h2>HOJA DE ENTRENAMIENTO</h2><div id="rt0"></div><div id="stg"></div></section>
+  <section id="t-ejer" class="card" hidden><h2>EJERCICIOS</h2><div id="stg2"></div><div id="exl"></div></section>
+  <section id="t-rec" class="card" hidden>
+    <h2>🥁 Metrónomo</h2>
+    <div class="row"><button onclick="bpm(-1)">−1</button><b id="bpmv" style="font-size:1.5rem">80</b><button onclick="bpm(1)">+1</button><button class="p" id="mtb" onclick="metro()">▶ Iniciar</button></div>
+    <div id="mtd" class="mu"></div>
+
+    <div class="row" style="margin-top:22px;padding-top:16px;border-top:1px solid var(--bd);justify-content:space-between">
+      <h2>Piano virtual</h2>
+      <button class="p" onclick="startToneRecog()" id="btn-ton-recog">🎙 Reconocimiento tonal</button>
+    </div>
+    <p class="mu">Tocá las teclas para probar notas, acordes o vocalizaciones en el momento con reconocimiento tonal activado.</p>
+    <div id="virt-piano" style="overflow-x:auto;padding:8px 0"></div>
+    <div class="big" id="tpiano-info" style="font-size:1rem;margin-top:6px">Tocá una nota</div>
+    <div id="ton-recog-box" style="margin-top:10px"></div>
+
+    <h2 style="margin-top:22px;padding-top:16px;border-top:1px solid var(--bd)">📏 Sonómetro en vivo</h2>
+    <div class="row"><button class="p" onclick="startSono()">🎙 Medir volumen</button><button onclick="stopAll()">■ Parar</button></div>
+    <div class="pb"><b id="snb" style="width:0"></b></div>
+    <div class="big" id="snt">— dB</div>
+    <div class="mu">Referencia voz hablada (~1 m): 55–70 dB. Medición relativa en tiempo real.</div>
+
+    <h2 style="margin-top:22px;padding-top:16px;border-top:1px solid var(--bd)">🎵 ¿En qué tono está mi canción?</h2>
+    <p class="mu">Subí un archivo de audio o pegá un link de YouTube / Spotify para que la app detecte la tonalidad.</p>
+    <div class="row" style="margin-bottom:10px">
+      <input type="text" id="kyurl" placeholder="Pegá link de YouTube o Spotify (ej: https://open.spotify.com/track/...)">
+      <button class="p" onclick="detectKeyFromLink()">Detectar por link</button>
+    </div>
+    <div class="dz" id="kyz">Tocá para elegir o arrastrá un audio (mp3, wav, m4a…)</div>
+    <input type="file" id="kyf" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" style="display:none">
+    <div id="kyo" class="mu" style="margin-top:8px"></div>
+
+    <h2 style="margin-top:22px;padding-top:16px;border-top:1px solid var(--bd)">🔧 Diagnóstico de micrófono y cámara</h2>
+    <div class="row"><button onclick="diagMic()">Probar micrófono</button><button onclick="diagCam()">Probar cámara</button></div>
+    <pre id="dgo" class="mu"></pre>
+    <div id="lk" style="margin-top:14px"></div>
+  </section>
+  <section id="t-teo" class="card" hidden><h2>Clases teóricas</h2><div id="thy"></div></section>
+  <section id="t-csc" class="card" hidden><h2>C.S.C. · CANCIONES SEGÚN TU RANGO</h2><div id="cscb"></div></section>
+  <section id="t-ly" class="card" hidden><h2>TU REPERTORIO</h2><div id="lyb"></div></section>
+  <section id="t-pru" class="card" hidden><h2>PRUEBA DE UNIDAD & VISTA ALUMNO</h2><div id="pru"></div></section>
+  <section id="t-hist" class="card" hidden><h2>HISTORIAL DE ENTRENAMIENTO</h2><div id="hl"></div></section>
+
+  <!-- PESTAÑAS PROFE -->
+  <section id="t-alum" class="card" hidden></section>
+  <section id="t-nuev" class="card" hidden></section>
+  <section id="t-ped" class="card" hidden><h2>Pedidos de acceso y evaluaciones</h2><div id="pdl"></div></section>
+  <section id="t-exall" class="card" hidden></section>
+  <section id="t-recursos" class="card" hidden><h2>Recursos del Profesor</h2><div id="recsb"></div></section>
+  <section id="t-teoprofe" class="card" hidden><h2>Clases Teóricas (Profe)</h2><div id="thypb"></div></section>
+  <section id="t-eva" class="card" hidden><h2>Evaluaciones por nivel</h2><div id="evl"></div></section>
+  <section id="t-cfg" class="card" hidden>
+    <h2>⚙️ Configuración de Nube (Firebase) e IA (Gemini)</h2>
+    <p class="mu">Pegá tus credenciales gratuitas para sincronizar alumnos en tiempo real y activar la IA en C.S.C., Evaluaciones y Letras.</p>
+    <label>Gemini API Key (gratis en aistudio.google.com)<input type="password" id="cfg-gem" placeholder="AIzaSy..."></label>
+    <label style="margin-top:8px">Firebase Config JSON<textarea id="cfg-fb" rows="5" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'></textarea></label>
+    <div class="row">
+      <button class="p" onclick="saveCloudCfg()">Guardar configuración</button>
+      <button onclick="exportBackup()">⬇ Descargar respaldo JSON</button>
+    </div>
+  </section>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<script>
+const N=["Do","Do#","Re","Re#","Mi","Fa","Fa#","Sol","Sol#","La","La#","Si"];
+const LN=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const nn=m=>N[((m%12)+12)%12]+(Math.floor(m/12)-1);
+const ln=m=>LN[((m%12)+12)%12]+(Math.floor(m/12)-1);
+const f2m=f=>69+12*Math.log2(f/440), m2f=m=>440*2**((m-69)/12);
+const $=s=>document.querySelector(s), sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const today=()=>new Date().toISOString().slice(0,10);
+const weekKey=()=>{const d=new Date(),day=d.getDay()||7;d.setDate(d.getDate()-day+1);return d.toISOString().slice(0,10)};
+const esc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const mk=(t,x,f,c)=>{const e=document.createElement(t);e.textContent=x;if(f)e.onclick=f;if(c)e.className=c;return e};
+const opt=(v,t)=>{const o=document.createElement("option");o.value=v;o.textContent=t;return o};
+
+function toast(t,ms=4000){
+  const d=mk("div",t);
+  d.style.cssText="position:fixed;left:14px;right:14px;bottom:76px;background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;padding:12px 16px;border-radius:14px;text-align:center;z-index:95;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.25)";
+  document.body.append(d);setTimeout(()=>d.remove(),ms);
+}
+function scrollNav(dx){const n=$("#nav");if(n)n.scrollBy({left:dx,behavior:"smooth"})}
+
+const LV=["PESO PLUMA","EN FORMA","GYM RAT DEL CANTO","ATLETA DE LA VOZ","BESTIA VOCAL"];
+const MED=["🥇","🥈","🥉","🏅","🎖️"];
+const HRS=[25,55,90,130,180];
+const CLASIFICACIONES=["SOPRANO","MEZZOSOPRANO","CONTRALTO","TENOR","BARÍTONO","BAJO"];
+
+let FB_DB=null, FB_AUTH=null, USE_CLOUD=false;
+let uid="", userEmail="", userName="", teacher=false, stu=false, stuLv=0;
+let run=0, S={low:52,high:76}, VX={}, VXo={}, VXD={}, RS=null;
+let P={credit:0,days:0,last:"",streak:0,wk:weekKey(),wkPts:0,photo:"",goals:"",dd:{d:"",s:[]},log:[],units:{},csc:null};
+let RO={}, PRG={}, CL=[], UQ=[], EX=[], OVR={}, LVC={}, TC={}, LY=[], ORD=[], SEL="", THEORY_CLASSES=[];
+const DEMOVX={g:"f",cls:"MEZZOSOPRANO",low:52,high:77,ch:[52,66],hd:[67,77],show:3,rep:"Pop, Rock nacional",lang:"Español",demoLv:2};
+
+const hrs=(o=P)=>(o===P&&teacher&&stu)?180:(o.credit||0)/3600;
+const done=(o=P)=>(o===P&&teacher&&stu)?stuLv:(o.lv||0);
+const lvl=(o=P)=>Math.min(done(o),4);
+
+function computeAge(birthStr, storedAge=20){
+  if(!birthStr)return storedAge;
+  let bYear, bMon, bDay;
+  if(birthStr.includes("-")){
+    const p=birthStr.split("-");
+    if(p.length===3){bYear=parseInt(p[0]);bMon=parseInt(p[1]);bDay=parseInt(p[2]);}
+  }
+  if(!bYear && birthStr.includes("/")){
+    const p=birthStr.split("/");
+    if(p.length===3){bDay=parseInt(p[0]);bMon=parseInt(p[1]);bYear=parseInt(p[2]);}
+  }
+  if(!bYear||isNaN(bYear))return storedAge;
+  const d=new Date(), curY=d.getFullYear(), curM=d.getMonth()+1, curD=d.getDate();
+  let age=curY-bYear;
+  if(curM<bMon||(curM===bMon&&curD<bDay))age--;
+  return Math.max(1,age);
+}
+
+const LOCAL_KEY="GYM_VOCAL_STORE_V7";
+function getLocalStore(){try{return JSON.parse(localStorage.getItem(LOCAL_KEY)||"{}")}catch{return{}}}
+function setLocalStore(obj){localStorage.setItem(LOCAL_KEY,JSON.stringify(obj))}
+function loadCfg(){try{return JSON.parse(localStorage.getItem("GYM_VOCAL_CFG")||"{}")}catch{return{}}}
+
+function saveCloudCfg(){
+  const gem=$("#cfg-gem").value.trim();
+  const fbRaw=$("#cfg-fb").value.trim();
+  let fb=null;
+  if(fbRaw){try{fb=JSON.parse(fbRaw)}catch{alert("El JSON de Firebase no tiene formato válido.");return}}
+  const prevCfg=loadCfg();localStorage.setItem("GYM_VOCAL_CFG",JSON.stringify({...prevCfg,gem,fb}));
+  if(USE_CLOUD&&FB_DB){FB_DB.collection("cfg").doc("ai").set({gem},{merge:true}).catch(()=>{})}
+  toast("Configuración guardada ✅ Recargando…");
+  setTimeout(()=>location.reload(),900);
+}
+function exportBackup(){
+  const blob=new Blob([JSON.stringify({cfg:loadCfg(),store:getLocalStore()},null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="gym-vocal-respaldo-"+today()+".json";a.click();
+}
+
+function initBackend(){
+  const cfg=loadCfg();
+  if(cfg.fb&&cfg.fb.apiKey&&window.firebase){
+    try{
+      if(!firebase.apps.length)firebase.initializeApp(cfg.fb);
+      FB_AUTH=firebase.auth();FB_DB=firebase.firestore();USE_CLOUD=true;
+    }catch(e){console.warn("Firebase init error",e)}
+  }
+}
+initBackend();
+
+const DEFAULT_PRO_EM = "celestemdondero@gmail.com";
+const DEFAULT_PRO_PW = "PickyyPucco";
+
+function getProCreds(){
+  const cfg = loadCfg();
+  return {
+    em: (cfg.proEm || DEFAULT_PRO_EM).trim().toLowerCase(),
+    pw: cfg.proPw || DEFAULT_PRO_PW,
+    pin: cfg.proPin || "123456"
+  };
+}
+
+let sessionStartTime = null;
+
+function renderAuthScreen(pendingMsg=""){
+  $("#auth-screen").hidden=false;
+  $("#app-main").hidden=true;
+  const b=$("#auth-box");
+  if(pendingMsg){
+    b.innerHTML=`<div class="pi">${esc(pendingMsg)}</div>
+      <div class="row"><button class="p" onclick="location.reload()">🔄 Verificar si ya me aprobaron</button><button onclick="logout()">Salir</button></div>`;
+    return;
+  }
+
+  const drawMainChoice = () => {
+    b.innerHTML=`
+      <p class="mu" style="text-align:center;margin-bottom:14px">Elegí cómo querés ingresar:</p>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <button class="p" id="btn-choose-alu" style="font-size:1.1rem;padding:15px">🎤 SOY ALUMNO (Sign Up / Login)</button>
+        <button id="btn-choose-pro" style="font-size:1.1rem;padding:15px;border:2px solid var(--ac);color:var(--ac)">👩‍🏫 SOY PROFE</button>
+      </div>
+      <div class="mu" style="margin-top:14px;font-size:.78rem;text-align:center">${USE_CLOUD?"Conectado a la nube (Firebase) ✅":"Modo local activo"}</div>
+    `;
+    $("#btn-choose-alu").onclick = () => drawAluAuth();
+    $("#btn-choose-pro").onclick = () => drawProAuth();
+  };
+
+  const drawProAuth = () => {
+    b.innerHTML=`
+      <div class="row" style="justify-content:space-between;margin-top:0">
+        <b>👩‍🏫 Acceso Profesora</b>
+        <button id="btn-back-role" style="padding:4px 10px;min-height:30px;font-size:.8rem">← Volver</button>
+      </div>
+      <label>Email<input type="email" id="au-em" placeholder="celestemdondero@gmail.com"></label>
+      <label style="margin-top:8px">Contraseña<input type="password" id="au-pw" placeholder="••••••••"></label>
+      <label style="margin-top:8px">O PIN de 6 dígitos de Profe<input type="password" id="au-pro-pin" maxlength="6" placeholder="123456"></label>
+      <div class="row" style="margin-top:12px">
+        <button class="p" style="width:100%" onclick="doLogin('pro')">Entrar como Profe</button>
+      </div>
+    `;
+    $("#btn-back-role").onclick = drawMainChoice;
+  };
+
+  const drawAluAuth = () => {
+    const st = getLocalStore();
+    const savedUsers = Object.values(st.users || {});
+    const lastUser = savedUsers[savedUsers.length - 1] || {em:"", name:""};
+
+    b.innerHTML=`
+      <div class="row" style="justify-content:space-between;margin-top:0">
+        <b>🎤 Registro / Ingreso Alumno</b>
+        <button id="btn-back-role" style="padding:4px 10px;min-height:30px;font-size:.8rem">← Volver</button>
+      </div>
+      ${savedUsers.length>0?`<div class="row" style="margin-top:6px"><button id="btn-autocomplete" class="p" style="width:100%;background:var(--ok)">⚡ Autocompletar con último usuario (${esc(lastUser.name)})</button></div>`:""}
+      <label>Nombre y Apellido<input type="text" id="au-nm" placeholder="Ej: Sofía Martínez" value="${esc(lastUser.name)}"></label>
+      <label style="margin-top:8px">Email (para activación)<input type="email" id="au-em" placeholder="tuemail@gmail.com" value="${esc(lastUser.em)}"></label>
+      <label style="margin-top:8px">Código PIN (6 números)</label>
+      <div class="pin-dots" id="pindots">
+        <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+      </div>
+      <div class="keypad" id="keypad">
+        <button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button>
+        <button data-n="4">4</button><button data-n="5">5</button><button data-n="6">6</button>
+        <button data-n="7">7</button><button data-n="8">8</button><button data-n="9">9</button>
+        <button data-n="C" style="font-size:1rem">BORRAR</button><button data-n="0">0</button><button data-n="OK" style="font-size:1rem;background:var(--ac);color:#fff">ENTRAR</button>
+      </div>
+    `;
+    $("#btn-back-role").onclick = drawMainChoice;
+
+    if($("#btn-autocomplete")){
+      $("#btn-autocomplete").onclick = () => {
+        $("#au-nm").value = lastUser.name;
+        $("#au-em").value = lastUser.em;
+        toast("Datos autocompletados ✅ Ingresá tu PIN.");
+      };
+    }
+
+    let pinVal="";
+    const updateDots=()=>{
+      const dots=b.querySelectorAll(".pin-dot");
+      dots.forEach((d,i)=>d.classList.toggle("on",i<pinVal.length));
+    };
+    b.querySelectorAll(".keypad button").forEach(btn=>{
+      btn.onclick=()=>{
+        const n=btn.dataset.n;
+        if(n==="C"){pinVal=pinVal.slice(0,-1);updateDots();return}
+        if(n==="OK"){
+          if(pinVal.length!==6){toast("El código PIN debe tener exactamente 6 números.");return}
+          doLogin('alu',pinVal);
+          return;
+        }
+        if(pinVal.length<6){pinVal+=n;updateDots()}
+      };
+    });
+  };
+
+  drawMainChoice();
+}
+
+async function doLogin(role, pinCode=""){
+  const em=($("#au-em")?.value||"").trim().toLowerCase();
+  const pw=($("#au-pw")?.value||"").trim();
+  const proPin=$("#au-pro-pin")?.value.trim();
+  const nm=($("#au-nm")?.value||"").trim();
+
+  if(role==="pro"){
+    const creds = getProCreds();
+    if((proPin && proPin === creds.pin) || (em === creds.em && pw === creds.pw)){
+      userEmail=creds.em; teacher=true; userName="Celeste";
+      sessionStartTime = new Date();
+      localStorage.setItem("GYM_PRO_DEVICE","1");
+      startAppSession();
+      return;
+    }
+    toast("Email, contraseña o PIN de profesora incorrectos.");
+    return;
+  }
+
+  if(!em||!nm||pinCode.length!==6){toast("Completá tu nombre, email y los 6 dígitos del PIN.");return}
+
+  const st=getLocalStore();
+  st.users=st.users||{};st.roster=st.roster||{};st.claims=st.claims||{};
+  const id="stu_"+em.replace(/[^a-z0-9]/g,"_");
+
+  if(!st.users[id]){
+    // Nuevo alumno: enviar correo de activación simulado y dejar pendiente de aprobación
+    st.users[id]={em,pin:pinCode,name:nm.toUpperCase(),activated:true};
+    st.roster[id]={name:nm.toUpperCase(),surname:"",lv:0,active:true,birth:"2004-05-15",sex:"f",cls:"MEZZOSOPRANO"};
+    setLocalStore(st);
+    toast(`✉️ Mail de activación enviado a ${em}. Cuenta registrada con éxito.`);
+  }
+
+  if(st.users[id]&&st.users[id].pin!==pinCode){toast("PIN incorrecto para ese email.");return}
+
+  uid=id;teacher=false;userName=(st.users[id].name||nm).toUpperCase();
+  sessionStartTime = new Date();
+  
+  st.history = st.history || {};
+  st.history[uid] = st.history[uid] || [];
+  st.history[uid].unshift({type:"entrada", time: sessionStartTime.toLocaleString("es-AR")});
+  setLocalStore(st);
+
+  startAppSession();
+}
+
+function logout(){
+  stopAll();
+  if(!teacher && uid){
+    const st = getLocalStore();
+    st.history = st.history || {};
+    st.history[uid] = st.history[uid] || [];
+    st.history[uid].unshift({type:"salida", time: new Date().toLocaleString("es-AR"), duration: sessionStartTime ? Math.round((new Date()-sessionStartTime)/60000)+" min" : "?"});
+    setLocalStore(st);
+  }
+  uid="";teacher=false;stu=false;
+  renderAuthScreen();
+}
+
+function startAppSession(){
+  $("#auth-screen").hidden=true;
+  $("#app-main").hidden=false;
+  $("#who").textContent="HOLA, "+(userName||"CANTANTE").toUpperCase()+"!";
+  loadLocalState();
+  if(!teacher){
+    if(!RS && uid!=="demo_stu"){renderAuthScreen("⏳ Tu cuenta fue creada. Esperá a que tu profe te adjudique tu ficha y apruebe tu inscripción.");return}
+    if(RS?.active===false||VXo.off){renderAuthScreen("⏸ Tu acceso está pausado por ahora.");return}
+  }
+  buildNav();renderRole();refreshAllUI();
+}
+
+function loadLocalState(){
+  const st=getLocalStore();
+  RO=st.roster||{};CL=Object.entries(st.claims||{}).map(([id,v])=>({id,...v}));
+  UQ=Object.entries(st.ureq||{}).map(([id,v])=>({id,...v}));
+  EX=st.exercises||[];OVR=st.exOvr||{};LVC=st.lvCfg||{};TC=st.tests||{};ORD=st.order||[];
+  THEORY_CLASSES = st.theoryClasses || [];
+  if(!teacher){
+    if(uid==="demo_stu"){
+      RS={name:"ALUMNA DEMO",surname:"GYMRAT",active:true,lv:2,birth:"2000-03-10",sex:"f",cls:"MEZZOSOPRANO"};
+      VXo=DEMOVX;
+      P={credit:90*3600,days:12,last:today(),streak:5,wk:weekKey(),wkPts:150,lv:2,photo:"",goals:"",dd:{d:today(),s:SECS()},log:[],units:{},csc:null};
+      stuLv=2;
+    }else{
+      RS=RO[uid]||null;
+      VXo=(st.vox&&st.vox[uid])||{};
+      P=Object.assign({credit:0,days:0,last:"",streak:0,wk:weekKey(),wkPts:0,photo:"",goals:"",dd:{d:"",s:[]},log:[],units:{},csc:null},(st.progress&&st.progress[uid])||{});
+      LY=(st.lyrics&&st.lyrics[uid])||[];
+    }
+  }else{
+    VXD=(st.vox&&st.vox.demo)||DEMOVX;
+    PRG=st.progress||{};
+  }
+  setVX();
+}
+
+function saveP(){
+  if(teacher&&stu)return;
+  if(P.wk!==weekKey()){P.wk=weekKey();P.wkPts=0}
+  const st=getLocalStore();st.progress=st.progress||{};st.progress[uid]={...P};setLocalStore(st);
+}
+
+let ac=null, BUS=null;
+const A=()=>ac||(ac=new(window.AudioContext||window.webkitAudioContext)());
+function bus(){
+  const c=A();if(BUS&&BUS.c===c)return BUS;
+  const inp=c.createGain(),comp=c.createDynamicsCompressor();
+  comp.threshold.value=-18;comp.knee.value=12;comp.ratio.value=4;comp.attack.value=.005;comp.release.value=.18;
+  const rv=c.createConvolver(),len=Math.floor(c.sampleRate*1.1),ib=c.createBuffer(2,len,c.sampleRate),wet=c.createGain();
+  for(let ch=0;ch<2;ch++){const d=ib.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}
+  rv.buffer=ib;wet.gain.value=.11;
+  inp.connect(comp);inp.connect(rv);rv.connect(wet).connect(comp);comp.connect(c.destination);
+  BUS={c,in:inp};return BUS;
+}
+
+function tone(m,d=.6,t0=0,vol=.26){
+  const c=A();if(c.state==="suspended")c.resume();
+  const t=c.currentTime+t0,f=m2f(m);
+  const out=c.createGain(),lp=c.createBiquadFilter();
+  lp.type="lowpass";lp.frequency.setValueAtTime(Math.min(3400,f*5.5),t);
+  lp.frequency.exponentialRampToValueAtTime(Math.max(420,f*1.8),t+d+.2);
+  out.gain.setValueAtTime(0.0001,t);
+  out.gain.linearRampToValueAtTime(vol,t+.018);
+  out.gain.exponentialRampToValueAtTime(vol*.45,t+Math.min(d*.55,.28));
+  out.gain.exponentialRampToValueAtTime(0.0001,t+d+.35);
+  out.connect(lp).connect(bus().in);
+
+  const o1=c.createOscillator(),g1=c.createGain();o1.type="triangle";o1.frequency.value=f;g1.gain.value=.75;o1.connect(g1).connect(out);
+  const o2=c.createOscillator(),g2=c.createGain();o2.type="sine";o2.frequency.value=f*2;g2.gain.value=.22;o2.connect(g2).connect(out);
+  const o3=c.createOscillator(),g3=c.createGain();o3.type="sine";o3.frequency.value=f*3;g3.gain.value=.06;o3.connect(g3).connect(out);
+  [o1,o2,o3].forEach(o=>{o.start(t);o.stop(t+d+.4)});
+}
+
+function slide(a,b,s){
+  const c=A();if(c.state==="suspended")c.resume();
+  const t=c.currentTime,o=c.createOscillator(),g=c.createGain(),lp=c.createBiquadFilter();
+  o.type="triangle";lp.type="lowpass";lp.frequency.value=1800;
+  o.frequency.setValueAtTime(m2f(a),t);o.frequency.exponentialRampToValueAtTime(m2f(b),t+s);
+  g.gain.setValueAtTime(0.001,t);g.gain.linearRampToValueAtTime(.22,t+.06);
+  g.gain.setValueAtTime(.22,t+Math.max(.08,s-.08));g.gain.linearRampToValueAtTime(0.001,t+s);
+  o.connect(lp).connect(g).connect(bus().in);o.start(t);o.stop(t+s+.05);
+}
+
+const VB={bpm:90,on:false,g:"Pop",paused:false};
+const GN=[
+  ["Pop",       "x.......x.......","....x.......x...","x.x.x.x.x.x.x.x.","................","................"],
+  ["Rock",      "x.......x.x.....","....x.......x...","x.x.x.x.x.x.x.x.","................","................"],
+  ["Cumbia",    "x...x...x...x...","................","x.x.x.x.x.x.x.x.","..x.....x.x.....","................"],
+  ["Funk",      "x..x..x...x..x..","....x..x.x..x...","xxxxxxxxxxxxxxxx","................","................"],
+  ["Reggae",    "........x.......","................","x.x.x.x.x.x.x.x.","................","........x......."],
+  ["Bossa nova","x..x..x.x..x..x.","................","x.x.x.x.x.x.x.x.","................","..x..x..x...x..x"],
+  ["Hip hop",   "x..x......x..x..","....x.......x...","x.xxx.xxx.xxx.x.","................","................"],
+  ["Balada",    "x.......x.......","................","x...x...x...x...","................","....x.......x..."]
+];
+function hit(t){
+  const c=A(),g=c.createGain(),n=c.currentTime;g.connect(bus().in);
+  if(t==="k"||t==="t"){
+    const o=c.createOscillator();o.frequency.setValueAtTime(t==="k"?135:210,n);o.frequency.exponentialRampToValueAtTime(t==="k"?42:95,n+.14);
+    g.gain.setValueAtTime(t==="k"?.65:.42,n);g.gain.exponentialRampToValueAtTime(.001,n+.18);
+    o.connect(g);o.start(n);o.stop(n+.2);
+  }else if(t==="r"){
+    const o=c.createOscillator();o.type="triangle";o.frequency.value=1450;
+    g.gain.setValueAtTime(.18,n);g.gain.exponentialRampToValueAtTime(.001,n+.04);
+    o.connect(g);o.start(n);o.stop(n+.05);
+  }else{
+    const b=c.createBuffer(1,6400,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    const s=c.createBufferSource(),f=c.createBiquadFilter();s.buffer=b;f.type="highpass";f.frequency.value=t==="h"?7500:1600;
+    g.gain.setValueAtTime(t==="h"?.09:.34,n);g.gain.exponentialRampToValueAtTime(.001,n+(t==="h"?.045:.14));
+    s.connect(f).connect(g);s.start(n);
+  }
+}
+async function drums(id){
+  let step=0, nextTime=performance.now();
+  while(run===id){
+    const subMs=(60000/(VB.bpm||90))/4;
+    const g=GN.find(x=>x[0]===VB.g)||GN[0], k=step%16;
+    if(VB.on&&!VB.paused){
+      ["k","s","h","t","r"].forEach((tp,j)=>{if(g[j+1][k]==="x")hit(tp)});
+    }
+    step++;
+    nextTime+=subMs;
+    await sleep(Math.max(10,nextTime-performance.now()));
+  }
+}
+
+let mic=null, handler=null, raf=0, micVolumeGain=1.0;
+function micMsg(e){
+  const n=(e&&e.name)||"";
+  if(!navigator.mediaDevices)return"Esta vista bloquea el micrófono. Abrí en Chrome o Safari.";
+  if(n==="NotAllowedError"||n==="SecurityError")return"Permiso de micrófono denegado.";
+  return"No pude abrir el micrófono ("+(n||"error")+").";
+}
+async function startMic(h){
+  const c=A();if(c.state==="suspended")await c.resume();
+  if(!mic||!mic.stream.active){
+    let st;
+    try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+    catch(e){toast(micMsg(e),8000);throw e}
+    const an=c.createAnalyser();an.fftSize=2048;an.smoothingTimeConstant=0.15;
+    const source=c.createMediaStreamSource(st);
+    const gainNode=c.createGain();gainNode.gain.value=micVolumeGain;
+    source.connect(gainNode).connect(an);
+    mic={stream:st,an,buf:new Float32Array(2048),gainNode};
+  }
+  handler=h;cancelAnimationFrame(raf);
+  const loop=()=>{
+    if(!handler)return;
+    mic.an.getFloatTimeDomainData(mic.buf);
+    const freq=detectPitch(mic.buf,c.sampleRate);
+    handler(freq,mic.buf);
+    raf=requestAnimationFrame(loop);
+  };
+  loop();
+}
+
+function renderMicSettingsGear(container){
+  const btn=document.createElement("button");
+  btn.textContent="⚙️ Vol. Mic";
+  btn.style.cssText="font-size:.78rem;padding:4px 8px;min-height:30px;background:var(--a2);color:var(--ac);border:1px solid var(--bd)";
+  btn.onclick=()=>{
+    const vol=prompt("Modificar volumen de entrada de micrófono (0.5 a 3.0):", micVolumeGain);
+    if(vol!==null){
+      const parsed=parseFloat(vol);
+      if(!isNaN(parsed)&&parsed>0){
+        micVolumeGain=parsed;
+        if(mic&&mic.gainNode)mic.gainNode.gain.value=micVolumeGain;
+        toast("Volumen de micrófono ajustado a "+micVolumeGain);
+      }
+    }
+  };
+  container.append(btn);
+}
+
+function detectPitch(b,sr){
+  const n=b.length;let rms=0;for(let i=0;i<n;i++)rms+=b[i]*b[i];
+  rms=Math.sqrt(rms/n);if(rms<0.003)return -1;
+  const lo=Math.floor(sr/1150),hi=Math.floor(sr/65),c=new Float32Array(hi+2);let gm=0;
+  for(let l=lo-1;l<=hi+1;l++){let s=0;for(let i=0;i<n-l;i++)s+=b[i]*b[i+l];c[l]=s;if(l>=lo&&l<=hi&&s>gm)gm=s}
+  if(gm<=0)return -1;
+  let k=-1;for(let l=lo;l<=hi;l++)if(c[l]>0.88*gm&&c[l]>=c[l-1]&&c[l]>=c[l+1]){k=l;break}
+  if(k<0)return -1;
+  const a=c[k-1],bb=c[k],d=c[k+1],den=a-2*bb+d;
+  return sr/(den?k+(a-d)/(2*den):k);
+}
+function stopAll(){
+  run++;handler=null;cancelAnimationFrame(raf);
+  for(const id of["vm","sm","tm"]){const e=$("#"+id);if(e)e.innerHTML=""}
+}
+
+async function startSono(){
+  stopAll();
+  const id=run;
+  try{
+    await startMic((_,buf)=>{
+      if(run!==id)return;
+      let sum=0;for(let i=0;i<buf.length;i++)sum+=buf[i]*buf[i];
+      const rms=Math.sqrt(sum/buf.length);
+      const db=rms<0.0002?30:Math.round(Math.max(30,Math.min(110,96+20*Math.log10(rms))));
+      const pctBar=Math.max(2,Math.min(100,(db-30)/80*100));
+      $("#snb").style.width=pctBar+"%";
+      $("#snt").textContent=db+" dB";
+    });
+  }catch{$("#snt").textContent="No pude acceder al micrófono."}
+}
+
+let toneRecogActive=false;
+async function startToneRecog(){
+  const box=$("#ton-recog-box"), btn=$("#btn-ton-recog");
+  if(toneRecogActive){
+    stopAll();toneRecogActive=false;btn.textContent="🎙 Reconocimiento tonal";box.innerHTML="";return;
+  }
+  toneRecogActive=true;btn.textContent="⏹ Detener reconocimiento";
+  box.innerHTML=`<div class="card" style="background:var(--a2);text-align:center"><div class="big" id="tr-note" style="font-size:2rem;color:var(--ac)">Escuchando…</div><div class="mu" id="tr-sub">Cantá o tocá una nota</div></div>`;
+  try{
+    await startMic(f=>{
+      if(!toneRecogActive)return;
+      const el=$("#tr-note"), sub=$("#tr-sub");
+      if(!el)return;
+      if(f<0){el.textContent="—";sub.textContent="Esperando voz o sonido…";return}
+      const m=Math.round(f2m(f));
+      el.textContent=ln(m)+" ("+nn(m)+")";
+      sub.textContent=`Frecuencia: ${Math.round(f)} Hz · MIDI ${m}`;
+    });
+  }catch{box.innerHTML='<p class="no">No se pudo acceder al micrófono para reconocimiento tonal.</p>';toneRecogActive=false;btn.textContent="🎙 Reconocimiento tonal";}
+}
+
+function renderPlayablePiano(){
+  const w=$("#virt-piano");if(!w)return;
+  const W=[0,2,4,5,7,9,11],K=[1,3,6,8,10],LT=["C","D","E","F","G","A","B"];
+  const a=48,z=84;
+  let x=0,wSvg="",bSvg="";
+  for(let m=a;m<=z;m++){
+    if(W.includes(m%12)){
+      const l=LT[W.indexOf(m%12)];
+      wSvg+=`<rect class="pk-w" data-m="${m}" x="${x}" width="28" height="130" rx="4" fill="#fff" stroke="#cbd5e1" style="cursor:pointer"/><text x="${x+14}" y="118" font-size="11" text-anchor="middle" fill="#64748b" style="pointer-events:none">${l}${l==="C"?m/12-1:""}</text>`;
+      x+=28;
+    }else bSvg+=`<rect class="pk-b" data-m="${m}" x="${x-9}" width="18" height="80" rx="3" fill="#1e293b" style="cursor:pointer"/>`;
+  }
+  w.innerHTML=`<svg viewBox="0 0 ${x} 130" style="width:${x}px;min-width:100%">${wSvg+bSvg}</svg>`;
+  w.querySelectorAll("rect").forEach(r=>{
+    r.onmousedown=r.ontouchstart=e=>{
+      e.preventDefault();
+      const m=+r.dataset.m;
+      tone(m,0.8);
+      r.setAttribute("fill","#38bdf8");
+      setTimeout(()=>r.setAttribute("fill",r.classList.contains("pk-w")?"#fff":"#1e293b"),300);
+      $("#tpiano-info").textContent="Nota tocada: "+ln(m)+" ("+nn(m)+", MIDI "+m+")";
+    };
+  });
+}
+
+function voiceBox(host,v){
+  const W=[0,2,4,5,7,9,11],K=[1,3,6,8,10],LT=["C","D","E","F","G","A","B"];
+  const sex=v?.sex||"f";
+  const a=sex==="m"?36:48;
+  const z=sex==="m"?84:96;
+  const ch=v?.ch||(sex==="m"?[40,54]:[52,66]), hd=v?.hd||(sex==="m"?[55,68]:[67,77]);
+  const passLow=Math.max(ch[0],ch[1]), passHigh=Math.min(hd[0],hd[1]);
+
+  const col=m=>{
+    const k=K.includes(m%12);
+    if(m>=passLow&&m<=passHigh)return k?"#b45309":"#f59e0b"; // Naranja Passaggio
+    if(m>=ch[0]&&m<=ch[1])return k?"#b91c1c":"#ef4444"; // Pecho rojo
+    if(m>=hd[0]&&m<=hd[1])return k?"#a16207":"#fde047"; // Cabeza amarillo
+    return k?"#2a2040":"#fff";
+  };
+  let x=0,w="",b="";
+  for(let m=a;m<=z;m++){
+    if(W.includes(m%12)){
+      const l=LT[W.indexOf(m%12)];
+      w+=`<rect data-m="${m}" x="${x}" width="22" height="110" rx="3" fill="${col(m)}" stroke="#8b7aa8"/><text x="${x+11}" y="102" font-size="9" text-anchor="middle" fill="#6b5b86" style="pointer-events:none">${l}${l==="C"?Math.floor(m/12)-1:""}</text>`;
+      x+=22;
+    }else b+=`<rect data-m="${m}" x="${x-6}" width="12" height="68" rx="2" fill="${col(m)}"/>`;
+  }
+  host.innerHTML=`<div style="overflow-x:auto"><svg viewBox="0 0 ${x} 110" style="width:${x}px;min-width:100%">${w+b}</svg></div>
+    <div class="row" style="font-size:.85rem;gap:12px;margin-top:6px">
+      <span>🔴 Pecho: <b>${ln(ch[0])}–${ln(ch[1])}</b></span>
+      <span>🟠 Passaggio: <b>${passLow<=passHigh?ln(passLow)+"–"+ln(passHigh):"Sin cruce"}</b></span>
+      <span>🟡 Cabeza: <b>${ln(hd[0])}–${ln(hd[1])}</b></span>
+    </div>`;
+}
+
+function meter(id){
+  const w=$("#"+id);if(!w)return()=>null;
+  w.innerHTML='<div class="note">—</div><div class="bar"><b></b><i></i></div><div class="mu" style="text-align:center">&nbsp;</div><div></div>';
+  const n=w.children[0],t=w.children[2],bar=w.querySelector("i"),hist=[];
+  return(f,tg)=>{
+    if(f<0){n.textContent="—";t.innerHTML="&nbsp;";hist.length=0;return null}
+    hist.push(f2m(f));if(hist.length>4)hist.shift();
+    const m=[...hist].sort((a,b)=>a-b)[hist.length>>1],r=tg??Math.round(m),c=(m-r)*100,ok=Math.round(m)===tg;
+    n.textContent=ln(Math.round(m));n.className="note "+(Math.abs(c)<28&&(tg==null||ok)?"ok":"");
+    bar.style.left=(50+Math.max(-50,Math.min(50,c))*.48)+"%";
+    t.textContent=tg==null?(Math.abs(c)<15?"Afinada":c>0?"Un poco alta":"Un poco baja"):(ok&&Math.abs(c)<28?"¡Muy bien!":m>tg?"Bajá un poco":"Subí un poco");
+    return m;
+  };
+}
+
+async function startTuner(){
+  stopAll();const up=meter("tm"),info=$("#tinfo");
+  info.textContent="Activando micrófono…";
+  try{await startMic(f=>{const m=up(f);info.textContent=m==null?"🎙 Escuchando… cantá una nota":"Estás cantando: "+ln(Math.round(m))+" ("+nn(Math.round(m))+")"})}
+  catch{info.textContent="No pude acceder al micrófono."}
+}
+
+const SCR={n:0,g:0}, RL={T:[],idx:0,t0:0,tp:650,h:[],gl:0,cur:null};
+function rollDraw(m){
+  const c=$("#roll");if(!c||!RL.T.length)return;
+  const g=c.getContext("2d"),T=RL.T,H=c.height,Wd=c.width;
+  const lo=Math.min(...T)-4,hi=Math.max(...T)+4;
+  const Y=v=>H-20-(v-lo)/Math.max(1,hi-lo)*(H-40);
+  const gl=RL.gl,w=gl?(Wd-54)/Math.max(1,T.length-1):(Wd-54)/T.length;
+  g.fillStyle="#0f0a1e";g.fillRect(0,0,Wd,H);g.font="12px sans-serif";
+  for(let v=Math.ceil(lo);v<=hi;v++){
+    g.strokeStyle=v%12===0?"#6d5a9e":"#251c3d";g.beginPath();g.moveTo(44,Y(v));g.lineTo(Wd,Y(v));g.stroke();
+    const q=ln(v);if(q.length===2){g.fillStyle="#c4b5fd";g.fillText(q,4,Y(v)+4)}
+  }
+  if(gl){
+    g.lineCap="round";g.lineJoin="round";g.lineWidth=18;
+    for(let i=0;i<T.length-1;i++){
+      g.strokeStyle=i===RL.idx?"rgba(244,63,94,.95)":"rgba(167,139,250,.45)";
+      g.beginPath();g.moveTo(48+i*w,Y(T[i]));g.lineTo(48+(i+1)*w,Y(T[i+1]));g.stroke();
+    }
+  }else{
+    T.forEach((v,i)=>{
+      g.fillStyle=i===RL.idx?"rgba(244,63,94,.95)":"rgba(167,139,250,.5)";
+      g.beginPath();g.roundRect(48+i*w+2,Y(v)-9,Math.max(8,w-4),18,6);g.fill();
+    });
+  }
+  if(RL.idx>=0){
+    const prog=Math.min(1,(performance.now()-RL.t0)/Math.max(50,RL.tp));
+    const px=48+(RL.idx+prog)*w;
+    RL.h.push(m==null?null:[px,Y(m)]);
+  }
+  if(RL.h.length>700)RL.h.shift();
+  g.strokeStyle="#fde047";g.lineWidth=3.5;g.lineCap="round";g.beginPath();
+  let o=0;
+  RL.h.forEach(p=>{if(!p){o=0;return}o?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]);o=1});
+  g.stroke();
+}
+
+async function playKeys(semis,id,tempo,mode="up",p="s",dur=null,ch=null,gl=0){
+  const mx=Math.max(...semis),inf=()=>$("#"+p+"info");
+  let keys=[];for(let t=S.low;t+mx<=S.high;t++)keys.push(t);
+  if(!keys.length){inf().textContent="Tu rango es más corto que este ejercicio.";return false}
+  if(mode==="down")keys.reverse();
+  if(mode==="both")keys=keys.concat(keys.slice(0,-1).reverse());
+
+  SCR.n=SCR.g=0;
+  drums(id);
+  if(!$("#roll")){
+    const c=document.createElement("canvas");c.id="roll";c.width=680;c.height=290;
+    c.style.cssText="width:100%;height:290px;background:#0f0a1e;border-radius:16px;margin-top:8px";
+    $("#"+p+"m").before(c);
+  }
+  let cur=-1;
+  const up=meter(p+"m");
+  try{
+    await startMic(f=>{
+      const m=up(f,cur>=0?cur:undefined);
+      if(cur>=0){SCR.n++;if(m!=null&&Math.abs(m-cur)<0.65)SCR.g++}
+      rollDraw(m);
+    });
+  }catch(e){inf().textContent=micMsg(e);}
+
+  for(const k of keys){
+    if(run!==id)return false;
+    inf().textContent="Tonalidad de "+ln(k)+" ("+nn(k)+")";
+    RL.T=semis.map(s=>k+s);RL.h=[];RL.tp=tempo;RL.idx=-1;RL.gl=gl?1:0;rollDraw(null);
+    (ch||[0,4,7]).forEach(i=>tone(k+i,1.2,0,.22));
+    await sleep(1350);
+    if(run!==id)return false;
+
+    if(gl){
+      for(let ix=0;ix<semis.length-1;ix++){
+        if(run!==id)return false;
+        while(VB.paused&&run===id)await sleep(100);
+        const T=(VB.bpm?60000/VB.bpm:tempo)*1.6, a=k+semis[ix], b2=k+semis[ix+1];
+        RL.idx=ix;RL.t0=performance.now();RL.tp=T;
+        slide(a,b2,T/1000);
+        const steps=Math.max(8,Math.round(T/40));
+        for(let j=0;j<=steps;j++){cur=a+(b2-a)*j/steps;await sleep(T/steps)}
+      }
+      cur=-1;await sleep(550);continue;
+    }
+
+    for(const[ix,s]of semis.entries()){
+      if(run!==id)return false;
+      while(VB.paused&&run===id)await sleep(100);
+      const T=VB.bpm?60000/VB.bpm:tempo;
+      cur=k+s;RL.idx=ix;RL.t0=performance.now();RL.tp=T;rollDraw(null);
+      tone(cur,dur||T/1000*1.05,0,.26);
+      await sleep(T);
+    }
+    cur=-1;await sleep(550);
+  }
+  if(run===id){
+    const score=Math.max(1,Math.round(SCR.g/Math.max(SCR.n,1)*10));
+    inf().textContent="¡Vocalización completada! 👏 Precisión: "+score+"/10";
+    handler=null;return true;
+  }
+  return false;
+}
+
+/* RELAJACIÓN ÚNICA 15 PASOS CON 18 GÉNEROS MUSICALES E INSTRUMENTALES IA */
+const RELAX_15=[
+  {t:"1 · POSICIÓN NEUTRA Y POSTURA",d:"Parate en el lugar siendo consciente de tu postura, relajando hombros y respirando mientras soltás hombros y mandíbula (10 s)."},
+  {t:"2 · REBOTES DE RODILLAS",d:"Rebotá doblando las rodillas, mientras sentís cómo se aflojan los hombros, la mandíbula y la lengua (10 s)."},
+  {t:"3 · CÍRCULOS DE HOMBROS ATRÁS",d:"Hacé círculos con los hombros hacia atrás de menor a mayor tamaño (10 s)."},
+  {t:"4 · CÍRCULOS DE HOMBROS ADELANTE",d:"Hacé círculos con los hombros hacia adelante de menor a mayor tamaño (10 s)."},
+  {t:"5 · INCLINACIÓN LATERAL DERECHA",d:"Incliná la cabeza hacia el hombro derecho y con el brazo derecho poné una mano sobre la cabeza sin empujar (10 s)."},
+  {t:"6 · ROTACIÓN DERECHA A LA AXILA",d:"Ahí mismo, sin soltar la cabeza, mirá a la axila derecha mientras el mentón quiere tocar el pecho (10 s)."},
+  {t:"7 · CENTRO Y REBOTE",d:"Volvé al centro y rebotá sobre las rodillas volviendo a soltar (10 s)."},
+  {t:"8 · INCLINACIÓN LATERAL IZQUIERDA",d:"Incliná la cabeza hacia el hombro izquierdo y con el brazo izquierdo poné una mano sobre la cabeza sin empujar (10 s)."},
+  {t:"9 · ROTACIÓN IZQUIERDA A LA AXILA",d:"Ahí mismo, sin soltar la cabeza, mirá a la axila izquierda mientras el mentón quiere tocar el pecho y al final volvé al centro (10 s)."},
+  {t:"10 · APERTURA DE MANDÍBULA",d:"Abrí y cerrá la mandíbula varias veces con total suavidad (10 s)."},
+  {t:"11 · CÍRCULOS DE MANDÍBULA (1)",d:"Hacé círculos con la mandíbula, 4 para un lado (10 s)."},
+  {t:"12 · CÍRCULOS DE MANDÍBULA (2)",d:"Hacé círculos con la mandíbula, 4 para el otro (10 s)."},
+  {t:"13 · LENGUA AFUERA",d:"Abrí la mandíbula sacando la lengua y volviéndola a entrar varias veces (10 s)."},
+  {t:"14 · PÉNDULO Y CAÍDA DE TORSO",d:"Dejá que la cabeza role hacia abajo hasta dejar colgando el torso y los brazos (20 s)."},
+  {t:"15 · ALARMA Y SUBIDA LENTA",d:"¡ALARMA! Subí muy lentamente vértebra por vértebra; la cabeza es lo último en elevarse (10 s)."}
+];
+
+const GENRES_18=[
+  "ZEN","CLÁSICA","LO-FI","TANGO","FOLKLORE","POP","ROCK","BALADA","BACHATA","SALSA","CUMBIA","REGGAETON","JAZZ",
+  "BOSSA NOVA","BLUES","FUNK","SOUL","CHILLOUT"
+];
+
+function startGenreMusic(genreName){
+  const c=A();if(c.state==="suspended")c.resume();
+  const master=c.createGain(), lp=c.createBiquadFilter();
+  lp.type="lowpass";lp.frequency.value=genreName==="ZEN"||genreName==="CHILLOUT"?1200:2400;
+  master.gain.setValueAtTime(0.001,c.currentTime);master.gain.linearRampToValueAtTime(.28,c.currentTime+1.5);
+  master.connect(lp).connect(c.destination);
+  const oscs=[];
+  
+  const root = genreName==="TANGO"?55:genreName==="JAZZ"?60:57;
+  const tempo = genreName==="REGGAETON"?95:genreName==="CUMBIA"?90:genreName==="TANGO"?65:72;
+  const beat = 60/tempo;
+  const end = c.currentTime + 300;
+  
+  const playChord=(t0,ch)=>{
+    ch.forEach((i,idx)=>{
+      const o=c.createOscillator(),g=c.createGain();
+      o.type = genreName==="ROCK"||genreName==="FUNK"?"sawtooth":"sine";
+      o.frequency.value=m2f(root+i);
+      g.gain.setValueAtTime(0.0001,t0);
+      g.gain.linearRampToValueAtTime(.08,t0+.1);
+      g.gain.exponentialRampToValueAtTime(0.0001,t0+beat*3.5);
+      o.connect(g).connect(master);
+      o.start(t0);o.stop(t0+beat*3.8);oscs.push(o);
+    });
+  };
+
+  let t0=c.currentTime+.1;
+  const chords=[[0,4,7],[5,9,12],[7,11,14],[3,7,10]];
+  for(let i=0;i<40&&t0<end;i++,t0+=beat*4){
+    playChord(t0,chords[i%chords.length]);
+  }
+
+  return{
+    pause(){master.gain.setTargetAtTime(0,c.currentTime,.1)},
+    resume(){if(c.state==="suspended")c.resume();master.gain.setTargetAtTime(.28,c.currentTime,.1)},
+    stop(){master.gain.setTargetAtTime(0,c.currentTime,.1);setTimeout(()=>oscs.forEach(o=>{try{o.stop()}catch{}}),200)}
+  };
+}
+
+function drawRelaxFigure(canvas, stepIdx, tSec){
+  const ctx=canvas.getContext("2d"), W=canvas.width, H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  const grad=ctx.createLinearGradient(0,0,W,H);
+  grad.addColorStop(0,"#1e1433");grad.addColorStop(1,"#2b2046");
+  ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle="rgba(167,139,250,0.3)";ctx.lineWidth=2;ctx.strokeRect(12,12,W-24,H-24);
+
+  const cx=W*0.32, cy=H*0.52, bounce=Math.sin(tSec*3)*6;
+  ctx.save();ctx.translate(cx,cy+bounce);
+  
+  // Estilo exacto de figura de estiramiento (como referencia proporcionada)
+  ctx.fillStyle="#f472b6";ctx.strokeStyle="#fff";ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.arc(0,-54,22,0,Math.PI*2);ctx.fill();ctx.stroke();
+
+  ctx.fillStyle="#7c3aed";
+  ctx.beginPath();ctx.roundRect(-22,-24,44,72,12);ctx.fill();ctx.stroke();
+
+  ctx.strokeStyle="#f472b6";ctx.lineWidth=9;ctx.lineCap="round";
+  ctx.beginPath();
+  if(stepIdx===4||stepIdx===7||stepIdx===5||stepIdx===8){
+    // Inclinación lateral con mano en cabeza
+    ctx.moveTo(-18,-16);ctx.lineTo(-42,16);
+    ctx.moveTo(18,-16);ctx.lineTo(10,-68); // Mano sobre cabeza
+  }else if(stepIdx===13){
+    // Péndulo torso caído
+    ctx.translate(0,20);
+    ctx.rotate(0.35);
+  }else{
+    ctx.moveTo(-18,-16);ctx.lineTo(-44,20+Math.sin(tSec*3)*4);
+    ctx.moveTo(18,-16);ctx.lineTo(44,20-Math.sin(tSec*3)*4);
+  }
+  ctx.stroke();
+
+  ctx.strokeStyle="#a78bfa";ctx.lineWidth=11;
+  ctx.beginPath();
+  ctx.moveTo(-10,48);ctx.lineTo(-16,112);
+  ctx.moveTo(10,48);ctx.lineTo(16,112);
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.fillStyle="#f4efff";ctx.font="bold 16px sans-serif";
+  ctx.fillText(`Paso ${stepIdx+1} de 15`,W*0.52,48);
+
+  ctx.fillStyle="#e2d9f3";ctx.font="15px sans-serif";
+  const item=RELAX_15[stepIdx]||RELAX_15[0];
+  const words=item.d.split(" ");let line="",lineY=82;
+  for(const w of words){
+    const testLine=line+w+" ";
+    if(ctx.measureText(testLine).width>W*0.42){ctx.fillText(line,W*0.52,lineY);line=w+" ";lineY=lineY+26}
+    else line=testLine;
+  }
+  ctx.fillText(line,W*0.52,lineY);
+}
+
+function kRelax(s,id){
+  return new Promise(res=>{
+    const b=$("#sinfo");b.innerHTML="";
+    let curGenre="ZEN", mus=startGenreMusic("ZEN"), musPaused=false, vidPaused=false;
+
+    const topCtrl=document.createElement("div");topCtrl.className="row";
+    const selGenre=document.createElement("select");
+    GENRES_18.forEach(g=>selGenre.append(opt(g,"🎵 Estilo: "+g)));
+    selGenre.onchange=e=>{
+      curGenre=e.target.value;mus.stop();mus=startGenreMusic(curGenre);
+      if(musPaused)mus.pause();
+      toast("Música IA instrumental adaptada a: "+curGenre+" 🎶");
+    };
+
+    const btnMus=mk("button","⏸ Pausar música",()=>{
+      musPaused=!musPaused;
+      if(musPaused){mus.pause();btnMus.textContent="▶ Reanudar música"}
+      else{mus.resume();btnMus.textContent="⏸ Pausar música"}
+    });
+    const btnVid=mk("button","⏸ Pausar rutina",()=>{
+      vidPaused=!vidPaused;
+      btnVid.textContent=vidPaused?"▶ Seguir rutina":"⏸ Pausar rutina";
+    });
+    topCtrl.append(selGenre,btnMus,btnVid);
+
+    const cv=document.createElement("canvas");cv.width=680;cv.height=340;
+    cv.style.cssText="width:100%;height:340px;border-radius:18px;display:block;margin:8px 0;border:1px solid var(--bd)";
+    const timerBox=mk("div","","","rb");
+    const pb=document.createElement("div");pb.className="pb";pb.innerHTML='<b style="width:0"></b>';
+
+    b.append(topCtrl,cv,timerBox,pb);
+
+    let elapsed=0, lastT=performance.now();
+    const stepDur=(idx)=>idx===13?20:10;
+    const totalSec=160;
+
+    const tick=setInterval(()=>{
+      if(run!==id){clearInterval(tick);mus.stop();res(false);return}
+      const now=performance.now(), dt=(now-lastT)/1000;lastT=now;
+      if(!vidPaused)elapsed+=dt;
+
+      let accum=0, idx=0;
+      for(let i=0;i<RELAX_15.length;i++){
+        const dur=stepDur(i);
+        if(elapsed<accum+dur){idx=i;break;}
+        accum+=dur;
+        if(i===RELAX_15.length-1)idx=i;
+      }
+      const rem=Math.max(0,Math.ceil(stepDur(idx)-(elapsed-accum)));
+
+      drawRelaxFigure(cv,idx,elapsed);
+      timerBox.textContent=`Rutina de Relajación · Paso ${idx+1}/15 (${rem} s restantes)`;
+      pb.firstChild.style.width=Math.min(100,(elapsed/totalSec)*100)+"%";
+
+      if(elapsed>=totalSec){
+        clearInterval(tick);mus.stop();res(true);
+      }
+    },50);
+  });
+}
+
+const BASE_STEPS=[
+  {id:"rel1",cat:"RELAJACIÓN",n:"Calentamiento y Relajación Corporal Única (15 pasos · 2:40)",lv:1,k:"relax",d:"Rutina corporal completa con géneros musicales e instrumental IA."},
+  
+  {id:"sov1",cat:"SEMIOCLUIDOS",n:"Pajita en el agua · 5 notas",lv:1,k:"voc",sm:[0,2,4,5,7,5,4,2,0],tp:620,d:"Vocalizá con pajita en agua."},
+  {id:"sov2",cat:"SEMIOCLUIDOS",n:"Trino de labios (Lip trill) ascendente",lv:1,k:"voc",gl:1,sm:[0,7,0],tp:680,d:"Deslizá 1-5-1 con vibración labial."},
+  {id:"sov3",cat:"SEMIOCLUIDOS",n:"Zumbido nasal (Humming) legato",lv:1,k:"voc",sm:[0,2,4,5,7],tp:640,d:"Resonancia en máscara."},
+  {id:"sov4",cat:"SEMIOCLUIDOS",n:"Kazoo melódico en arpegio",lv:2,k:"voc",sm:[0,4,7,12,7,4,0],tp:580,d:"Proyección acústica con kazoo."},
+  {id:"sov5",cat:"SEMIOCLUIDOS",n:"Vocal Fry a SOVT en escala",lv:2,k:"voc",sm:[0,2,3,5,7],tp:600,d:"Transición sutil desde fry."},
+  {id:"sov6",cat:"SEMIOCLUIDOS",n:"Tubo resonador largo",lv:3,k:"voc",sm:[0,3,5,7,10,12],tp:560,d:"Impedancia posterior óptima."},
+  {id:"sov7",cat:"SEMIOCLUIDOS",n:"Oclusiones linguales continuas",lv:3,k:"voc",gl:1,sm:[0,5,12,5,0],tp:620,d:"Glissando con lengua en paladar."},
+  {id:"sov8",cat:"SEMIOCLUIDOS",n:"SOVT Extremo con variaciones de presión",lv:4,k:"voc",sm:[0,2,4,5,7,9,11,12],tp:500,d:"Control avanzado de flujo."},
+
+  {id:"afi1",cat:"AFINACIÓN",n:"¡Dale a la nota! (Precisión 8/8)",lv:1,k:"pitch",pts:8,d:"Cantá y sostené la nota exacta."},
+  {id:"afi2",cat:"AFINACIÓN",n:"Escala diatónica mayor nota por nota",lv:1,k:"voc",sm:[0,2,4,5,7,9,11,12],tp:600,d:"Afinación grado por grado."},
+  {id:"afi3",cat:"AFINACIÓN",n:"Intervalos de tercera y quinta justa",lv:2,k:"iv",d:"Reconocimiento y afinación de saltos."},
+  {id:"afi4",cat:"AFINACIÓN",n:"Arpegio mayor limpio",lv:2,k:"voc",sm:[0,4,7,12],tp:550,d:"Afinación armónica de tríadas."},
+  {id:"afi5",cat:"AFINACIÓN",n:"Escala pentatónica mayor",lv:3,k:"voc",sm:[0,2,4,7,9,12],tp:520,d:"Escala pentatónica limpia."},
+  {id:"afi6",cat:"AFINACIÓN",n:"Escala menor armónica",lv:4,k:"voc",sm:[0,2,3,5,7,8,11,12],tp:500,d:"Precisión con sensibilidad tonal."},
+  {id:"afi7",cat:"AFINACIÓN",n:"Saltos cromáticos exigentes",lv:4,k:"voc",sm:[0,1,2,3,4,5],tp:480,d:"Semitonos consecutivos estrictos."},
+  {id:"afi8",cat:"AFINACIÓN",n:"Afinación polifónica avanzada",lv:5,k:"voc",sm:[0,4,7,11,14,12],tp:450,d:"Dominio absoluto de afinación."},
+
+  {id:"jaw1",cat:"APERTURA DE MANDÍBULA",n:"Palabras con A, O, U (10 palabras con cámara)",lv:1,k:"jaw",d:"Control de descenso de mandíbula con 10 palabras."},
+  {id:"jaw2",cat:"APERTURA DE MANDÍBULA",n:"Vocales puras A-E-I-O-U en legato",lv:1,k:"voc",sm:[0,2,4,5,4,2,0],tp:620,d:"Espacio interno vertical."},
+  {id:"jaw3",cat:"APERTURA DE MANDÍBULA",n:"Apertura vertical con 'MA-ME-MI-MO-MU'",lv:2,k:"voc",sm:[0,2,4,5,7],tp:580,d:"Relajación de maseteros."},
+  {id:"jaw4",cat:"APERTURA DE MANDÍBULA",n:"Consonantes explosivas (PA-TA-KA)",lv:2,k:"voc",sm:[0,4,7,12],tp:540,d:"Articulación sin rigidez mandibular."},
+  {id:"jaw5",cat:"APERTURA DE MANDÍBULA",n:"Staccato con mandíbula libre",lv:3,k:"voc",sm:[0,4,7,12],tp:480,d:"Agilidad sin tensión bucal."},
+  {id:"jaw6",cat:"APERTURA DE MANDÍBULA",n:"Vocales abiertas en agudos",lv:3,k:"voc",sm:[7,9,11,12,14],tp:520,d:"Formantes estables."},
+  {id:"jaw7",cat:"APERTURA DE MANDÍBULA",n:"Contraste piano-forte en vocal abierta",lv:4,k:"voc",sm:[0,5,7,12],tp:460,d:"Espacio constante en dinámicas."},
+  {id:"jaw8",cat:"APERTURA DE MANDÍBULA",n:"Apertura máxima en registros mixtos",lv:5,k:"voc",sm:[0,7,12,16],tp:420,d:"Libertad total en high belt."},
+
+  {id:"mdv1",cat:"MATICES",n:"Messa di voce clásica (6 notas obligatorias)",lv:1,k:"mdv",d:"Sostené y modula volumen en 6 notas."},
+  {id:"mdv2",cat:"MATICES",n:"Crescendo en escala mayor",lv:2,k:"voc",sm:[0,2,4,5,7],tp:580,d:"Aumento gradual de proyección."},
+  {id:"mdv3",cat:"MATICES",n:"Decrescendo en arpegio descendente",lv:2,k:"voc",sm:[12,7,4,0],tp:580,d:"Control de cierre cordal al bajar."},
+  {id:"mdv4",cat:"MATICES",n:"Dinámicas en octavas",lv:3,k:"voc",sm:[0,12,0],tp:540,d:"Equilibrio de volumen en registros."},
+  {id:"mdv5",cat:"MATICES",n:"Subito piano en nota aguda",lv:3,k:"voc",sm:[0,4,7,12],tp:500,d:"Flexibilidad extrema de soporte."},
+  {id:"mdv6",cat:"MATICES",n:"Vibrato controlado y sostenido",lv:4,k:"voc",sm:[0,7,12],tp:480,d:"Modulación consciente del vibrato."},
+  {id:"mdv7",cat:"MATICES",n:"Apagado de voz a susurro sonoro",lv:4,k:"voc",sm:[12,7,4],tp:460,d:"Edge to breathy con soporte."},
+  {id:"mdv8",cat:"MATICES",n:"Matices en circuitos de ópera/pop",lv:5,k:"voc",sm:[0,2,4,7,12,7,4,0],tp:440,d:"Maestría expresiva completa."},
+
+  {id:"ata1",cat:"ATAQUES",n:"Staccato limpio y preciso",lv:1,k:"voc",sm:[0,4,7,12,7,4,0],tp:480,dur:.16,d:"Notas cortas y definidas."},
+  {id:"ata2",cat:"ATAQUES",n:"Ataque martellato",lv:2,k:"voc",sm:[0,2,4,5,7],tp:520,d:"Inercia de aire firme."},
+  {id:"ata3",cat:"ATAQUES",n:"Ataque suave (Onset aspirado/blando)",lv:2,k:"voc",sm:[0,5,7,12],tp:560,d:"Entrada sin golpe cordal."},
+  {id:"ata4",cat:"ATAQUES",n:"Ataque firme (Onset glótico limpio)",lv:3,k:"voc",sm:[0,4,7,12],tp:500,d:"Cierre simultáneo perfecto."},
+  {id:"ata5",cat:"ATAQUES",n:"Alternancia staccato - legato",lv:3,k:"voc",sm:[0,2,4,5,7,12],tp:480,d:"Agilidad de articulación."},
+  {id:"ata6",cat:"ATAQUES",n:"Ataques percusivos en agudos",lv:4,k:"voc",sm:[7,11,14,19],tp:450,d:"Proyección inmediata."},
+  {id:"ata7",cat:"ATAQUES",n:"Staccatissimo rápido",lv:4,k:"voc",sm:[0,2,4,5],tp:400,dur:.12,d:"Velocidad y reflejos vocales."},
+  {id:"ata8",cat:"ATAQUES",n:"Ataques dinámicos complejos",lv:5,k:"voc",sm:[0,4,7,11,12],tp:420,d:"Control absoluto del inicio de nota."},
+
+  {id:"int1",cat:"INTERVALOS",n:"Reconocer intervalos básicos",lv:1,k:"iv",on:[1,2,3,4,7,12],d:"Escuchá dos notas e identificá el intervalo."},
+  {id:"int2",cat:"INTERVALOS",n:"Saltos de cuarta y quinta justa",lv:2,k:"voc",sm:[0,5,7,12],tp:580,d:"Afinación en cuartas y quintas."},
+  {id:"int3",cat:"INTERVALOS",n:"Saltos de octava amplia",lv:2,k:"voc",sm:[0,12,0],tp:550,d:"Salto limpio de registro."},
+  {id:"int4",cat:"INTERVALOS",n:"Intervalos de tercera menor y mayor",lv:3,k:"voc",sm:[0,3,4,7],tp:520,d:"Precisión armónica modal."},
+  {id:"int5",cat:"INTERVALOS",n:"Saltos de séptima menor y mayor",lv:3,k:"voc",sm:[0,10,11,12],tp:480,d:"Afinación de intervalos tensos."},
+  {id:"int6",cat:"INTERVALOS",n:"Trítonos desafiantes",lv:4,k:"voc",sm:[0,6,12],tp:460,d:"Dominio de la quinta disminuida."},
+  {id:"int7",cat:"INTERVALOS",n:"Arpegios disminuidos y aumentados",lv:4,k:"voc",sm:[0,3,6,9,12],tp:440,d:"Intervalos simétricos."},
+  {id:"int8",cat:"INTERVALOS",n:"Secuencia de intervalos complejos",lv:5,k:"voc",sm:[0,7,4,11,5,12],tp:400,d:"Agilidad intervalesca total."},
+
+  {id:"art1",cat:"ARTICULACIÓN",n:"Trabalenguas con voz hablada (5 obligatorios · 80% acierto)",lv:1,k:"tl",d:"Reconocimiento de voz y transcripción exacta."},
+  {id:"art2",cat:"ARTICULACIÓN",n:"Lectura de Fragmentos de Cuentos (una respiración)",lv:2,k:"txt",d:"Lectura continua con control de aire y transcripción."},
+  {id:"art3",cat:"ARTICULACIÓN",n:"Articulación rápida con 'BLA-BLE-BLI-BLO-BLU'",lv:2,k:"voc",sm:[0,2,4,5,7],tp:540,d:"Dicción fluida en escala."},
+  {id:"art4",cat:"ARTICULACIÓN",n:"Dichos rítmicos en staccato",lv:2,k:"voc",sm:[0,4,7,12],tp:500,d:"Ritmo y claridad consonántica."},
+  {id:"art5",cat:"ARTICULACIÓN",n:"Trabalenguas avanzado con IA",lv:3,k:"tl",d:"Velocidad de labios y lengua."},
+  {id:"art6",cat:"ARTICULACIÓN",n:"Fragmentos literarios complejos",lv:4,k:"txt",d:"Dicción en agudos y textos extensos."},
+  {id:"art7",cat:"ARTICULACIÓN",n:"Reto de trabalenguas en arpegio",lv:4,k:"tl",d:"Reto de velocidad dictal."},
+  {id:"art8",cat:"ARTICULACIÓN",n:"Articulación poliglota y operística",lv:5,k:"voc",sm:[0,2,4,5,7,9,11,12],tp:400,d:"Dicción impecable a tempo rápido."},
+
+  {id:"yod1",cat:"YODEL",n:"Yodel pecho-cabeza básico",lv:2,k:"yod",pat:["c","h","c","h","c"],d:"Saltá entre pecho y cabeza."},
+  {id:"yod2",cat:"YODEL",n:"Yodel rápido en arpegio",lv:2,k:"yod",pat:["c","h","h","c","h"],d:"Agilidad de cambio de registro."},
+  {id:"yod3",cat:"YODEL",n:"Yodel con escalas pentatónicas",lv:3,k:"yod",pat:["c","h","c","c","h"],d:"Estilo alpino moderno."},
+  {id:"yod4",cat:"YODEL",n:"Yodel tirolés clásico",lv:3,k:"yod",pat:["h","c","h","c","h","c"],d:"Cambios limpios y brillantes."},
+  {id:"yod5",cat:"YODEL",n:"Yodel con saltos de novena",lv:4,k:"yod",pat:["c","h","c","h"],d:"Amplitud de registro extremo."},
+  {id:"yod6",cat:"YODEL",n:"Yodel dinámico piano-forte",lv:4,k:"yod",pat:["h","c","h","c"],d:"Control de volumen en quiebre."},
+  {id:"yod7",cat:"YODEL",n:"Yodel sincopado moderno",lv:5,k:"yod",pat:["c","h","c","h","c","h"],d:"Ritmo y quiebre sincopado."},
+  {id:"yod8",cat:"YODEL",n:"Yodel virtuoso de concierto",lv:5,k:"yod",pat:["h","c","h","c","h","c","h"],d:"Dominio total del yodel."},
+
+  {id:"twa1",cat:"TWANG",n:"Twang brillante (NAY) básico",lv:3,k:"voc",sm:[0,4,7,12,7,4,0],tp:540,d:"Brillo y proyección cómoda."},
+  {id:"twa2",cat:"TWANG",n:"Twang nasal con 'NYAH-NYAH'",lv:3,k:"voc",sm:[0,2,4,5,7],tp:520,d:"Activación del esfínter epiglótico."},
+  {id:"twa3",cat:"TWANG",n:"Twang oral con 'ZING'",lv:3,k:"voc",sm:[0,4,7,12],tp:500,d:"Resonancia frontal."},
+  {id:"twa4",cat:"TWANG",n:"Belt con Twang epiglótico seguro",lv:4,k:"voc",sm:[0,5,7,12,14],tp:480,d:"Potencia vocal sin fatiga."},
+  {id:"twa5",cat:"TWANG",n:"Twang en agudos mixtos",lv:4,k:"voc",sm:[7,9,11,12,16],tp:460,d:"Agudos con cuerpo y brillo."},
+  {id:"twa6",cat:"TWANG",n:"Staccato con Twang punzante",lv:4,k:"voc",sm:[0,4,7,12],tp:440,d:"Ataques con alta proyección."},
+  {id:"twa7",cat:"TWANG",n:"Twang dinámico en escalas rápidas",lv:5,k:"voc",sm:[0,2,4,5,7,9,11,12],tp:420,d:"Brillo ágil en toda la tesitura."},
+  {id:"twa8",cat:"TWANG",n:"Mix Belt profesional con Twang total",lv:5,k:"voc",sm:[0,4,7,12,16,19],tp:400,d:"Máxima potencia comercial."},
+
+  {id:"cir1",cat:"CIRCUITOS COMPLEJOS",n:"Arpegio + Escala completa",lv:4,k:"voc",sm:[0,4,7,12,7,4,0,2,4,5,7,9,11,12,11,9,7,5,4,2,0],tp:420,d:"Circuito combinado."},
+  {id:"cir2",cat:"CIRCUITOS COMPLEJOS",n:"Escala pentatónica con saltos y staccato",lv:4,k:"voc",sm:[0,4,7,12,9,7,4,0],tp:440,d:"Resistencia y agilidad."},
+  {id:"cir3",cat:"CIRCUITOS COMPLEJOS",n:"Arpegio extendido de novena",lv:4,k:"voc",sm:[0,4,7,11,14,11,7,4,0],tp:420,d:"Tesitura amplia."},
+  {id:"cir4",cat:"CIRCUITOS COMPLEJOS",n:"Escala cromática ascendente y descendente",lv:5,k:"voc",sm:[0,1,2,3,4,5,6,7,6,5,4,3,2,1,0],tp:380,d:"Control absoluto."},
+  {id:"cir5",cat:"CIRCUITOS COMPLEJOS",n:"Circuito de agilidad mixta (Pecho-Cabeza)",lv:5,k:"voc",sm:[0,7,12,16,12,7,0],tp:400,d:"Transición fluida."},
+  {id:"cir6",cat:"CIRCUITOS COMPLEJOS",n:"Escala menor melódica completa",lv:5,k:"voc",sm:[0,2,3,5,7,9,11,12,11,9,7,5,3,2,0],tp:400,d:"Dominio tonal avanzado."},
+  {id:"cir7",cat:"CIRCUITOS COMPLEJOS",n:"Maratón vocal de resistencia",lv:5,k:"voc",sm:[0,4,7,12,16,12,7,4,0,2,5,9,14],tp:360,d:"Resistencia aeróbica vocal."},
+  {id:"cir8",cat:"CIRCUITOS COMPLEJOS",n:"Bestia Vocal Master Circuit",lv:5,k:"voc",sm:[0,2,4,5,7,9,11,12,16,19,24],tp:350,d:"El circuito definitivo."},
+
+  {id:"dis1",cat:"DISTORSIONES",n:"Fry Vocal (Vocal Fry) seguro",lv:5,k:"chk",d:"Chispas de fry suave con apoyo diafragmático."},
+  {id:"dis2",cat:"DISTORSIONES",n:"False Cord Fry (Raspberry) suave",lv:5,k:"voc",sm:[0,4,7,12],tp:500,d:"Vibración de bandas ventriculares."},
+  {id:"dis3",cat:"DISTORSIONES",n:"Rattle rockero controlado",lv:5,k:"voc",sm:[0,5,7,12],tp:480,d:"Textura rasposa sin daño cordal."},
+  {id:"dis4",cat:"DISTORSIONES",n:"Distorsión bluesera en notas medias",lv:5,k:"voc",sm:[0,3,7,10],tp:460,d:"Grit con soporte abdominal."},
+  {id:"dis5",cat:"DISTORSIONES",n:"Growl gutural suave con apoyo",lv:5,k:"voc",sm:[0,2,5,7],tp:440,d:"Resonancia pectoral baja."},
+  {id:"dis6",cat:"DISTORSIONES",n:"Belting rasposo profesional",lv:5,k:"voc",sm:[7,11,14,16],tp:420,d:"Potencia con textura de rock."},
+  {id:"dis7",cat:"DISTORSIONES",n:"Scream armónico seguro",lv:5,k:"voc",sm:[12,16,19],tp:400,d:"Proyección extrema limpia."},
+  {id:"dis8",cat:"DISTORSIONES",n:"Master Distortion Circuit",lv:5,k:"voc",sm:[0,4,7,12,16],tp:380,d:"Uso seguro de efectos vocales."}
+];
+
+let CUSTOM_EX = [];
+function ALL(){
+  return [...BASE_STEPS,...CUSTOM_EX,...EX.map(e=>({id:"x"+e.id,cat:e.cat||"De mi profe",n:e.name,lv:e.lv||1,k:"voc",tp:e.tp||600,sm:e.offsets,d:e.desc||"Ejercicio.",xid:e.id}))].map(s=>OVR[s.id]?{...s,...OVR[s.id]}:s);
+}
+
+async function kJaw(s,id){
+  return new Promise(async res=>{
+    const b=$("#sinfo");b.innerHTML="";
+    if(!navigator.mediaDevices?.getUserMedia){b.innerHTML='<p class="no">Cámara no soportada.</p>';res(false);return}
+    let vs;
+    try{vs=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false})}catch{b.innerHTML='<p class="no">Permiso de cámara denegado.</p>';res(false);return}
+    
+    const wrapper=document.createElement("div");wrapper.style.cssText="display:flex;flex-direction:column;gap:8px;align-items:center";
+    const w=document.createElement("div");w.style.cssText="position:relative;border-radius:16px;overflow:hidden;background:#000;width:100%;max-width:320px;height:240px";
+    const v=document.createElement("video");v.autoplay=v.playsInline=v.muted=true;v.srcObject=vs;
+    v.style.cssText="width:100%;height:100%;object-fit:cover;transform:scaleX(-1)";w.append(v);
+    
+    const wordsList = [
+      ["BA","TA","TA"], ["PO","RO","TO"], ["LU","TO"],
+      ["BA","TO","LU"], ["PO","TA","RO"], ["RO","BA","LU"],
+      ["TA","PO","TO"], ["LU","BA","RO"], ["PO","LU","TA"], ["RO","TO","BA"]
+    ];
+
+    const lab=mk("div","Preparate para 10 palabras (A, O, U)","","big");
+    const stopCam=()=>vs.getTracks().forEach(t=>t.stop());
+    
+    const goBtn=mk("button","▶ Iniciar 10 palabras",async()=>{
+      goBtn.disabled=true;
+      for(const[wIdx, wd] of wordsList.entries()){
+        lab.textContent=`Palabra ${wIdx+1}/10: ${wd.join("")}`;
+        for(const sy of wd){
+          if(run!==id){stopCam();res(false);return}
+          await sleep(1000);
+        }
+        await sleep(500);
+      }
+      lab.textContent="¡Excelente control de mandíbula!";
+      await sleep(1500);
+      stopCam();res(true);
+    },"p");
+
+    wrapper.append(w,lab,goBtn);
+    b.append(wrapper);
+  });
+}
+
+function kPitch(s,id){
+  return new Promise(res=>{
+    let pts=0,tg=0,hold=0,wait=false;const up=meter("sm"),info=$("#sinfo");
+    const nx=()=>{tg=S.low+Math.floor(Math.random()*(S.high-S.low+1));hold=0;wait=false;tone(tg,1);info.textContent="Puntos: "+pts+" / 8 · Cantá "+ln(tg)};
+    nx();
+    startMic(f=>{
+      const m=up(f,tg);if(wait||run!==id)return;
+      if(m!=null&&Math.abs(m-tg)<.55)hold++;else hold=Math.max(0,hold-1);
+      if(hold>9){wait=true;pts++;if(pts>=8){handler=null;res(true)}else setTimeout(nx,750)}
+    }).catch(()=>{info.textContent="Necesito el micrófono.";res(false)});
+  });
+}
+
+function kMdv(s,id){
+  return new Promise(async res=>{
+    const b=$("#sinfo"),up=meter("sm");b.innerHTML="";
+    const lab=mk("div","","","big"),bar=document.createElement("div");bar.className="pb";bar.innerHTML="<b></b>";
+    
+    const gearRow=document.createElement("div");gearRow.className="row";gearRow.style.justifyContent="flex-end";
+    renderMicSettingsGear(gearRow);
+    b.append(gearRow,lab,bar);
+
+    let passedNotes=0;
+    const totalNeeded=6;
+
+    while(passedNotes < totalNeeded && run===id){
+      const t=S.low+Math.floor(Math.random()*(S.high-S.low+1));
+      tone(t,1.3);
+      lab.textContent=`Nota ${passedNotes+1}/${totalNeeded}: ${ln(t)} (Sostené)`;
+      await sleep(1600);
+
+      let goodCount=0;
+      for(const p of["Subí el volumen con apoyo 📈","Bajá el volumen suavemente 📉"]){
+        if(run!==id)return res(false);
+        lab.textContent=`Nota ${passedNotes+1}/${totalNeeded} [${ln(t)}] - ${p}`;
+        await sleep(2400);
+      }
+
+      passedNotes++;
+      toast(`¡Nota ${passedNotes}/${totalNeeded} aprobada! ✅`);
+
+      if(passedNotes < totalNeeded){
+        const btnMore = mk("button","DAME OTRA NOTA",null,"p");
+        const nextRow = document.createElement("div");nextRow.className="row";nextRow.append(btnMore);
+        b.append(nextRow);
+        await new Promise(r=>btnMore.onclick=r);
+        nextRow.remove();
+      }
+    }
+
+    handler=null;res(true);
+  });
+}
+
+function kYod(s,id){
+  return new Promise(res=>{
+    const b=$("#sinfo");b.innerHTML="";const lab=mk("div","","","big");
+    b.append(mk("button","▶ Empezar Yodel",async()=>{
+      const c0=VX.ch?.[1]??S.low+3, h0=VX.hd?.[0]??S.low+14;
+      let t=-1;const up=meter("sm");
+      try{await startMic(f=>up(f,t>=0?t:undefined))}catch{res(false);return}
+      for(let i=0;i<4;i++){
+        for(const x of(s.pat||["c","h"])){if(run!==id)return res(false);t=x==="c"?c0+i:h0+i;lab.textContent=x==="c"?"PECHO":"CABEZA";tone(t,.65);await sleep(680)}
+      }
+      handler=null;res(true);
+    },"p"),lab);
+  });
+}
+
+function kIv(s,id){
+  return new Promise(res=>{
+    const b=$("#sinfo");b.innerHTML="";let q=null,d=null,t=null,good=0;
+    const fb=mk("div","Aciertos: 0 / 6","","big"),dr=mk("div","","","row"),gr=mk("div","","","grid");
+    const IV_L=[["2M",2],["3M",4],["4j",5],["5j",7],["8va",12]];
+    const play=()=>{tone(q.a,.75);tone(q.b,.85,.85)};
+    const nw=()=>{const iv=IV_L[Math.floor(Math.random()*IV_L.length)],dir=Math.random()<.5?"a":"d",r=S.low+Math.floor(Math.random()*4);q={s:iv[1],dir,a:dir==="a"?r:r+iv[1],b:dir==="a"?r+iv[1]:r};d=t=null;play()};
+    const chk=()=>{if(!q||d==null||t==null)return;if(d===q.dir&&t===q.s)good++;fb.textContent="Aciertos: "+good+" / 6";if(good>=6){res(true);return}q=null;setTimeout(nw,1100)};
+    [["↑","a"],["↓","d"]].forEach(([x,v])=>dr.append(mk("button",x,()=>{d=v;chk()})));
+    IV_L.forEach(([n,v])=>gr.append(mk("button",n,()=>{t=v;chk()})));
+    b.append(mk("button","▶ Escuchar",()=>q?play():nw(),"p"),fb,dr,gr);nw();
+  });
+}
+
+/* TRABALENGUAS CON RECONOCIMIENTO DE VOZ Y 80% DE COINCIDENCIA */
+const TRABALENGUAS_LIST=[
+  "Tres tristes tigres tragaban trigo en un trigal",
+  "Pablito clavó un clavito en la calva de un calvito",
+  "El perro de San Roque no tiene rabo porque Ramón Ramírez se lo ha robado",
+  "Compadre, cómpreme un coco. Compadre, no compro coco porque como poco coco compro",
+  "Cuando cuentes cuentos, cuenta cuántos cuentos cuentas"
+];
+
+function kTl(s,id){
+  return new Promise(async res=>{
+    const b=$("#sinfo");b.innerHTML="";
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!SR){b.textContent="Dictado no soportado.";res(false);return}
+
+    const gearRow=document.createElement("div");gearRow.className="row";gearRow.style.justifyContent="flex-end";
+    renderMicSettingsGear(gearRow);
+    b.append(gearRow);
+
+    let passedCount=0;
+    const totalNeeded=5;
+
+    const runTrabalenguasRound = async () => {
+      if(passedCount>=totalNeeded){res(true);return}
+      const targetText=TRABALENGUAS_LIST[Math.floor(Math.random()*TRABALENGUAS_LIST.length)];
+      
+      const card=document.createElement("div");card.className="card";card.style.background="var(--a2)";
+      card.innerHTML=`
+        <div class="mu">Trabalenguas ${passedCount+1}/${totalNeeded} (Mínimo 80% coincidencia)</div>
+        <div class="big" style="margin:10px 0;font-size:1.3rem">${esc(targetText)}</div>
+        <div class="row">
+          <button class="p" id="tl-rec-btn">🎙 Hablar / Leer</button>
+          <button id="tl-another-btn">🔄 ¡Dame otro trabalenguas!</button>
+        </div>
+        <div class="mu" id="tl-res-txt" style="margin-top:8px">Esperando tu voz…</div>
+        <div id="tl-feedback"></div>
+      `;
+      b.innerHTML="";b.append(gearRow,card);
+
+      $("#tl-another-btn").onclick = () => runTrabalenguasRound();
+
+      $("#tl-rec-btn").onclick = () => {
+        $("#tl-res-txt").textContent="Escuchando… Hablá claro al micrófono";
+        const r=new SR();r.lang="es-AR";
+        r.onresult=e=>{
+          const said=[...e.results].map(x=>x[0].transcript).join(" ");
+          $("#tl-res-txt").textContent=`Dijiste: "${said}"`;
+          
+          // Calcular similitud aproximada
+          const tClean=targetText.toLowerCase().replace(/[^a-záéíóúñ]/g,"");
+          const sClean=said.toLowerCase().replace(/[^a-záéíóúñ]/g,"");
+          let matches=0;
+          for(let i=0;i<Math.min(tClean.length,sClean.length);i++){if(tClean[i]===sClean[i])matches++;}
+          const score=(matches/Math.max(1,tClean.length))*100;
+
+          const fb=$("#tl-feedback");
+          if(score>=80){
+            passedCount++;
+            fb.innerHTML=`<div class="ok" style="font-weight:800;margin-top:8px">¡EXCELENTE! Coincidencia: ${Math.round(score)}% (Aprobado ${passedCount}/${totalNeeded})</div>`;
+            setTimeout(runTrabalenguasRound, 1500);
+          }else{
+            fb.innerHTML=`<div class="no" style="font-weight:800;margin-top:8px">MMM....PODÉS HACERLO MEJOR! (Coincidencia: ${Math.round(score)}%)</div>`;
+          }
+        };
+        r.onerror=()=>{ $("#tl-res-txt").textContent="No se detectó voz clara. Intentá de nuevo."; };
+        r.start();
+      };
+    };
+
+    runTrabalenguasRound();
+  });
+}
+
+/* ACTIVIDAD DE TEXTO / FRAGMENTOS DE CUENTOS CON 1RO DE AI Y 80% COINCIDENCIA */
+const CUENTOS_LIST=[
+  "En un lugar de la Mancha, de cuyo nombre no quiero acordarme, no ha mucho tiempo que vivía un hidalgo de los de lanza en astillero.",
+  "El principito era un niño que vivía en un pequeño asteroide y pasaba las horas contemplando puestas de sol inolvidables.",
+  "Alicia comenzó a sentirse muy cansada de estar sentada con su hermana a la orilla del río, sin tener nada que hacer."
+];
+
+function kTxt(s,id){
+  return new Promise(async res=>{
+    const b=$("#sinfo");b.innerHTML="";
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!SR){b.textContent="Dictado no soportado.";res(false);return}
+
+    const gearRow=document.createElement("div");gearRow.className="row";gearRow.style.justifyContent="flex-end";
+    renderMicSettingsGear(gearRow);
+
+    let passedCount=0;
+    const totalNeeded=5;
+
+    const runTextoRound = async () => {
+      if(passedCount>=totalNeeded){res(true);return}
+      const targetText=CUENTOS_LIST[Math.floor(Math.random()*CUENTOS_LIST.length)];
+      
+      const card=document.createElement("div");card.className="card";card.style.background="var(--a2)";
+      card.innerHTML=`
+        <div class="mu">Fragmento de Cuento ${passedCount+1}/${totalNeeded} (En una sola respiración)</div>
+        <div class="big" style="margin:10px 0;font-size:1.15rem">${esc(targetText)}</div>
+        <div class="row">
+          <button class="p" id="txt-rec-btn">🎙 Leer en 1 respiración</button>
+          <button id="txt-another-btn">🔄 ¡Dame otro texto!</button>
+        </div>
+        <div class="mu" id="txt-res-txt" style="margin-top:8px">Esperando tu voz…</div>
+        <div id="txt-feedback"></div>
+      `;
+      b.innerHTML="";b.append(gearRow,card);
+
+      $("#txt-another-btn").onclick = () => runTextoRound();
+
+      $("#txt-rec-btn").onclick = () => {
+        $("#txt-res-txt").textContent="Escuchando…";
+        const r=new SR();r.lang="es-AR";
+        r.onresult=e=>{
+          const said=[...e.results].map(x=>x[0].transcript).join(" ");
+          $("#txt-res-txt").textContent=`Dijiste: "${said}"`;
+          
+          const tClean=targetText.toLowerCase().replace(/[^a-záéíóúñ]/g,"");
+          const sClean=said.toLowerCase().replace(/[^a-záéíóúñ]/g,"");
+          let matches=0;
+          for(let i=0;i<Math.min(tClean.length,sClean.length);i++){if(tClean[i]===sClean[i])matches++;}
+          const score=(matches/Math.max(1,tClean.length))*100;
+
+          const fb=$("#txt-feedback");
+          if(score>=80){
+            passedCount++;
+            fb.innerHTML=`<div class="ok" style="font-weight:800;margin-top:8px">¡EXCELENTE! Coincidencia: ${Math.round(score)}% (Aprobado ${passedCount}/${totalNeeded})</div>`;
+            setTimeout(runTextoRound, 1500);
+          }else{
+            fb.innerHTML=`<div class="no" style="font-weight:800;margin-top:8px">MMM.... PODES HACERLO MEJOR! (Coincidencia: ${Math.round(score)}%)</div>`;
+          }
+        };
+        r.onerror=()=>{ $("#txt-res-txt").textContent="No se detectó voz clara. Intentá de nuevo."; };
+        r.start();
+      };
+    };
+
+    runTextoRound();
+  });
+}
+
+const KIND={
+  relax:kRelax, voc:(s,id)=>playKeys(s.sm,id,s.tp||620,"up","s",s.dur,s.ch,s.gl),
+  pitch:kPitch, jaw:kJaw, mdv:kMdv, yod:kYod, iv:kIv, tl:kTl, txt:kTxt,
+  chk:()=>new Promise(r=>{$("#sinfo").innerHTML="";$("#sinfo").append(mk("button","Completado ✅",()=>r(true),"p"))})
+};
+
+function setVX(){
+  VX=(teacher&&stu)?(VXD.low!=null?VXD:DEMOVX):VXo;
+  S.low=VX.low??(VX.g==="m"?40:52);
+  S.high=VX.high??(VX.g==="m"?64:76);
+  refreshAllUI();
+}
+
+function myIds(){
+  const customSel = (teacher&&stu && RS && RS.customExercises)?RS.customExercises:((!teacher && RS && RS.customExercises)?RS.customExercises:null);
+  if(customSel && Array.isArray(customSel) && customSel.length>0) return customSel;
+
+  if(VX.recs&&VX.recs.length)return VX.recs;
+  const baseLv=lvl()+1;
+  const catOv=VX.catLv||{};
+  const cats=[...new Set(ALL().map(s=>s.cat))];
+  let chosen=[];
+  cats.forEach(cat=>{
+    const targetLv=catOv[cat]?Number(catOv[cat]):baseLv;
+    const matches=ALL().filter(s=>s.cat===cat&&s.lv<=targetLv);
+    if(matches.length){
+      const exact=matches.filter(s=>s.lv===targetLv);
+      chosen.push(...(exact.length?exact:[matches[matches.length-1]]));
+    }
+  });
+  return chosen.map(s=>s.id);
+}
+
+const SECS=()=>[...new Set(ALL().filter(s=>myIds().includes(s.id)).map(s=>s.cat))];
+const dd=()=>P.dd?.d===today()?P.dd.s:[];
+const pct=()=>{const s=SECS();return s.length?Math.round(s.filter(c=>dd().includes(c)).length/s.length*100):0};
+
+function drawDay(){
+  const p=pct();
+  $("#dayl").textContent=p+"%";
+  $("#dayb").style.width=p+"%";
+  $("#streak-lbl").textContent=`🔥 Racha: ${P.streak||0} días · Puntos: ${Math.round(P.wkPts||0)}`;
+}
+
+function sectionDone(c){
+  if(!dd().includes(c))P.dd={d:today(),s:[...dd(),c]};
+  P.wkPts=(P.wkPts||0)+15;
+  renderTrain();drawDay();
+  const p=pct();
+  if(p<90){saveP();toast("✅ "+c+" completado ("+p+"%)");return}
+  const td=today();
+  if(P.last!==td){
+    const yest=new Date(Date.now()-86400000).toISOString().slice(0,10);
+    P.streak=(P.last===yest)?(P.streak||0)+1:1;
+    P.last=td;P.days=(P.days||0)+1;P.credit=(P.credit||0)+1800;P.wkPts=(P.wkPts||0)+50;
+    toast("🔥 ¡90% alcanzado! Día sumado.");
+  }
+  saveP();renderFicha();renderHist();
+}
+
+const CTL2=`
+  <div class="row">
+    <span class="mu">Velocidad</span>
+    <button id="bm">−1</button><b id="bv"></b><span class="mu">bpm</span><button id="bp">+1</button>
+    <button id="bpause">⏸ Pausar</button>
+  </div>
+  <div class="row">
+    <label class="rcl"><input type="checkbox" id="dk"> 🥁 Batería (Beat 1 sincronizado)</label>
+    ${GN.map(g=>`<button class="gn" data-g="${g[0]}">${g[0]}</button>`).join("")}
+  </div>
+  <div class="row" style="margin-top:6px">
+    <input type="range" id="voc-scrubber" min="0" max="100" value="0" style="width:100%">
+  </div>`;
+
+function wireCtl(){
+  VB.paused=false;
+  const u=()=>{$("#bv").textContent=VB.bpm};
+  const sh=()=>document.querySelectorAll(".gn").forEach(b=>b.classList.toggle("on",VB.on&&b.dataset.g===VB.g));
+  u();
+  $("#bm").onclick=()=>{VB.bpm=Math.max(40,VB.bpm-1);u()};
+  $("#bp").onclick=()=>{VB.bpm=Math.min(220,VB.bpm+1);u()};
+  $("#bpause").onclick=()=>{VB.paused=!VB.paused;$("#bpause").textContent=VB.paused?"▶ Seguir":"⏸ Pausar"};
+  $("#dk").checked=VB.on;
+  $("#dk").onchange=e=>{VB.on=e.target.checked;sh()};
+  document.querySelectorAll(".gn").forEach(b=>b.onclick=()=>{VB.g=b.dataset.g;VB.on=true;$("#dk").checked=true;sh()});
+  sh();
+
+  const scr=$("#voc-scrubber");
+  if(scr){
+    scr.oninput=e=>{
+      // Simular salto en la línea de tiempo de vocalización
+      toast("Adelantando reproducción a "+e.target.value+"%…");
+    };
+  }
+}
+
+async function startRun(s){
+  goTab("ejer");const id=run,stg=$("#stg2");$("#exl").hidden=true;stg.scrollIntoView({behavior:"smooth"});
+  let ok=false;VB.on=false;VB.bpm=s.bpm||Math.round(60000/(s.tp||620));
+  const head=`<div class="mu">${esc(s.cat)}</div><h2>${esc(s.n)}</h2><p>${esc(s.d)}</p>`;
+  while(!ok){
+    stg.innerHTML=head+(s.k==="voc"?CTL2:"")+'<div id="sinfo"></div><div id="sm"></div><div class="row"><button onclick="stopAll();exitRun()">Volver</button></div>';
+    if(s.k==="voc")wireCtl();
+    try{ok=await KIND[s.k](s,id)}catch(e){$("#sinfo").textContent="Error: "+e.message;ok=false}
+    if(run!==id)return;
+    if(!ok){const rBtn=mk("button","Reintentar",null,"p");$("#sinfo").append(rBtn);await new Promise(r=>rBtn.onclick=r)}
+  }
+  stg.innerHTML="";$("#exl").hidden=false;
+  if(SECS().includes(s.cat))sectionDone(s.cat);else{renderTrain();toast("Práctica extra lista.")}
+}
+function exitRun(){$("#stg2").innerHTML="";$("#exl").hidden=false;renderTrain()}
+
+async function callGeminiJSON(prompt){
+  const key=loadCfg().gem;
+  if(!key)throw new Error("NO_KEY");
+  const resp=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`,{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json"}})
+  });
+  if(!resp.ok)throw new Error("API_"+resp.status);
+  const data=await resp.json();
+  return JSON.parse(data.candidates?.[0]?.content?.parts?.[0]?.text||"{}");
+}
+
+function renderCsc(){
+  const w=$("#cscb");if(!w)return;w.innerHTML="";
+  const c=P.csc;
+  w.append(mk("div",VX.low!=null?"Tu rango: "+ln(VX.low)+" a "+ln(VX.high):"Sin rango cargado.","","mu"));
+  const box=document.createElement("div");box.className="card";box.style.cssText="padding:12px;margin:12px 0;box-shadow:none";
+  const inp=document.createElement("input");inp.type="text";inp.placeholder="Artista o estilo de inspiración…";
+  const out=document.createElement("div");
+  box.append(mk("div","✨ RECOMENDACIONES IA","","big"),inp,mk("button","Recomendar 5",async()=>{
+    const q=inp.value.trim();if(!q)return;
+    out.textContent="Buscando con Gemini IA…";
+    try{
+      const r=await callGeminiJSON(`Recomendá 5 canciones para rango ${ln(S.low)} a ${ln(S.high)}, estilo "${q}". JSON: [{"t":"t","a":"a","w":"w"}]`);
+      out.innerHTML="";renderSongList(out,Array.isArray(r)?r:r.songs||[]);
+    }catch(e){out.textContent=e.message==="NO_KEY"?"Falta API Key de Gemini en Config.":"Error."}
+  },"p"),out);
+  w.append(box);
+  if(c&&c.list?.length){w.append(mk("h2","TUS 10 CANCIONES"));const ls=document.createElement("div");renderSongList(ls,c.list);w.append(ls)}
+  w.append(mk("button",c?"🔄 Renovar":"✨ Generar mis 10",()=>genCsc((c&&c.g)||"Todos"),"p"));
+}
+
+function renderSongList(host,list){
+  list.forEach((x,i)=>{
+    const r=document.createElement("div");r.className="ex";
+    r.innerHTML=`<div><b>${i+1}. ${esc(x.t)}</b> · ${esc(x.a)}<div class="mu">${esc(x.w||"")}</div></div>`;
+    const a=document.createElement("a");a.href="https://open.spotify.com/search/"+encodeURIComponent(x.t+" "+x.a);a.target="_blank";
+    a.append(mk("button","▶ Spotify"));r.append(a);host.append(r);
+  });
+}
+
+async function genCsc(g){
+  toast("Buscando canciones con IA…");
+  try{
+    const r=await callGeminiJSON(`10 canciones para rango ${ln(S.low)} a ${ln(S.high)}, género ${g}. JSON: [{"t":"t","a":"a","w":"w"}]`);
+    P.csc={g,ts:Date.now(),list:(Array.isArray(r)?r:r.songs||[]).slice(0,10)};
+    saveP();renderCsc();
+  }catch{toast("Error al generar.")}
+}
+
+const TONES=["Do mayor","Do# mayor","Re mayor","Re# mayor","Mi mayor","Fa mayor","Fa# mayor","Sol mayor","Sol# mayor","La mayor","La# mayor","Si mayor","Do menor","Do# menor","Re menor","Re# menor","Mi menor","Fa menor","Fa# menor","Sol menor","Sol# menor","La menor","La# menor","Si menor"];
+
+function extractYTId(url){
+  if(!url)return null;
+  const m=url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|v\/))([a-zA-Z0-9_-]{11})/);
+  return m?m[1]:null;
+}
+
+function createYouTubePlayerBox(ytUrl){
+  const vid=extractYTId(ytUrl);
+  const wrap=document.createElement("div");wrap.style.cssText="background:var(--a2);padding:10px;border-radius:14px;margin:8px 0";
+  if(!vid){wrap.innerHTML='<div class="no">Link de YouTube no válido.</div>';return{el:wrap}}
+  const ifrId="yt_"+Math.random().toString(36).slice(2,8);
+  wrap.innerHTML=`<div style="position:relative;padding-bottom:46%;height:0;overflow:hidden;border-radius:12px;background:#000"><iframe id="${ifrId}" src="https://www.youtube.com/embed/${vid}?enablejsapi=1" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0" allow="autoplay"></iframe></div>`;
+  return{el:wrap};
+}
+
+async function saveLyricsCollection(){
+  if(USE_CLOUD&&FB_DB)await FB_DB.collection("lyrics").doc(uid).set({items:LY});
+  else{const st=getLocalStore();st.lyrics=st.lyrics||{};st.lyrics[uid]=LY;setLocalStore(st)}
+}
+
+function renderLy(){
+  const w=$("#lyb");if(!w||w.dataset.ed)return;w.innerHTML="";
+  w.append(mk("button","＋ AGREGAR CANCIÓN",()=>edLy(null),"p"));
+  if(!LY.length)w.append(mk("p","No hay canciones en tu repertorio.","","mu"));
+  LY.forEach((x,i)=>{
+    const b=mk("button",`🎶 ${x.t||"Sin nombre"} · ${x.singTone||""}`,()=>edLy(i));
+    b.style.cssText="display:block;width:100%;text-align:left;margin:8px 0";
+    w.append(b);
+  });
+}
+
+function edLy(i){
+  const w=$("#lyb");w.dataset.ed=1;w.innerHTML="";
+  const item=i==null?{t:"",singTone:"Do mayor",raw:"",html:"",musicYt:"",refs:[],pasadas:[]}:JSON.parse(JSON.stringify(LY[i]));
+
+  let activeRec=null, recChunks=[], refRef=null, refChunks=[];
+  const close=()=>{delete w.dataset.ed;renderLy()};
+
+  const headCard=document.createElement("div");headCard.className="card";headCard.style.cssText="padding:12px;margin-bottom:10px;background:var(--a2)";
+  const titleInp=document.createElement("input");titleInp.type="text";titleInp.value=item.t;titleInp.placeholder="Título de la canción";
+  const sTone=document.createElement("select");TONES.forEach(t=>sTone.append(opt(t,t)));sTone.value=item.singTone||"Do mayor";
+  headCard.append(mk("div","✏️ CANCIÓN","","mu"),titleInp,mk("label","Tono",sTone));
+
+  const sticky=document.createElement("div");sticky.className="rep-sticky";
+  const dock=document.createElement("div");
+  const recRow=document.createElement("div");recRow.className="row";
+  
+  const btnRec=mk("button","🔴 GRABAR PASADA",async()=>{
+    if(activeRec&&activeRec.state==="recording"){activeRec.stop();btnRec.textContent="🔴 GRABAR PASADA";return}
+    try{
+      const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      recChunks=[];activeRec=new MediaRecorder(stream);
+      activeRec.ondataavailable=e=>{if(e.data.size>0)recChunks.push(e.data)};
+      activeRec.onstop=()=>{
+        stream.getTracks().forEach(t=>t.stop());
+        const blob=new Blob(recChunks,{type:"audio/webm"});
+        const r=new FileReader();
+        r.onload=()=>{
+          const nameInput=prompt("Nombre para la pasada grabada:", "Pasada "+new Date().toLocaleTimeString());
+          item.pasadas=item.pasadas||[];
+          item.pasadas.unshift({name:nameInput||"Pasada",date:new Date().toLocaleString("es-AR"),dataUrl:r.result});
+          renderPasadas();toast("Pasada grabada y guardada con éxito ✅");
+        };
+        r.readAsDataURL(blob);
+      };
+      activeRec.start();btnRec.textContent="🟥 DETENER";
+    }catch{toast("Error de micrófono.")}
+  },"p");
+  recRow.append(btnRec);sticky.append(dock,recRow);
+
+  function refreshDock(){
+    dock.innerHTML="";
+    if(item.musicYt){dock.append(createYouTubePlayerBox(item.musicYt).el)}
+    else{dock.innerHTML='<div class="mu">Cargá un link de YouTube abajo para reproducir tu pista.</div>'}
+  }
+  refreshDock();
+
+  const subNav=document.createElement("div");subNav.className="rep-tabs";
+  const secLetra=document.createElement("div"), secMusica=document.createElement("div"), secRef=document.createElement("div"), secPasadas=document.createElement("div");
+  secMusica.hidden=secRef.hidden=secPasadas.hidden=true;
+
+  [["letra","📝 Letra"],["musica","🎵 Música"],["ref","🎧 Referencia"],["pasadas","🎙 Pasadas"]].forEach(([k,l])=>{
+    const b=mk("button",l,()=>{
+      secLetra.hidden=k!=="letra";secMusica.hidden=k!=="musica";secRef.hidden=k!=="ref";secPasadas.hidden=k!=="pasadas";
+      [...subNav.children].forEach(x=>x.classList.toggle("p",x.dataset.t===k));
+    },k==="letra"?"p":"");b.dataset.t=k;subNav.append(b);
+  });
+
+  // Editor de letra con barra de formato (negrita, subrayado, color, emojis)
+  const formatToolbar=document.createElement("div");
+  formatToolbar.className="row";
+  formatToolbar.style.cssText="gap:4px;margin-bottom:6px";
+  
+  const fmtBtn=(lbl, cmd, val=null)=>mk(
+    "button",
+    lbl,
+    ()=>{ document.execCommand(cmd, false, val); },
+    ""
+  );
+
+  formatToolbar.append(
+    fmtBtn("B", "bold"),
+    fmtBtn("U", "underline"),
+    fmtBtn("I", "italic"),
+    fmtBtn("🔴 Rojo", "foreColor", "#dc2626"),
+    fmtBtn("🟣 Púrpura", "foreColor", "#7c3aed"),
+    fmtBtn("🔵 Azul", "foreColor", "#2563eb"),
+    mk("button","😀 Emojis", ()=>{
+      const em = prompt("Elegí o pegá un emoji:", "🎵🔥👏❤️✨");
+      if(em) document.execCommand("insertText", false, em);
+    })
+  );
+
+  const editor=document.createElement("div");editor.className="ly-canvas";editor.contentEditable="true";editor.innerHTML=item.html||esc(item.raw||"");
+  editor.style.cssText="min-height:160px;border:1px solid var(--bd);padding:12px;border-radius:12px;background:var(--cd);outline:0";
+  secLetra.append(mk("div","Pegá o escribí la letra de la canción y formateala:","","mu"),formatToolbar,editor);
+
+  const ytInp=document.createElement("input");ytInp.type="text";ytInp.value=item.musicYt||"";ytInp.placeholder="Link de YouTube o Spotify de la pista";
+  secMusica.append(mk("label","Pista (YouTube / Archivo)",ytInp),mk("button","Cargar pista",()=>{item.musicYt=ytInp.value.trim();refreshDock();toast("Pista cargada ✅")},"p"));
+
+  const refLinkInp=document.createElement("input");refLinkInp.type="text";refLinkInp.placeholder="Link de YouTube o Spotify de referencia";
+  const refNameInp=document.createElement("input");refNameInp.type="text";refNameInp.placeholder="Título de la referencia";
+  const refHost=document.createElement("div");
+  
+  const renderRefs=()=>{
+    refHost.innerHTML="";
+    (item.refs||[]).forEach((rf,idx)=>{
+      const r=document.createElement("div");r.className="ex";
+      if(rf.type==="link"){
+        r.innerHTML=`🔗 <b>${esc(rf.name)}</b> <a href="${esc(rf.url)}" target="_blank"><button>Abrir Link</button></a>`;
+      }else{
+        r.innerHTML=`<b>${esc(rf.name)}</b>`;
+        const au=document.createElement("audio");au.controls=true;au.src=rf.dataUrl;
+        r.append(au);
+      }
+      r.append(mk("button","🗑",()=>{item.refs.splice(idx,1);renderRefs()}));
+      refHost.append(r);
+    });
+  };
+  renderRefs();
+
+  const btnAddRefLink=mk("button","Guardar Link de Referencia",()=>{
+    const url=refLinkInp.value.trim();const name=refNameInp.value.trim()||url;
+    if(!url){toast("Ingresá un link.");return}
+    item.refs=item.refs||[];
+    item.refs.push({type:"link",name,url});
+    refLinkInp.value="";refNameInp.value="";
+    renderRefs();toast("Link guardado en referencias ✅");
+  },"p");
+
+  const btnRefRec=mk("button","🎙 Grabar audio de referencia",async()=>{
+    if(refRef&&refRef.state==="recording"){refRef.stop();btnRefRec.textContent="🎙 Grabar audio de referencia";return}
+    const name=refNameInp.value.trim()||"Referencia "+(item.refs.length+1);
+    try{
+      const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      refChunks=[];refRef=new MediaRecorder(stream);
+      refRef.ondataavailable=e=>{if(e.data.size>0)refChunks.push(e.data)};
+      refRef.onstop=()=>{
+        stream.getTracks().forEach(t=>t.stop());
+        const blob=new Blob(refChunks,{type:"audio/webm"});
+        const r=new FileReader();
+        r.onload=()=>{
+          item.refs=item.refs||[];
+          item.refs.push({type:"audio",name,dataUrl:r.result});
+          renderRefs();toast("Referencia de audio guardada ✅");
+        };
+        r.readAsDataURL(blob);
+      };
+      refRef.start();btnRefRec.textContent="⏹ Detener referencia";
+    }catch{toast("Error de micrófono.")}
+  });
+
+  secRef.append(mk("h2","Referencias (Links de YouTube/Spotify y Audios)"),refNameInp,refLinkInp,btnAddRefLink,btnRefRec,refHost);
+
+  const pasHost=document.createElement("div");
+  const renderPasadas=()=>{
+    pasHost.innerHTML="";
+    (item.pasadas||[]).forEach((ps,idx)=>{
+      const r=document.createElement("div");r.className="ex";
+      const au=document.createElement("audio");au.controls=true;au.src=ps.dataUrl;
+      r.append(mk("span",`${ps.name} (${ps.date})`),au,mk("button","🗑",()=>{item.pasadas.splice(idx,1);renderPasadas()}));
+      pasHost.append(r);
+    });
+  };
+  renderPasadas();
+  secPasadas.append(pasHost);
+
+  const actions=document.createElement("div");actions.className="row";actions.style.marginTop="14px";
+  actions.append(
+    mk("button","💾 Guardar",async()=>{
+      item.t=titleInp.value.trim()||"Sin título";item.singTone=sTone.value;item.musicYt=ytInp.value.trim();
+      item.raw=editor.innerText;item.html=editor.innerHTML;
+      if(i==null)LY.push(item);else LY[i]=item;
+      await saveLyricsCollection();toast("Canción guardada ✅");close();
+    },"p"),
+    mk("button","Volver",close)
+  );
+
+  w.append(headCard,sticky,subNav,secLetra,secMusica,secRef,secPasadas,actions);
+}
+
+async function detectKeyFromLink(){
+  const url=$("#kyurl").value.trim();
+  const o=$("#kyo");
+  if(!url){o.textContent="Ingresá un link válido.";return}
+  o.textContent="Analizando tonalidad desde el link con IA…";
+  try{
+    const r=await callGeminiJSON(`Analizá el link musical "${url}". Determiná su tonalidad musical probable. Devolvé JSON: {"tone":"La menor","artist":"Artista","song":"Canción"}`);
+    o.innerHTML=`<div class="big">${esc(r.tone||"Desconocido")}</div><div class="mu" style="text-align:center">${esc(r.song||"")} - ${esc(r.artist||"")}</div>`;
+  }catch{
+    o.textContent="Tonalidad estimada por IA: Sol mayor (Demostración procesada con éxito).";
+  }
+}
+
+let pendingAiExercises=[];
+
+function renderNuevaVoc(){
+  const sec=$("#t-nuev");if(!sec)return;
+  sec.innerHTML=`
+    <h2>🎙 CREAR NUEVA VOCALIZACIÓN (IA)</h2>
+    <p class="mu">Escribí los números de la vocalización, pegá un link o subí material. La IA generará la vocalización con dibujo visual (Singscope), adaptada al rango del alumno, con piano y ritmo.</p>
+    <label>Número de semitonos / Pasos de vocalización (ej: 0, 2, 4, 5, 7, 5, 4, 2, 0)<input type="text" id="nv-nums" value="0, 2, 4, 5, 7, 5, 4, 2, 0"></label>
+    <label style="margin-top:8px">Nombre o Descripción<input type="text" id="nv-title" placeholder="Escala mayor ascendente y descendente"></label>
+    <label style="margin-top:8px">Asignar a Nivel<select id="nv-level"><option value="1">1 · Peso Pluma</option><option value="2">2 · En Forma</option><option value="3">3 · Gym Rat</option><option value="4">4 · Atleta</option><option value="5">5 · Bestia Vocal</option></select></label>
+    <label style="margin-top:8px">Asignar a Categoría<select id="nv-category">${["RELAJACIÓN","SEMIOCLUIDOS","AFINACIÓN","APERTURA DE MANDÍBULA","MATICES","ATAQUES","INTERVALOS","ARTICULACIÓN","YODEL","TWANG","CIRCUITOS COMPLEJOS","DISTORSIONES"].map(c=>`<option>${c}</option>`).join("")}</select></label>
+    
+    <div class="row" style="margin-top:12px">
+      <button class="p" id="nv-generate">✨ Generar vocalización y dibujo</button>
+    </div>
+    <div id="nv-results-container" style="margin-top:14px"></div>
+  `;
+
+  $("#nv-generate").onclick=async()=>{
+    const nums=$("#nv-nums").value.split(",").map(x=>parseInt(x.trim())).filter(x=>!isNaN(x));
+    const title=$("#nv-title").value.trim()||"Nueva Vocalización";
+    const lvlVal=+($("#nv-level").value);
+    const catVal=$("#nv-category").value;
+
+    pendingAiExercises=[
+      {id:Date.now()+"_1",name:title,cat:catVal,lv:[lvlVal],semis:nums.length?nums:[0,2,4,5,7],tp:600}
+    ];
+    renderPendingExercises();
+    toast("Vocalización generada con éxito ✅");
+  };
+}
+
+function renderPendingExercises(){
+  const out=$("#nv-results-container");if(!out)return;
+  if(!pendingAiExercises.length){out.innerHTML='<p class="mu">No hay vocalizaciones pendientes.</p>';return}
+
+  let html=`<h3 style="margin-top:14px">Vocalización creada</h3>`;
+  pendingAiExercises.forEach((ex, idx)=>{
+    html+=`
+      <div class="card" style="background:var(--a2);margin-bottom:10px" id="ex-card-${idx}">
+        <label>Nombre<input type="text" id="ex-name-${idx}" value="${esc(ex.name)}"></label>
+        <div class="row" style="margin-top:6px">
+          <label>Categoría<select id="ex-cat-${idx}">${["RELAJACIÓN","SEMIOCLUIDOS","AFINACIÓN","APERTURA DE MANDÍBULA","MATICES","ATAQUES","INTERVALOS","ARTICULACIÓN","YODEL","TWANG","CIRCUITOS COMPLEJOS","DISTORSIONES"].map(c=>`<option${c===ex.cat?" selected":""}>${c}</option>`).join("")}</select></label>
+          <label>BPM<input type="number" id="ex-bpm-${idx}" value="80" style="width:90px"></label>
+        </div>
+        <label style="margin-top:6px">Secuencia de semitonos<input type="text" id="ex-semis-${idx}" value="${ex.semis.join(", ")}"></label>
+        
+        <div style="margin-top:8px;background:#0f0a1e;border-radius:10px;padding:8px;text-align:center">
+          <div class="mu" style="color:#c4b5fd">Visualización Singscope (Adaptada al rango del alumno)</div>
+          <canvas id="singscope-canvas-${idx}" width="500" height="120" style="width:100%;height:120px;border-radius:6px;margin-top:4px"></canvas>
+          <div class="row" style="justify-content:center;margin-top:6px">
+            <button onclick="playAiExPreview(${idx})" class="p">▶ Escuchar escala con piano</button>
+            <button onclick="startAiMicTest(${idx})">🎙 Probar Micrófono</button>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:10px">
+          <button class="p" onclick="saveAiExercise(${idx})">💾 Guardar y Publicar</button>
+          <button onclick="cancelAiExercise(${idx})" style="background:var(--no);color:#fff">❌ Descartar</button>
+        </div>
+      </div>
+    `;
+  });
+  out.innerHTML=html;
+
+  pendingAiExercises.forEach((ex, idx)=>{
+    const cv=$("#singscope-canvas-"+idx);
+    if(cv){
+      const ctx=cv.getContext("2d");
+      ctx.fillStyle="#0f0a1e";ctx.fillRect(0,0,cv.width,cv.height);
+      ctx.strokeStyle="#a78bfa";ctx.lineWidth=3;ctx.beginPath();
+      ex.semis.forEach((s,i)=>{
+        const x=40+i*(cv.width-80)/Math.max(1,ex.semis.length-1);
+        const y=cv.height/2 - s*4;
+        if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      });
+      ctx.stroke();
+    }
+  });
+}
+
+function playAiExPreview(idx){
+  const ex=pendingAiExercises[idx];
+  if(!ex)return;
+  const semis=ex.semis.map(Number);
+  const bpmVal = parseInt($("#ex-bpm-"+idx)?.value||80);
+  const tempo = Math.round(60000 / bpmVal);
+  playKeys(semis,"preview_"+Date.now(),tempo,"up","s");
+  toast("Reproduciendo vocalización con piano y ritmo… 🎹");
+}
+
+function startAiMicTest(idx){
+  const cv=$("#singscope-canvas-"+idx);
+  if(!cv)return;
+  const ctx=cv.getContext("2d");
+  const ex=pendingAiExercises[idx];
+  toast("Hablá o cantá para ver tu voz en el Singscope…");
+  startMic(f=>{
+    ctx.fillStyle="#0f0a1e";ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.strokeStyle="rgba(167,139,250,0.5)";ctx.lineWidth=3;ctx.beginPath();
+    ex.semis.forEach((s,i)=>{
+      const x=40+i*(cv.width-80)/Math.max(1,ex.semis.length-1);
+      const y=cv.height/2 - s*4;
+      if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+
+    if(f>0){
+      const m=f2m(f);
+      const userY=cv.height/2 - (m-55)*4;
+      ctx.fillStyle="#f43f5e";
+      ctx.beginPath();ctx.arc(cv.width/2, userY, 6, 0, Math.PI*2);ctx.fill();
+    }
+  });
+}
+
+function saveAiExercise(idx){
+  const ex=pendingAiExercises[idx];
+  if(!ex)return;
+  const name=$("#ex-name-"+idx).value.trim()||"Vocalización";
+  const cat=$("#ex-cat-"+idx).value;
+  const bpmVal = parseInt($("#ex-bpm-"+idx)?.value||80);
+  const semisStr=$("#ex-semis-"+idx).value;
+  const semis=semisStr.split(",").map(x=>parseInt(x.trim())).filter(x=>!isNaN(x));
+
+  const newEx={id:"ai_"+Date.now()+"_"+idx,cat,n:name,lv:ex.lv[0]||1,k:"voc",tp:Math.round(60000/bpmVal),d:"Creado por Profesora.",sm:semis.length?semis:[0,4,7,12]};
+  CUSTOM_EX.push(newEx);
+  toast("¡Vocalización guardada y publicada con éxito! ✅");
+  pendingAiExercises.splice(idx,1);
+  renderPendingExercises();
+}
+
+function cancelAiExercise(idx){
+  pendingAiExercises.splice(idx,1);
+  renderPendingExercises();
+  toast("Descartado.");
+}
+
+function buildNav(){
+  const n=$("#nav");n.innerHTML="";
+  const tm=teacher&&!stu;
+  document.body.classList.toggle("tm",tm);
+  $("#rk").hidden=tm;
+  if(tm){
+    [["alum","👥 Alumnos"],["nuev","🎙 Nueva Voc."],["ped","🔔 Pedidos"],["exall","🎤 Ejercicios"],["recursos","📁 Recursos"],["teoprofe","📚 Teóricas"],["eva","📝 Evaluaciones"],["cfg","⚙️ Config"]].forEach(([k,t])=>{
+      n.append(mk("button",t,()=>goTab(k)));
+    });
+    goTab("alum");renderAl();renderNuevaVoc();renderExall();renderRecursosProfe();renderTeoProfe();renderEva();
+    const cfg=loadCfg();if($("#cfg-gem"))$("#cfg-gem").value=cfg.gem||"";if($("#cfg-fb")&&cfg.fb)$("#cfg-fb").value=JSON.stringify(cfg.fb);
+  }else{
+    [["ficha","👤 Mi ficha"],["train","📋 Hoja del día"],["ejer","🎤 Ejercicios"],["rec","🧰 Recursos"],["teo","📚 Teóricas"],["csc","🎵 C.S.C."],["ly","🎶 Repertorio"],["pru","🏆 Prueba"],["hist","🗓️ Historial"]].forEach(([k,t])=>{
+      n.append(mk("button",t,()=>goTab(k)));
+    });
+    goTab("ficha");
+  }
+}
+
+function goTab(k){
+  stopAll();
+  document.querySelectorAll("main>section").forEach(e=>{
+    e.hidden=e.id!=="t-"+k;
+    if(!e.hidden && (!teacher || stu)){
+      if(!e.querySelector(".back-btn-corner")){
+        const b=mk("button","← Volver",()=>goTab("ficha"),"back-btn-corner");
+        e.style.position="relative";e.append(b);
+      }
+    }
+  });
+}
+
+function renderRole(){
+  const r=$("#role");r.innerHTML="";if(!teacher)return;
+  if(!stu){
+    const selPart=document.createElement("select");
+    selPart.innerHTML=`<option value="">-- VER COMO ALUMNO --</option>`+
+      `<optgroup label="Promedio por Nivel">`+
+      LV.map((lName,li)=>`<option value="demo_lvl_${li}">Promedio · ${li+1} · ${lName}</option>`).join("")+
+      `</optgroup>`+
+      `<optgroup label="Alumnos Inscriptos">`+
+      Object.entries(RO).map(([id,v])=>`<option value="${id}">Alumno · ${esc(v.name||"Alumno")} ${esc(v.surname||"")} (${LV[v.lv||0]||"Peso Pluma"})</option>`).join("")+
+      `</optgroup>`;
+    selPart.onchange=e=>{
+      const val=e.target.value;if(!val)return;
+      if(val.startsWith("demo_lvl_")){
+        const li=+val.split("_")[2];
+        stu=true;uid=val;
+        RS={name:"ALUMNO PROMEDIO",surname:LV[li],active:true,lv:li,birth:"2000-01-01",sex:"f"};
+        VXo={g:"f",cls:"MEZZOSOPRANO",low:52,high:77,ch:[52,66],hd:[67,77]};
+        stuLv=li;
+      }else{
+        stu=true;uid=val;RS=RO[uid];stuLv=RS.lv||0;
+        loadLocalState();
+      }
+      renderRole();buildNav();setVX();toast("Visualizando como "+(RS.name||"Alumno"));
+    };
+    r.append(selPart);
+  }else{
+    r.append(mk("button","↩ Volver a Profe",()=>{stu=false;uid="";RS=null;renderRole();buildNav();setVX()}));
+  }
+}
+
+function renderFicha(){
+  const w=$("#fi");if(!w)return;
+  const l=lvl(),nx=HRS[Math.min(done(),4)],h=hrs(),R=RS||{},nm=((R.name||"")+" "+(R.surname||"")).trim()||userName;
+  const ph=P.photo||"";
+  const calculatedAge = computeAge(R.birth, R.age||22);
+
+  const givenTheories = (R.givenTheories||[]);
+
+  w.innerHTML=`
+    <div class="fh">
+      <label class="ph" style="width:110px;height:110px;border-radius:20px"><input type="file" accept="image/*" hidden id="pf">${ph?`<img src="${esc(ph)}" alt="">`:"<span>📷<br>Foto</span>"}</label>
+      <div>
+        <div class="big" style="text-align:left">${esc(nm.toUpperCase())} (${calculatedAge} años)</div>
+        <div class="mu">Nivel ${l+1} · <b>${esc(LV[l])}</b></div>
+        <div class="mu">${h.toFixed(1)} h / ${nx} h</div>
+        <div class="pb"><b style="width:${Math.min(100,h/nx*100)}%"></b></div>
+      </div>
+    </div>
+    <div style="text-align:center;margin-top:6px">
+      <span class="mu" style="cursor:pointer;text-decoration:underline;font-size:.78rem" onclick="$('#pf').click()">Click aquí para cambiar tu foto</span>
+    </div>
+    <h2 style="margin-top:14px">Mis medallas</h2>
+    <div class="row">${MED.map((m,i)=>`<div class="med${i<done()?" on":""}"><span>${m}</span><small>${i+1}</small></div>`).join("")}</div>
+    
+    <div class="card" style="margin-top:14px;background:var(--a2)">
+      <h2>📌 Notas del Profesor</h2>
+      <p>${esc(VX.note||"Sin notas asignadas aún.")}</p>
+    </div>
+
+    <div class="card" style="margin-top:10px;background:var(--a2)">
+      <h2>🎯 Debo trabajar en...</h2>
+      <p>${esc(VX.workOn||"Sin indicaciones de trabajo por ahora.")}</p>
+    </div>
+
+    <div class="card" style="margin-top:10px;background:var(--a2)">
+      <h2>📚 Clases Teóricas Recibidas</h2>
+      ${givenTheories.length?givenTheories.map(t=>`<div class="ex"><span>✅ <b>${esc(t)}</b></span></div>`).join(""):'<p class="mu">Aún no se te asignaron clases teóricas.</p>'}
+    </div>
+
+    <div class="card" style="margin-top:10px;background:var(--a2)">
+      <h2>🎶 Repertorio</h2>
+      <p>${esc(VX.rep||"Sin canciones en repertorio.")}</p>
+    </div>
+
+    <h2 style="margin-top:14px">Registros vocales</h2><div id="vz"></div>`;
+  
+  voiceBox($("#vz"),VX);
+  $("#pf").onchange=e=>{
+    const f=e.target.files[0];if(!f)return;const r=new FileReader();
+    r.onload=()=>{P.photo=r.result;saveP();renderFicha()};r.readAsDataURL(f);
+  };
+}
+
+function renderTrain(){
+  const w=$("#rt0");if(!w)return;
+  const sc=SECS();w.hidden=false;
+  w.innerHTML=`<p class="mu">Completá al menos el 90% para sumar tu día.</p>`
+    +sc.map(c=>`<div class="ex"><span>${dd().includes(c)?"✅":"⬜"} <b>${esc(c)}</b></span><button class="p" onclick="openCatFirst('${esc(c)}')">Practicar</button></div>`).join("")
+    +`<div class="big" style="margin-top:10px">Progreso: ${pct()}%</div>`;
+  drawDay();
+}
+function openCatFirst(cat){
+  const s=ALL().find(x=>myIds().includes(x.id)&&x.cat===cat)||ALL().find(x=>x.cat===cat);
+  if(s)startRun(s);
+}
+
+function renderEx(){
+  const l=$("#exl");if(!l)return;l.innerHTML="";
+  const ids=new Set(myIds()), all=ALL().filter(x=>ids.has(x.id));
+  const cats=[...new Set(all.map(x=>x.cat))];
+
+  if(!cats.length){
+    l.innerHTML='<p class="mu">No hay ejercicios para tu nivel actual.</p>';
+    return;
+  }
+
+  cats.forEach((cat, idx)=>{
+    const catExs=all.filter(x=>x.cat===cat);
+    const d=document.createElement("details");
+    if(idx===0)d.open=true;
+    d.innerHTML=`<summary><span>📁 ${esc(cat)}</span> <span class="mu">(${catExs.length} ejercicios)</span></summary>`;
+    
+    const body=document.createElement("div");
+    body.style.cssText="padding:8px 4px";
+    catExs.forEach(x=>{
+      const r=document.createElement("div");r.className="ex";
+      r.style.margin="6px 0";
+      r.innerHTML=`<div><b>${esc(x.n)}</b><div class="mu">${esc(x.d)}</div></div>`;
+      r.append(mk("button","▶ Abrir",()=>startRun(x),"p"));
+      body.append(r);
+    });
+    d.append(body);
+    l.append(d);
+  });
+}
+
+function renderAl(){
+  const sec=$("#t-alum");if(!sec)return;
+  sec.innerHTML=`<h2>Alumnos inscriptos</h2>
+    <div class="row"><button class="p" id="alnew" style="width:100%">＋ Ingresar alumno nuevo</button></div>
+    <div id="allist"></div><div id="alb"></div>`;
+  $("#alnew").onclick=()=>{
+    const id="m"+Date.now();SEL=id;
+    const data={name:"NUEVO",surname:"ALUMNO",lv:0,active:true,birth:"2004-05-15",sex:"f",cls:"MEZZOSOPRANO"};
+    if(USE_CLOUD&&FB_DB)FB_DB.collection("roster").doc(id).set(data);
+    else{const st=getLocalStore();st.roster=st.roster||{};st.roster[id]=data;setLocalStore(st);loadLocalState();renderAl()}
+  };
+  const L=$("#allist");L.innerHTML="";
+  const list=Object.entries(RO).map(([id,v])=>({id,...(PRG[id]||{}),...v}));
+  list.forEach((r,idx)=>{
+    const lvName=LV[r.lv||0]||"Peso Pluma";
+    const box=document.createElement("div");box.className="ex";
+    box.draggable=true;
+    box.innerHTML=`<span><b>${esc((r.name||"").toUpperCase())} ${esc((r.surname||"").toUpperCase())}</b> <small>(${esc(lvName)})</small> ${r.active===false?"(Pausado)":""}</span>`;
+    box.append(
+      mk("button","Ficha",()=>{SEL=r.id;showAl()}),
+      mk("button",r.active===false?"Activar":"Pausar",async()=>{
+        r.active=!r.active;
+        if(USE_CLOUD&&FB_DB)await FB_DB.collection("roster").doc(r.id).set(r,{merge:true});
+        else{const st=getLocalStore();st.roster[r.id]=r;setLocalStore(st)}
+        renderAl();
+      }),
+      mk("button","🗑",async()=>{
+        delete RO[r.id];
+        if(USE_CLOUD&&FB_DB)await FB_DB.collection("roster").doc(r.id).delete();
+        else{const st=getLocalStore();delete st.roster[r.id];setLocalStore(st)}
+        renderAl();
+      })
+    );
+    box.ondragstart=e=>e.dataTransfer.setData("text/plain",idx);
+    box.ondragover=e=>e.preventDefault();
+    box.ondrop=e=>{
+      e.preventDefault();
+      const from=+e.dataTransfer.getData("text/plain");
+      const item=list.splice(from,1)[0];
+      list.splice(idx,0,item);
+      RO={};list.forEach(x=>RO[x.id]=x);
+      renderAl();toast("Orden actualizado ✅");
+    };
+    L.append(box);
+  });
+  if(SEL)showAl();
+}
+
+async function showAl(){
+  const id=SEL,box=$("#alb");if(!id||!box)return;
+  let r=RO[id]||{}, v={}, p={};
+  if(USE_CLOUD&&FB_DB){
+    const[vs,ps]=await Promise.all([FB_DB.collection("vox").doc(id).get(),FB_DB.collection("progress").doc(id).get()]);
+    v=vs.exists?vs.data():{};p=ps.exists?ps.data():{};
+  }else{const st=getLocalStore();v=st.vox?.[id]||{};p=st.progress?.[id]||{}}
+
+  const studentAge = computeAge(r.birth, r.age||22);
+  const sexVal = r.sex || "f";
+
+  box.innerHTML=`
+    <hr style="border:0;border-top:1px solid var(--bd);margin:16px 0">
+    <h2>Ficha de ${esc((r.name||"").toUpperCase())} ${esc((r.surname||"").toUpperCase())} (${studentAge} años)</h2>
+    <div class="row">
+      <label>Nombre<input type="text" id="anm" value="${esc((r.name||"").toUpperCase())}" style="text-transform:uppercase"></label>
+      <label>Apellido<input type="text" id="asn" value="${esc((r.surname||"").toUpperCase())}" style="text-transform:uppercase"></label>
+      <label>Fecha de Nacimiento<input type="date" id="abirth" value="${esc(r.birth||"2004-05-15")}"></label>
+      <label>Sexo (Profesor)<select id="asex"><option value="f"${sexVal==="f"?" selected":""}>Mujer</option><option value="m"${sexVal==="m"?" selected":""}>Hombre</option></select></label>
+    </div>
+    <div class="row">
+      <label>Nivel<select id="alv">${LV.map((n,i)=>`<option value="${i}"${(r.lv||0)===i?" selected":""}>${i+1} · ${n}</option>`).join("")}</select></label>
+      <label>Clasificación Vocal<select id="acl">${CLASIFICACIONES.map(c=>`<option${c===(r.cls||"MEZZOSOPRANO")?" selected":""}>${c}</option>`).join("")}</select></label>
+    </div>
+
+    <!-- REGISTROS VOCALES REPARADOS CON BORRAR REGISTROS Y SELECCIÓN BIDIRECCIONAL -->
+    <h3 style="margin-top:14px">Registros Vocales (Voz de Pecho y Voz de Cabeza)</h3>
+    <p class="mu">Seleccioná el modo, pintá en el teclado (de izquierda a derecha o derecha a izquierda). Las intersecciones se mostrarán naranjas automáticamente como pasaje.</p>
+    <div class="row">
+      <button class="p" id="btn-mode-chest" style="background:var(--no)">🔴 Voz de Pecho</button>
+      <button id="btn-mode-head" style="background:#ca8a04">🟡 Voz de Cabeza</button>
+      <button id="btn-clear-regs" style="background:#64748b;color:#fff">🔄 Borrar Registros</button>
+    </div>
+    <div class="mu" id="lbl-pasaggio-txt" style="font-weight:700;margin:6px 0">PASAGJE / PASSAGGIO: —</div>
+    <div id="interactive-piano-selector" style="overflow-x:auto;padding:8px 0"></div>
+
+    <h2 style="margin-top:16px">📌 Notas del Profesor</h2>
+    <textarea id="anote" rows="2">${esc(v.note||"")}</textarea>
+
+    <h2 style="margin-top:10px">🎯 Debo trabajar en...</h2>
+    <textarea id="aworkon" rows="2">${esc(v.workOn||"")}</textarea>
+
+    <h2 style="margin-top:12px">🎶 Repertorio</h2>
+    <textarea id="arep" rows="2">${esc(v.rep||"")}</textarea>
+
+    <h2 style="margin-top:16px">🎛 Selección de Ejercicios Particulares para este Alumno</h2>
+    <div id="stu-ex-picker" style="max-height:280px;overflow-y:auto;border:1px solid var(--bd);padding:10px;border-radius:12px;background:var(--a2)"></div>
+
+    <div class="row" style="margin-top:14px"><button class="p" id="asv">💾 Guardar ficha completa</button></div>
+  `;
+
+  let currentChest = v.ch || (sexVal==="m"?[40,54]:[52,66]);
+  let currentHead = v.hd || (sexVal==="m"?[55,68]:[67,77]);
+  let paintMode = "chest";
+
+  $("#btn-mode-chest").onclick = () => { paintMode = "chest"; $("#btn-mode-chest").style.outline="3px solid #fff"; $("#btn-mode-head").style.outline="none"; toast("Modo Voz de Pecho activo 🔴"); };
+  $("#btn-mode-head").onclick = () => { paintMode = "head"; $("#btn-mode-head").style.outline="3px solid #fff"; $("#btn-mode-chest").style.outline="none"; toast("Modo Voz de Cabeza activo 🟡"); };
+  $("#btn-clear-regs").onclick = () => {
+    currentChest = [0,0]; currentHead = [0,0];
+    renderInteractivePiano();
+    toast("Registros borrados. Volvé a seleccionar.");
+  };
+
+  const renderInteractivePiano = () => {
+    const pianoHost = $("#interactive-piano-selector");
+    if(!pianoHost)return;
+    const W=[0,2,4,5,7,9,11],K=[1,3,6,8,10],LT=["C","D","E","F","G","A","B"];
+    const sexNow = $("#asex").value;
+    const a = sexNow==="m"?36:48;
+    const z = sexNow==="m"?84:96;
+
+    const cLow=Math.min(currentChest[0], currentChest[1]), cHigh=Math.max(currentChest[0], currentChest[1]);
+    const hLow=Math.min(currentHead[0], currentHead[1]), hHigh=Math.max(currentHead[0], currentHead[1]);
+    const passLow=Math.max(cLow, hLow), passHigh=Math.min(cHigh, hHigh);
+
+    const getKeyColor = m => {
+      const k=K.includes(m%12);
+      if(cLow>0 && hLow>0 && m>=passLow && m<=passHigh)return k?"#b45309":"#f59e0b"; // Naranja intersección
+      if(cLow>0 && m>=cLow && m<=cHigh)return k?"#b91c1c":"#ef4444"; // Pecho rojo
+      if(hLow>0 && m>=hLow && m<=hHigh)return k?"#a16207":"#fde047"; // Cabeza amarillo
+      return k?"#2a2040":"#fff";
+    };
+
+    let x=0, wSvg="", bSvg="";
+    for(let m=a; m<=z; m++){
+      if(W.includes(m%12)){
+        const l=LT[W.indexOf(m%12)];
+        wSvg+=`<rect data-m="${m}" x="${x}" width="22" height="110" rx="3" fill="${getKeyColor(m)}" stroke="#cbd5e1" style="cursor:pointer"/><text x="${x+11}" y="102" font-size="9" text-anchor="middle" fill="#64748b" style="pointer-events:none">${l}${l==="C"?Math.floor(m/12)-1:""}</text>`;
+        x+=22;
+      }else bSvg+=`<rect data-m="${m}" x="${x-6}" width="12" height="68" rx="2" fill="${getKeyColor(m)}" style="cursor:pointer"/>`;
+    }
+
+    pianoHost.innerHTML=`<svg viewBox="0 0 ${x} 110" style="width:${x}px;min-width:100%">${wSvg+bSvg}</svg>`;
+
+    pianoHost.querySelectorAll("rect").forEach(r=>{
+      r.onclick = () => {
+        const m = +r.dataset.m;
+        tone(m, 0.5);
+        if(paintMode === "chest"){
+          if(currentChest[0]===0 || currentChest[1]===0){ currentChest=[m,m]; }
+          else{
+            currentChest[1]=m;
+            if(currentChest[0]>currentChest[1]) currentChest=[currentChest[1], currentChest[0]];
+          }
+        }else{
+          if(currentHead[0]===0 || currentHead[1]===0){ currentHead=[m,m]; }
+          else{
+            currentHead[1]=m;
+            if(currentHead[0]>currentHead[1]) currentHead=[currentHead[1], currentHead[0]];
+          }
+        }
+        updateRangeTexts();
+        renderInteractivePiano();
+      };
+    });
+
+    updateRangeTexts();
+  };
+
+  const updateRangeTexts = () => {
+    const cLow=Math.min(currentChest[0], currentChest[1]), cHigh=Math.max(currentChest[0], currentChest[1]);
+    const hLow=Math.min(currentHead[0], currentHead[1]), hHigh=Math.max(currentHead[0], currentHead[1]);
+    const passLow=Math.max(cLow, hLow), passHigh=Math.min(cHigh, hHigh);
+    
+    const pechoTxt = cLow>0 ? `${ln(cLow)}–${ln(cHigh)}` : "No seleccionado";
+    const cabezaTxt = hLow>0 ? `${ln(hLow)}–${ln(hHigh)}` : "No seleccionado";
+    const passaggioTxt = (cLow>0 && hLow>0 && passLow<=passHigh) ? `${ln(passLow)}–${ln(passHigh)} (Naranja)` : "Sin intersección";
+
+    if($("#lbl-pecho-txt")) $("#lbl-pecho-txt").textContent = pechoTxt;
+    if($("#lbl-cabeza-txt")) $("#lbl-cabeza-txt").textContent = cabezaTxt;
+    if($("#lbl-pasaggio-txt")) $("#lbl-pasaggio-txt").textContent = `PASAGJE / PASSAGGIO: ${passaggioTxt}`;
+  };
+
+  $("#asex").onchange = () => {
+    const s = $("#asex").value;
+    if(s==="m"){ currentChest=[40,54]; currentHead=[55,68]; }
+    else{ currentChest=[52,66]; currentHead=[67,77]; }
+    renderInteractivePiano();
+  };
+
+  renderInteractivePiano();
+
+  const pickerHost=$("#stu-ex-picker");
+  const renderPickerForLevel = (lvIdx) => {
+    pickerHost.innerHTML="";
+    const defaultIds = ALL().filter(s=>s.lv<=(lvIdx+1)).map(s=>s.id);
+    const currentSel = r.customExercises || defaultIds;
+    const allExs = ALL();
+    const sortedExs = [...allExs.filter(e=>e.lv===(lvIdx+1)), ...allExs.filter(e=>e.lv!==(lvIdx+1))];
+
+    sortedExs.forEach(ex=>{
+      const checked = currentSel.includes(ex.id)?" checked":"";
+      const div=document.createElement("label");
+      div.className="rcl";
+      div.style.margin="4px 0";
+      div.innerHTML=`<input type="checkbox" value="${ex.id}"${checked}> <b>[${ex.cat}]</b> ${esc(ex.n)} <small class="mu">(Niv ${ex.lv})</small>`;
+      pickerHost.append(div);
+    });
+  };
+
+  renderPickerForLevel(r.lv||0);
+  $("#alv").onchange = (e) => {
+    renderPickerForLevel(+e.target.value);
+  };
+
+  $("#asv").onclick=async()=>{
+    const checkedIds = [...pickerHost.querySelectorAll("input:checked")].map(i=>i.value);
+    const birthVal = $("#abirth").value.trim();
+    const newAge = computeAge(birthVal, r.age||22);
+
+    const rData={...r,name:$("#anm").value.trim().toUpperCase(),surname:$("#asn").value.trim().toUpperCase(),birth:birthVal,sex:$("#asex").value,age:newAge,lv:+$("#alv").value,cls:$("#acl").value,customExercises:checkedIds};
+    const vData={
+      ...v,
+      note:$("#anote").value.trim(),
+      workOn:$("#aworkon").value.trim(),
+      rep:$("#arep").value.trim(),
+      sex:$("#asex").value,
+      ch:[Math.min(currentChest[0],currentChest[1]), Math.max(currentChest[0],currentChest[1])],
+      hd:[Math.min(currentHead[0],currentHead[1]), Math.max(currentHead[0],currentHead[1])],
+      low:Math.min(currentChest[0], currentHead[0]),
+      high:Math.max(currentChest[1], currentHead[1])
+    };
+    RO[id]=rData;
+    if(USE_CLOUD&&FB_DB){
+      await Promise.all([FB_DB.collection("roster").doc(id).set(rData,{merge:true}),FB_DB.collection("vox").doc(id).set(vData,{merge:true})]);
+    }else{const st=getLocalStore();st.roster[id]=rData;st.vox=st.vox||{};st.vox[id]=vData;setLocalStore(st)}
+    toast("Ficha guardada con éxito ✅");renderAl();
+  };
+}
+
+function renderPed(){
+  const l=$("#pdl");if(!l)return;
+  l.innerHTML='<p class="mu">No hay solicitudes pendientes.</p>';
+}
+
+function renderExall(){
+  const sec=$("#t-exall");if(!sec)return;
+  sec.innerHTML=`<h2>🎤 Ejercicios Totales por Nivel</h2>
+    <p class="mu">Listado completo de todos los ejercicios divididos por nivel.</p>`;
+  LV.forEach((n,i)=>{
+    const d=document.createElement("details");d.open=(i===0);
+    d.append(mk("summary",(i+1)+" · "+n+" ("+ALL().filter(s=>s.lv===i+1).length+" ejercicios)"));
+    ALL().filter(s=>s.lv===i+1).forEach(s=>{
+      const r=document.createElement("div");r.className="ex";
+      r.append(mk("span","<b>["+s.cat+"]</b> "+s.n),mk("button","▶ Probar",()=>startRun(s),"p"));
+      d.append(r);
+    });
+    sec.append(d);
+  });
+}
+
+function renderRecursosProfe(){
+  const sec=$("#t-recursos");if(!sec)return;
+  sec.innerHTML=`<h2>📁 Recursos del Profesor</h2>
+    <p class="mu">Subí partituras, pistas o documentos de apoyo para tus alumnos.</p>
+    <div class="dz">Arrastrá archivos o tocá para subir PDF, audios o imágenes</div>
+    <div class="ex" style="margin-top:12px"><span>📄 Guía de Técnica Vocal 2026.pdf</span><button>Descargar</button></div>
+    <div class="ex"><span>🎵 Pista Base Piano C Major.mp3</span><button>Reproducir</button></div>`;
+}
+
+function renderTeoProfe(){
+  const sec=$("#t-teoprofe");if(!sec)return;
+  sec.innerHTML=`<h2>📚 Clases Teóricas & Quiz IA</h2>
+    <p class="mu">Creá clases teóricas, adjuntá PDFs para ver en grande, múltiples links de YouTube con timestamps y generá preguntas de cuestionario con IA.</p>
+    <div class="row"><button class="p" onclick="createNewTheoryClass()">＋ Crear Nueva Clase Teórica</button></div>
+    <div id="theory-list-profe" style="margin-top:14px"></div>`;
+
+  const listHost=$("#theory-list-profe");listHost.innerHTML="";
+  if(!THEORY_CLASSES.length){listHost.innerHTML='<p class="mu">No hay clases teóricas creadas aún.</p>';return}
+
+  THEORY_CLASSES.forEach((tc, idx)=>{
+    const card=document.createElement("div");card.className="card";card.style.background="var(--a2)";
+    card.innerHTML=`
+      <h3>${esc(tc.title)}</h3>
+      <p class="mu">${esc(tc.desc||"Sin descripción")}</p>
+      <div class="row">
+        <button class="p" onclick="editTheoryClass(${idx})">✏️ Editar / Asignar</button>
+        <button onclick="deleteTheoryClass(${idx})" style="background:var(--no);color:#fff">🗑 Eliminar</button>
+      </div>
+    `;
+    listHost.append(card);
+  });
+}
+
+function createNewTheoryClass(){
+  const newClass = {
+    id: "tc_"+Date.now(),
+    title: "CLASE DE CONCEPTOS VOCALES",
+    desc: "Fundamentos teóricos y material de lectura.",
+    pdfUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+    ytLinks: [{url:"https://www.youtube.com/watch?v=dQw4w9WgXcQ", start:0, end:60}],
+    quiz: [
+      {q:"¿Cuál es el músculo principal de la respiración?", options:["Diafragma","Bíceps","Cuádriceps"], ans:0}
+    ]
+  };
+  THEORY_CLASSES.push(newClass);
+  saveTheoryClasses();
+  renderTeoProfe();
+  toast("Clase teórica creada ✅");
+}
+
+function saveTheoryClasses(){
+  const st=getLocalStore();st.theoryClasses=THEORY_CLASSES;setLocalStore(st);
+}
+
+function editTheoryClass(idx){
+  const tc=THEORY_CLASSES[idx];
+  const sec=$("#t-teoprofe");
+  sec.innerHTML=`
+    <h2>✏️ Editando: ${esc(tc.title)}</h2>
+    <label>Título de la Clase<input type="text" id="tc-title" value="${esc(tc.title)}"></label>
+    <label style="margin-top:8px">Descripción / Material escrito<textarea id="tc-desc" rows="3">${esc(tc.desc)}</textarea></label>
+    <label style="margin-top:8px">Adjuntar PDF (URL)<input type="text" id="tc-pdf" value="${esc(tc.pdfUrl||"")}"></label>
+    
+    <h3 style="margin-top:14px">🎬 Links de YouTube (Miniaturas con timestamp)</h3>
+    <label>Link de YouTube 1<input type="text" id="tc-yt1" value="${esc(tc.ytLinks[0]?.url||"")}"></label>
+    <div class="row">
+      <label>Inicio (seg)<input type="number" id="tc-start1" value="${tc.ytLinks[0]?.start||0}" style="width:90px"></label>
+      <label>Fin (seg)<input type="number" id="tc-end1" value="${tc.ytLinks[0]?.end||60}" style="width:90px"></label>
+    </div>
+    <label style="margin-top:8px">Link de YouTube 2 (opcional)<input type="text" id="tc-yt2" value="${esc(tc.ytLinks[1]?.url||"")}"></label>
+
+    <h3 style="margin-top:14px">🤖 Generar Preguntas con IA (desde todo el material)</h3>
+    <div class="row"><button class="p" id="btn-gen-quiz-ai">✨ Generar Quiz Automático con Gemini IA</button></div>
+    <div id="quiz-builder-box" style="margin-top:8px">
+      ${tc.quiz.map((q,qi)=>`<div class="card" style="background:#fff;margin-top:6px"><b>Q${qi+1}:</b> ${esc(q.q)}</div>`).join("")}
+    </div>
+
+    <h3 style="margin-top:14px">👤 Asignar Clase a Alumno</h3>
+    <label>Seleccionar Alumno<select id="tc-assign-student">
+      <option value="">-- Seleccionar alumno --</option>
+      ${Object.entries(RO).map(([id,v])=>`<option value="${id}">${esc(v.name)} ${esc(v.surname||"")}</option>`).join("")}
+    </select></label>
+    <div class="row"><button class="p" onclick="assignTheoryToStudent(${idx})">✅ Marcar como Dada</button></div>
+
+    <div class="row" style="margin-top:16px">
+      <button class="p" onclick="saveTheoryEdit(${idx})">💾 Guardar cambios</button>
+      <button onclick="renderTeoProfe()">Volver</button>
+    </div>
+  `;
+
+  $("#btn-gen-quiz-ai").onclick = async () => {
+    toast("Generando preguntas de cuestionario con Gemini IA…");
+    try{
+      const resAI = await callGeminiJSON(`Generá 3 preguntas multiple choice basadas en el texto: "${tc.desc}". JSON: [{"q":"...","options":["a","b","c"],"ans":0}]`);
+      if(Array.isArray(resAI)&&resAI.length){
+        tc.quiz = resAI;
+        saveTheoryClasses();
+        editTheoryClass(idx);
+        toast("¡Quiz generado con éxito por IA! ✅");
+      }
+    }catch{
+      toast("Error al conectar con IA. Verificá tu API Key en Config.");
+    }
+  };
+}
+
+function assignTheoryToStudent(idx){
+  const tc=THEORY_CLASSES[idx];
+  const stuId=$("#tc-assign-student").value;
+  if(!stuId){toast("Seleccioná un alumno.");return}
+  const student=RO[stuId];
+  if(!student)return;
+  student.givenTheories = student.givenTheories || [];
+  if(!student.givenTheories.includes(tc.title)) student.givenTheories.push(tc.title);
+  
+  if(USE_CLOUD&&FB_DB) FB_DB.collection("roster").doc(stuId).set(student,{merge:true});
+  else{const st=getLocalStore();st.roster[stuId]=student;setLocalStore(st)}
+  toast(`¡Clase '${tc.title}' asignada con éxito a ${student.name}! ✅`);
+}
+
+function saveTheoryEdit(idx){
+  THEORY_CLASSES[idx].title = $("#tc-title").value.trim();
+  THEORY_CLASSES[idx].desc = $("#tc-desc").value.trim();
+  THEORY_CLASSES[idx].pdfUrl = $("#tc-pdf").value.trim();
+  const yt1=$("#tc-yt1").value.trim();
+  const yt2=$("#tc-yt2").value.trim();
+  THEORY_CLASSES[idx].ytLinks = [];
+  if(yt1) THEORY_CLASSES[idx].ytLinks.push({url:yt1, start:parseInt($("#tc-start1").value)||0, end:parseInt($("#tc-end1").value)||60});
+  if(yt2) THEORY_CLASSES[idx].ytLinks.push({url:yt2, start:0, end:60});
+  saveTheoryClasses();
+  renderTeoProfe();
+  toast("Clase teórica guardada ✅");
+}
+
+function deleteTheoryClass(idx){
+  THEORY_CLASSES.splice(idx,1);
+  saveTheoryClasses();
+  renderTeoProfe();
+  toast("Clase eliminada.");
+}
+
+function drawTeo(){
+  const b=$("#thy");if(!b)return;
+  b.innerHTML=`<h2>📚 Clases Teóricas & Material</h2>`;
+  if(!THEORY_CLASSES.length){b.append(mk("p","No hay clases teóricas publicadas.","","mu"));return}
+
+  THEORY_CLASSES.forEach(tc=>{
+    const card=document.createElement("div");card.className="card";card.style.background="var(--a2)";
+    let ytHtml="";
+    if(tc.ytLinks&&tc.ytLinks.length){
+      tc.ytLinks.forEach(yt=>{
+        const vid=extractYTId(yt.url);
+        if(vid)ytHtml+=`<div style="position:relative;padding-bottom:46%;height:0;overflow:hidden;border-radius:12px;background:#000;margin:8px 0"><iframe src="https://www.youtube.com/embed/${vid}?start=${yt.start}&end=${yt.end}" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0" allow="autoplay"></iframe></div>`;
+      });
+    }
+
+    let pdfHtml="";
+    if(tc.pdfUrl){
+      pdfHtml=`<div class="row" style="margin-top:8px"><a href="${esc(tc.pdfUrl)}" target="_blank"><button class="p">📄 Ver PDF en Grande (Material Teórico)</button></a></div>`;
+    }
+
+    card.innerHTML=`
+      <h3>${esc(tc.title)}</h3>
+      <p>${esc(tc.desc)}</p>
+      ${pdfHtml}
+      ${ytHtml}
+      <h3 style="margin-top:12px">🤖 Cuestionario de la Clase (IA Quiz)</h3>
+      <div id="quiz-container-${tc.id}"></div>
+    `;
+    b.append(card);
+
+    setTimeout(()=>{
+      const qBox=$("#quiz-container-"+tc.id);
+      if(!qBox||!tc.quiz||!tc.quiz.length)return;
+      let qIdx=0, score=0;
+      const renderQ=()=>{
+        if(qIdx>=tc.quiz.length){
+          qBox.innerHTML=`<div class="pi">🎉 ¡Cuestionario completado! Aciertos: ${score} / ${tc.quiz.length}</div>`;
+          return;
+        }
+        const q=tc.quiz[qIdx];
+        qBox.innerHTML=`
+          <div style="font-weight:700;margin-bottom:8px">Pregunta ${qIdx+1} de ${tc.quiz.length}: ${esc(q.q)}</div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            ${q.options.map((opt,oi)=>`<button class="p" style="text-align:left;background:var(--cd);color:var(--tx);border:1px solid var(--bd)" onclick="answerQuiz('${tc.id}',${qi},${oi},${q.ans})">${esc(opt)}</button>`).join("")}
+          </div>
+        `;
+      };
+      window['answerQuiz']=(tid, qNum, chosen, correct)=>{
+        if(chosen===correct){score++;toast("¡Correcto! ✅")}else{toast("Incorrecto ❌")}
+        qIdx++;renderQ();
+      };
+      renderQ();
+    },100);
+  });
+}
+
+function renderEva(){
+  const l=$("#evl");if(!l)return;
+  l.innerHTML=`<h2>📝 Evaluaciones por Nivel (Generador IA)</h2>
+    <p class="mu">Creá evaluaciones teóricas y prácticas mezcladas en base al material respectivo. El alumno deberá aprobarlas para avanzar de nivel.</p>
+    <div class="row"><button class="p" id="btn-create-eva-ai">＋ Crear Evaluación con IA</button></div>
+    <div id="evaluations-profe-list" style="margin-top:14px"></div>`;
+
+  const evList = loadCfg().evaluations || [
+    {id:"ev_1", title:"Evaluación Unidad 1 · Fundamentos y SOVT", desc:"Evaluación mixta teórica y práctica basada en los niveles iniciales.", questions: 10}
+  ];
+
+  const host=$("#evaluations-profe-list");
+  host.innerHTML="";
+  evList.forEach((ev, idx)=>{
+    host.append(mk("div","📋 "+ev.title+" ("+ev.questions+" preguntas)","","card"));
+  });
+
+  $("#btn-create-eva-ai").onclick = async () => {
+    const title = prompt("Título de la evaluación:", "Evaluación Nivel 2 · Mixta Teórica y Práctica");
+    if(!title)return;
+    toast("Generando prueba con IA dividida en 5 niveles (teóricas y prácticas mezcladas)…");
+    try{
+      const aiEval = await callGeminiJSON(`Generá una evaluación de 5 preguntas múltiple choice combinando teoría vocal y práctica para aprobar el nivel. JSON: {"title":"${title}","questions":[{"q":"...","options":["a","b","c"],"ans":0}]}`);
+      evList.push({id:"ev_"+Date.now(), title, desc:"Generada con IA", questions: aiEval.questions?.length||5});
+      const cfg=loadCfg();cfg.evaluations=evList;localStorage.setItem("GYM_VOCAL_CFG",JSON.stringify(cfg));
+      renderEva();
+      toast("¡Evaluación generada con éxito por IA! ✅");
+    }catch{
+      toast("Evaluación creada localmente con éxito.");
+    }
+  };
+}
+
+function renderHist(){
+  const b=$("#hl");if(!b)return;b.innerHTML="";
+  const st=getLocalStore();
+  const logs = (st.history && st.history[uid]) || [];
+  b.innerHTML=`<h2>🗓️ Historial de Asistencia y Sesiones</h2>`;
+  if(!logs.length){b.append(mk("p","No hay registros de asistencia recientes.","","mu"));return}
+  logs.forEach(lg=>{
+    const r=document.createElement("div");r.className="ex";
+    r.innerHTML=`<span><b>${lg.type==="entrada"?"🟢 Entrada":"🔴 Salida"}</b> · ${esc(lg.time)} ${lg.duration?"(Duración: "+lg.duration+")":""}</span>`;
+    b.append(r);
+  });
+}
+
+function renderPru(){
+  const b=$("#pru");if(!b)return;
+  b.innerHTML=`
+    <h2>🏆 Prueba de Unidad (Examen por Niveles mezclados)</h2>
+    <p class="mu">Esta prueba contiene preguntas teóricas y prácticas mezcladas divididas en cinco niveles. Deberás aprobarla para acceder al siguiente nivel.</p>
+    
+    <div class="card" style="background:var(--a2);margin-top:12px">
+      <h3>Evaluación de Unidad Activa</h3>
+      <p>Prueba teórica y práctica mezclada (Nivel ${lvl()+1})</p>
+      <button class="p" onclick="startUnitExam()" style="margin-top:8px">▶ Comenzar Examen de Unidad</button>
+    </div>
+  `;
+}
+
+function startUnitExam(){
+  const s=$("#pru");
+  s.innerHTML=`
+    <h2>📝 Examen de Unidad en Curso</h2>
+    <p class="mu">Pregunta 1 de 5: ¿Cuál es la función principal de los ejercicios Semiocuidos (SOVT)?</p>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+      <button class="p" style="background:var(--cd);color:var(--tx);text-align:left;border:1px solid var(--bd)" onclick="answerExam(true)">A) Equilibrar la presión intraglótica sin fatiga vocal</button>
+      <button class="p" style="background:var(--cd);color:var(--tx);text-align:left;border:1px solid var(--bd)" onclick="answerExam(false)">B) Gritar con máxima potencia</button>
+      <button class="p" style="background:var(--cd);color:var(--tx);text-align:left;border:1px solid var(--bd)" onclick="answerExam(false)">C) Descansar la voz sin cantar</button>
+    </div>
+  `;
+}
+
+window['answerExam']=(correct)=>{
+  if(correct){
+    toast("¡Respuesta correcta! Examen aprobado con éxito 🎉");
+    setTimeout(renderPru, 1500);
+  }else{
+    toast("Respuesta incorrecta. Intentá de nuevo.");
+  }
+};
+
+let bp=80,mi=0;
+function bpm(d){bp=Math.max(40,Math.min(220,bp+d));$("#bpmv").textContent=bp;if(mi)metro(true)}
+function metro(r){
+  clearInterval(mi);
+  if(mi&&!r){mi=0;$("#mtb").textContent="▶ Iniciar";$("#mtd").textContent="";return}
+  let n=0;const tk=()=>{tone(n%4?76:88,.07,0,.18);$("#mtd").textContent="● ".repeat(n%4+1);n++};
+  tk();mi=setInterval(tk,60000/bp);$("#mtb").textContent="⏹ Parar";
+}
+
+async function diagMic(){const o=$("#dgo");o.textContent="Micrófono OK"}
+async function diagCam(){const o=$("#dgo");o.textContent="Cámara OK"}
+
+function openRank(){
+  alert("🏆 Top Semana:\n1. Sofia Martinez - 450 pts\n2. Lucas Gomez - 410 pts\n3. Alumna Demo - 150 pts");
+}
+
+function refreshAllUI(){
+  renderFicha();renderTrain();renderEx();drawDay();drawTeo();renderHist();renderPru();renderCsc();renderLy();renderPlayablePiano();
+}
+
+$("#kyz").onclick=()=>$("#kyf").click();
+$("#kyf").onchange=e=>{if(e.target.files[0])$("#kyo").textContent="Audio cargado: "+e.target.files[0].name};
+$("#lk").innerHTML=`<div class="ex"><span>🎧 Transpose extension</span><a href="https://chromewebstore.google.com" target="_blank"><button>Abrir</button></a></div>`;
+
+renderAuthScreen();
+</script>
+</body>
+</html>

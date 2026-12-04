@@ -76,6 +76,9 @@ nav button.on{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff
 pre{white-space:pre-wrap;background:var(--a2);padding:10px;border-radius:10px;font-size:.8rem;overflow-x:auto}
 details>summary{font-weight:800;padding:11px 14px;cursor:pointer;background:var(--a2);border-radius:12px;margin:6px 0;list-style:none;display:flex;justify-content:space-between;align-items:center}
 details[open]>summary{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff}
+#t-ficha .fi-fold{margin:10px 0}
+#t-ficha .fi-fold>summary{justify-content:flex-start;gap:8px}
+#t-ficha .fi-fold>.card{box-shadow:none}
 #exl>details>summary{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;border-radius:14px;padding:13px 16px;margin:8px 0}
 
 .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:280px;margin:12px auto}
@@ -323,6 +326,31 @@ body.tm #pi,body.tm #daycard,body.tm #rk{display:none!important}
 .ytc{margin:10px 0}
 .ytc-box img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .ytc-play{position:absolute;inset:0;margin:auto;width:68px;height:48px;min-height:0;padding:0;border:0;border-radius:14px;background:rgba(220,38,38,.94);color:#fff;font-size:1.4rem;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+
+/* v11 */
+.ph-big{width:min(190px,44vw)!important;height:min(190px,44vw)!important;border-radius:24px!important}
+@media(max-width:600px){#t-ficha .fh{flex-wrap:nowrap;align-items:flex-start;gap:12px}#t-ficha .ph-big{width:104px!important;height:104px!important;min-width:104px;flex:0 0 104px;border-radius:18px!important}#t-ficha .fh>div:last-child{min-width:0;flex:1}#t-ficha .fi-name{font-size:1rem!important;overflow-wrap:anywhere}#t-ficha .fi-occ{display:block;margin:3px 0 0;font-size:.68em}#t-ficha .fh .pb{max-width:100%}}
+.fi-name{line-height:1.25}
+.fi-occ{font-size:.55em;opacity:.7;font-weight:700;letter-spacing:.6px;text-transform:uppercase;margin-left:6px}
+.fi-sec p{white-space:pre-wrap;margin:6px 0 0;line-height:1.5}
+.rep-sticky{position:sticky;top:0;z-index:30;background:var(--cd);padding:6px 0;border-bottom:1px solid var(--bd);max-height:42vh;overflow-y:auto}
+.gv-ov{position:fixed;inset:0;z-index:100001;background:rgba(15,10,30,.6);display:flex;align-items:center;justify-content:center;padding:14px}
+.gv-ov>div{background:var(--cd);color:var(--tx);border:1px solid var(--bd);border-radius:20px;max-width:560px;width:100%;max-height:80vh;overflow-y:auto;padding:16px}
+.mc-meter{height:16px;border-radius:99px;background:var(--a2);border:1px solid var(--bd);overflow:hidden;margin:10px 0}
+.mc-meter>b{display:block;height:100%;width:0;background:linear-gradient(90deg,#22c55e,#eab308,#ef4444)}
+
+/* Recursos: módulos blancos independientes con separación constante. */
+#t-rec{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+#t-recursos{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+#t-recursos>#recsb>.card,#t-recursos>#recsb>.teo-block{background:var(--cd)!important;margin:0 0 16px!important}
+#t-rec>h2,#t-rec>p,#t-rec>.row,#t-rec>div,#t-rec>details{background:var(--cd);border:1px solid var(--bd);border-radius:16px;padding:14px;margin:0 0 14px;box-shadow:0 3px 14px rgba(35,20,70,.05)}
+#t-rec>h2{margin-bottom:8px}
+#t-rec>.row{margin-top:0}
+
+#t-rec .resource-module,#t-recursos .resource-module{display:block;background:var(--cd);border:1px solid var(--bd);border-radius:16px;padding:14px;margin:0 0 16px;box-shadow:0 3px 14px rgba(35,20,70,.05)}
+#t-rec .resource-module h2{margin:0 0 10px;padding:0;border:0}
+#t-recursos>#recsb{margin-bottom:16px}
+#t-recursos>#recsb .card{background:var(--cd)!important}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
@@ -392,26 +420,26 @@ if (window.pdfjsLib) {
   <section id="t-train" class="card" hidden><h2>HOJA DE ENTRENAMIENTO</h2><div id="rt0"></div><div id="stg"></div></section>
   <section id="t-ejer" class="card" hidden><h2>EJERCICIOS</h2><div id="stg2"></div><div id="exl"></div></section>
   <section id="t-rec" class="card" hidden>
-    <h2>🥁 Metrónomo</h2>
+    <div class="resource-module"><h2>🥁 Metrónomo</h2>
     <div class="row"><button onclick="bpm(-1)">−1</button><b id="bpmv" style="font-size:1.5rem">80</b><button onclick="bpm(1)">+1</button><button class="p" id="mtb" onclick="metro()">▶ Iniciar</button></div>
-    <div id="mtd" class="mu"></div>
+    <div id="mtd" class="mu"></div></div>
 
-    <div class="row" style="margin-top:22px;padding-top:16px;border-top:1px solid var(--bd);justify-content:space-between">
+    <div class="resource-module"><div class="row" style="margin-top:0;justify-content:space-between">
       <h2>Piano virtual</h2>
       <button class="p" onclick="startToneRecog()" id="btn-ton-recog">🎙 Reconocimiento tonal</button>
     </div>
     <p class="mu">Tocá las teclas para probar notas, acordes o vocalizaciones en el momento con reconocimiento tonal activado.</p>
     <div id="virt-piano" style="overflow-x:auto;padding:8px 0"></div>
     <div class="big" id="tpiano-info" style="font-size:1rem;margin-top:6px">Tocá una nota</div>
-    <div id="ton-recog-box" style="margin-top:10px"></div>
+    <div id="ton-recog-box" style="margin-top:10px"></div></div>
 
-    <h2 style="margin-top:22px;padding-top:16px;border-top:1px solid var(--bd)">📏 Sonómetro en vivo</h2>
+    <div class="resource-module"><h2>📏 Sonómetro en vivo</h2>
     <div class="row"><button class="p" onclick="startSono()">🎙 Medir volumen</button><button onclick="stopAll()">■ Parar</button></div>
     <div class="pb"><b id="snb" style="width:0"></b></div>
     <div class="big" id="snt">— dB</div>
-    <div class="mu">Referencia voz hablada (~1 m): 55–70 dB. Medición relativa en tiempo real.</div>
+    <div class="mu">Referencia voz hablada (~1 m): 55–70 dB. Medición relativa en tiempo real.</div></div>
 
-    <h2 style="margin-top:22px;padding-top:16px;border-top:1px solid var(--bd)">🎵 ¿En qué tono está mi canción?</h2>
+    <div class="resource-module"><h2>🎵 ¿En qué tono está mi canción?</h2>
     <p class="mu">Subí un archivo de audio o pegá un link de YouTube / Spotify para que la app detecte la tonalidad.</p>
     <div class="row" style="margin-bottom:10px">
       <input type="text" id="kyurl" placeholder="Pegá link de YouTube o Spotify (ej: https://open.spotify.com/track/...)">
@@ -419,23 +447,23 @@ if (window.pdfjsLib) {
     </div>
     <div class="dz" id="kyz">Tocá para elegir o arrastrá un audio (mp3, wav, m4a…)</div>
     <input type="file" id="kyf" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" style="display:none">
-    <div id="kyo" class="mu" style="margin-top:8px"></div>
+    <div id="kyo" class="mu" style="margin-top:8px"></div></div>
 
-    <h2 style="margin-top:22px;padding-top:16px;border-top:1px solid var(--bd)">🔧 Diagnóstico de micrófono y cámara</h2>
+    <div class="resource-module"><h2>🔧 Diagnóstico de micrófono y cámara</h2>
     <div class="row"><button onclick="diagMic()">Probar micrófono</button><button onclick="diagCam()">Probar cámara</button></div>
     <pre id="dgo" class="mu"></pre>
-    <div id="lk" style="margin-top:14px"></div>
+    <div id="lk" style="margin-top:14px"></div></div>
 
-    <div id="como-clasifica-wrap" style="margin-top:22px;padding-top:16px;border-top:1px solid var(--bd)">
+    <div class="resource-module"><div id="como-clasifica-wrap" style="margin-top:0;padding-top:0;border-top:0">
       <h2>CÓMO CLASIFICA</h2>
       <div id="clasifica-host"></div>
-    </div>
-    <details class="harm-details" style="margin-top:20px;padding-top:14px;border-top:1px solid var(--bd)"><summary style="font-weight:900;cursor:pointer">EXPLORADOR DE ARMÓNICOS</summary><div class="armonicos-host" style="padding-top:10px"></div></details>
-    <div class="tracto-host" style="margin-top:20px"><details class="tv-details"><summary style="font-weight:900;font-size:1.05rem;cursor:pointer">🫁 TRACTO VOCAL (simulador anatómico)</summary><div class="tv-body" style="padding-top:10px"></div></details></div>
-    <div id="material-para-vos-wrap" style="margin-top:22px;padding-top:16px;border-top:1px solid var(--bd)">
+    </div></div>
+    <div class="resource-module"><details class="harm-details" style="margin-top:0;padding-top:0;border-top:0"><summary style="font-weight:900;cursor:pointer">EXPLORADOR DE ARMÓNICOS</summary><div class="armonicos-host" style="padding-top:10px"></div></details></div>
+    <div class="resource-module"><div class="tracto-host" style="margin-top:0"><details class="tv-details"><summary style="font-weight:900;font-size:1.05rem;cursor:pointer">🫁 TRACTO VOCAL (simulador anatómico)</summary><div class="tv-body" style="padding-top:10px"></div></details></div></div>
+    <div class="resource-module"><div id="material-para-vos-wrap" style="margin-top:22px;padding-top:16px;border-top:1px solid var(--bd)">
       <h2>MATERIAL PARA VOS</h2>
       <div id="material-para-vos-list"></div>
-    </div>
+    </div></div>
     </section>
   <section id="t-teo" class="card" hidden><h2>🧠 Clases teóricas</h2><div id="thy"></div></section>
   <section id="t-repertorio" class="card" hidden>
@@ -474,13 +502,16 @@ if (window.pdfjsLib) {
   <section id="t-nuev" class="card" hidden></section>
   <section id="t-ped" class="card" hidden><h2>Pedidos de acceso y evaluaciones</h2><div id="pdl"></div></section>
   <section id="t-exall" class="card" hidden></section>
-  <section id="t-recursos" class="card" hidden><h2>Recursos del Profesor</h2><div id="recsb"></div><div class="armonicos-host"></div><div class="tracto-host" style="margin-top:20px"><details class="tv-details"><summary style="font-weight:900;font-size:1.05rem;cursor:pointer">🫁 TRACTO VOCAL (simulador anatómico)</summary><div class="tv-body" style="padding-top:10px"></div></details></div></section>
+  <section id="t-recursos" class="card" hidden><h2>Recursos del Profesor</h2><div id="recsb"></div><div class="resource-module"><div class="armonicos-host"></div></div><div class="resource-module"><div class="tracto-host" style="margin-top:0"><details class="tv-details"><summary style="font-weight:900;font-size:1.05rem;cursor:pointer">🫁 TRACTO VOCAL (simulador anatómico)</summary><div class="tv-body" style="padding-top:10px"></div></details></div></div></section>
   <section id="t-teoprofe" class="card" hidden><h2>Clases Teóricas (Profe)</h2><div id="thypb"></div></section>
   <section id="t-eva" class="card" hidden><h2>Evaluaciones por nivel</h2><div id="evl"></div></section>
+  <section id="t-micfg" class="card" hidden></section>
   <section id="t-cfg" class="card" hidden>
+    <div id="mic-cfg-t" style="margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--bd)"></div>
     <h2>⚙️ Configuración de Nube (Firebase) e IA (Gemini)</h2>
-    <p class="mu">Pegá tus credenciales gratuitas para sincronizar alumnos en tiempo real y activar la IA en C.S.C., Evaluaciones y Letras.</p>
+    <p class="mu">La sincronización requiere configurar Firebase Authentication, Firestore y Storage con reglas seguras. La clave de Gemini puesta aquí sirve para pruebas, pero no debe quedar expuesta en una app pública: para producción usá una función de servidor.</p>
     <label>Gemini API Key (gratis en aistudio.google.com)<input type="password" id="cfg-gem" placeholder="AIzaSy..."></label>
+    <label style="margin-top:8px">Servicio que convierte links de YouTube a MP3 (URL, opcional)<input type="text" id="cfg-ytsvc" placeholder="https://tu-servicio.example.com/mp3"></label>
     <label style="margin-top:8px">Firebase Config JSON<textarea id="cfg-fb" rows="5" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'></textarea></label>
     <div class="row">
       <button class="p" onclick="saveCloudCfg()">Guardar configuración</button>
@@ -497,6 +528,26 @@ if (window.pdfjsLib) {
 
 <script>
 
+/* v11: micrófono elegido en CONFIGURACIÓN se aplica a TODOS los ejercicios */
+(function(){
+  try{
+    const md=navigator.mediaDevices;if(!md||!md.getUserMedia||md.__gvWrapped)return;
+    const orig=md.getUserMedia.bind(md);
+    md.getUserMedia=async function(c){
+      let id="";try{id=localStorage.getItem("GV_MIC_ID")||""}catch(_){}
+      if(c&&c.audio&&id){
+        const a=(c.audio===true)?{}:Object.assign({},c.audio);
+        if(!a.deviceId){
+          a.deviceId={exact:id};
+          try{return await orig(Object.assign({},c,{audio:a}))}
+          catch(e){if(!(e&&(e.name==="OverconstrainedError"||e.name==="NotFoundError")))throw e;try{localStorage.removeItem("GV_MIC_ID")}catch(_){}}
+        }
+      }
+      return orig(c);
+    };
+    md.__gvWrapped=true;
+  }catch(_){}
+})();
 function toggleTheme(){
   const root=document.documentElement;
   const next=root.getAttribute("data-theme")==="dark"?"light":"dark";
@@ -541,8 +592,10 @@ let P={credit:0,days:0,last:"",streak:0,wk:weekKey(),wkPts:0,photo:"",goals:"",d
 let RO={}, PRG={}, CL=[], UQ=[], EX=[], OVR={}, LVC={}, TC={}, LY=[], ORD=[], SEL="", THEORY_CLASSES=[];
 const DEMOVX={g:"f",cls:"MEZZOSOPRANO",low:52,high:77,ch:[52,66],hd:[67,77],show:3,rep:"Pop, Rock nacional",lang:"Español",demoLv:2};
 
-const hrs=(o=P)=>(o===P&&teacher&&stu)?180:(o.credit||0)/3600;
-const done=(o=P)=>(o===P&&teacher&&stu)?stuLv:(o.lv||0);
+function isDemoView(){return !!(teacher&&stu&&String(uid).startsWith("demo_lvl_"))}
+const hrs=(o=P)=>(o===P&&isDemoView())?180:(o.credit||0)/3600;
+const done=(o=P)=>(o===P&&isDemoView())?stuLv:(o.lv||0);
+const defaultP=()=>({credit:0,days:0,last:"",streak:0,wk:weekKey(),wkPts:0,photo:"",goals:"",dd:{d:"",s:[]},log:[],units:{},csc:null});
 const lvl=(o=P)=>Math.min(done(o),4);
 
 function computeAge(birthStr, storedAge=20){
@@ -584,7 +637,7 @@ function setLocalStore(obj){
   catch(e){_LS_OBJ=null;try{toast("⚠️ No hay espacio en este dispositivo para guardar (archivos muy pesados). Probá con archivos más livianos.",8000)}catch(_){}throw e}
   try{if(typeof syncPushSoon==="function")syncPushSoon()}catch(_){}
 }
-const GEMINI_KEY_FIXED="";let CLOUD_GEM="";
+const GEMINI_KEY_FIXED="";let CLOUD_GEM="";let CLOUD_YTSVC="";
 (function(){
   const show=m=>{try{let b=document.getElementById("gym-err");if(!b){b=document.createElement("div");b.id="gym-err";b.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:100000;background:#7f1d1d;color:#fff;padding:10px 12px;border-radius:12px;font:600 12px/1.3 sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.4)";document.body.append(b)}b.textContent="⚠️ Error: "+m+"  (tocá para cerrar)";b.onclick=()=>b.remove()}catch(_){}};
   window.addEventListener("error",e=>{if(e&&e.target&&e.target!==window)return;show(((e&&e.message)||"desconocido")+(e&&e.lineno?" · línea "+e.lineno:""))});
@@ -601,8 +654,7 @@ function saveGemKey(k){
   CLOUD_GEM=k;
   try{if(USE_CLOUD&&FB_DB)FB_DB.collection("cfg").doc("ai").set({gem:k},{merge:true}).catch(()=>{})}catch(_){}
 }
-function loadCfg(){try{const c=JSON.parse(localStorage.getItem("GYM_VOCAL_CFG")||"{}");if(!c.fb)c.fb={"apiKey":"AIzaSyBi3UzDoDCgtmBH2iIECv8EKaH1M7iJCfM","authDomain":"gym-vocal-989ed.firebaseapp.com","databaseURL":"https://firebaseio.com","projectId":"gym-vocal-989ed","storageBucket":"gym-vocal-989ed.firebasestorage.app","messagingSenderId":"405569532396","appId":"1:405569532396:web:7fa36ec7c4167b731ed0c9"};return c}catch{return{}}}
-c.fb={"apiKey":"AIzaSyBi3UzDoDCgtmBH2iIECv8EKaH1M7iJCfM","authDomain":"gym-vocal-989ed.firebaseapp.com","databaseURL":"https://firebaseio.com","projectId":"gym-vocal-989ed","storageBucket":"gym-vocal-989ed.firebasestorage.app","messagingSenderId":"405569532396","appId":"1:405569532396:web:7fa36ec7c4167b731ed0c9"};return c}catch{return{}}}
+function loadCfg(){try{return JSON.parse(localStorage.getItem("GYM_VOCAL_CFG")||"{}")}catch{return{}}}
 
 function saveCloudCfg(){
   const gem=($("#cfg-gem").value.trim()||getGemKey());
@@ -610,8 +662,8 @@ function saveCloudCfg(){
   const fbRaw=$("#cfg-fb").value.trim();
   let fb=null;
   if(fbRaw){try{fb=JSON.parse(fbRaw)}catch{alert("El JSON de Firebase no tiene formato válido.");return}}
-  const prevCfg=loadCfg();localStorage.setItem("GYM_VOCAL_CFG",JSON.stringify({...prevCfg,gem,fb}));
-  if(USE_CLOUD&&FB_DB){FB_DB.collection("cfg").doc("ai").set({gem},{merge:true}).catch(()=>{})}
+  const prevCfg=loadCfg();const ytSvc=$("#cfg-ytsvc")?$("#cfg-ytsvc").value.trim():(prevCfg.ytSvc||"");localStorage.setItem("GYM_VOCAL_CFG",JSON.stringify({...prevCfg,gem,fb,ytSvc}));
+  if(USE_CLOUD&&FB_DB){FB_DB.collection("cfg").doc("ai").set({gem,ytSvc:(($("#cfg-ytsvc")&&$("#cfg-ytsvc").value.trim())||prevCfg.ytSvc||"")},{merge:true}).catch(()=>{})}
   toast("Configuración guardada ✅ Recargando…");
   setTimeout(()=>location.reload(),900);
 }
@@ -643,7 +695,7 @@ function initBackend(){
   }
 }
 initBackend();
-if(USE_CLOUD&&FB_DB){FB_DB.collection("cfg").doc("ai").get().then(d=>{if(d.exists&&d.data().gem)CLOUD_GEM=d.data().gem}).catch(()=>{})}
+if(USE_CLOUD&&FB_DB){FB_DB.collection("cfg").doc("ai").get().then(d=>{if(d.exists&&d.data().gem)CLOUD_GEM=d.data().gem;if(d.exists&&d.data().ytSvc)CLOUD_YTSVC=d.data().ytSvc}).catch(()=>{})}
 if(USE_CLOUD&&FB_DB){
   Promise.all([
     FB_DB.collection("roster").get().catch(()=>null),
@@ -1022,8 +1074,11 @@ function logout(){
   renderAuthScreen();
 }
 
-function startAppSession(){
+async function startAppSession(){
   try{if(USE_CLOUD)setTimeout(()=>syncPullAll(false),300)}catch(_){}
+  if(USE_CLOUD&&!teacher&&uid&&uid!=="demo_stu"){
+    try{await pullStudentForView(uid)}catch(e){console.warn("No se pudo recuperar la ficha desde Firebase",e)}
+  }
   $("#auth-screen").hidden=true;
   $("#app-main").hidden=false;
   $("#who").textContent="HOLA, "+(userName||"CANTANTE").toUpperCase()+"!";
@@ -1033,6 +1088,7 @@ function startAppSession(){
     if(RS?.active===false||VXo.off){renderAuthScreen("⏸ Tu acceso está pausado por ahora.");return}
   }
   buildNav();renderRole();refreshAllUI();
+  try{startFichaLive()}catch(_){}
 }
 
 function loadLocalState(){
@@ -1056,6 +1112,13 @@ function loadLocalState(){
   }else{
     VXD=(st.vox&&st.vox.demo)||DEMOVX;
     PRG=st.progress||{};
+    if(stu&&uid&&!String(uid).startsWith("demo_lvl_")){
+      RS=RO[uid]||RS;
+      VXo=(st.vox&&st.vox[uid])||{};
+      P=Object.assign(defaultP(),(st.progress&&st.progress[uid])||{});
+      LY=(st.lyrics&&st.lyrics[uid])||[];
+      stuLv=(RS&&RS.lv)||0;
+    }
   }
   setVX();
 }
@@ -1119,6 +1182,18 @@ const GN=[
   ["Hip hop",   "x..x......x..x..","....x.......x...","x.xxx.xxx.xxx.x.","................","................"],
   ["Balada",    "x.......x.......","................","x...x...x...x...","................","....x.......x..."]
 ];
+function rhythmForStudent(){
+  const g=String((typeof VX!=="undefined"&&VX&&VX.generos)||"").toLowerCase();
+  if(/cumbia|cuarteto/.test(g))return "Cumbia";
+  if(/bossa/.test(g))return "Bossa nova";
+  if(/reggae/.test(g))return "Reggae";
+  if(/funk/.test(g))return "Funk";
+  if(/hip[ -]?hop|rap/.test(g))return "Hip hop";
+  if(/rock/.test(g))return "Rock";
+  if(/balada/.test(g))return "Balada";
+  if(/pop/.test(g))return "Pop";
+  return "Pop";
+}
 function hit(t){
   const c=A(),g=c.createGain(),n=c.currentTime;g.connect(bus().in);
   if(t==="k"||t==="t"){
@@ -1151,7 +1226,7 @@ async function drums(id){
   let step=0;nextTime=performance.now();
   while(run===id){
     const subMs=beatMs/4;
-    const g=GN.find(x=>x[0]===VB.g)||GN[0],k=step%16;
+    const g=GN.find(x=>x[0]===VB.g)||GN[0],meter=VB.meter===3?3:4,barSteps=meter*4,k=Math.floor((step%barSteps)*16/barSteps);
     if(VB.on&&!VB.paused)["k","s","h","t","r"].forEach((tp,j)=>{if(g[j+1][k]==="x")hit(tp)});
     step++;nextTime+=subMs;await sleep(Math.max(2,nextTime-performance.now()));
   }
@@ -1204,7 +1279,7 @@ async function startMic(h){
     let st;
     try{
       if(!navigator.mediaDevices?.getUserMedia)throw Object.assign(new Error("x"),{name:"NoMediaDevices"});
-      try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:true}})}
+      try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false,channelCount:1}})}
       catch(e){if(e&&e.name==="OverconstrainedError")st=await navigator.mediaDevices.getUserMedia({audio:true});else throw e}
     }catch(e){toast(micMsg(e),8000);throw e}
     const an=c.createAnalyser();an.fftSize=2048;an.smoothingTimeConstant=0.15;
@@ -1219,6 +1294,12 @@ async function startMic(h){
     if(!handler)return;
     if(c.state==="suspended")c.resume();
     mic.an.getFloatTimeDomainData(mic.buf);
+    /* v11: ganancia automática suave (sin AGC del navegador, que "bombea" y desafina la detección) */
+    if(mic.gainNode&&!window.__micManual){
+      const bb=mic.buf;let ee=0,nn=0;for(let q=0;q<bb.length;q+=4){ee+=bb[q]*bb[q];nn++}
+      const rms=Math.sqrt(ee/nn);
+      if(rms>0.0015){const g0=mic.gainNode.gain.value;const ng=g0*Math.pow(0.08/rms,0.04);mic.gainNode.gain.value=Math.max(micVolumeGain,Math.min(12,ng))}
+    }
     let freq=detectPitch(mic.buf,c.sampleRate);
     const nowT=performance.now();
     if(freq>0){mic.lastF=freq;mic.lastT=nowT}
@@ -1238,7 +1319,7 @@ function renderMicSettingsGear(container){
     if(vol!==null){
       const parsed=parseFloat(vol);
       if(!isNaN(parsed)&&parsed>0){
-        micVolumeGain=parsed;
+        micVolumeGain=parsed;window.__micManual=true;
         if(mic&&mic.gainNode)mic.gainNode.gain.value=micVolumeGain;
         toast("Volumen de micrófono ajustado a "+micVolumeGain);
       }
@@ -1488,7 +1569,7 @@ async function playKeys(semis,id,tempo,mode="up",p="s",dur=null,ch=null,gl=0,dv=
   if(!upK.length){inf().textContent="Tu rango es más corto que este ejercicio.";return false}
   const lowestT=S.low-mn0;
   const downPart=[];for(let t=upK[upK.length-1]-1;t>=lowestT;t--)downPart.push(t);
-  let keys=upK.slice();
+  let keys=mode==="fixed"?[lowestT]:upK.slice();
   if(mode==="down"){keys=upK.concat(lowestT<upK[0]?[lowestT]:[]).reverse()}
   if(mode==="both")keys=upK.concat(downPart);
 
@@ -3313,7 +3394,7 @@ const KIND={
 };
 
 function setVX(){
-  VX=(teacher&&stu)?(VXD.low!=null?VXD:DEMOVX):VXo;
+  VX=isDemoView()?(VXD.low!=null?VXD:DEMOVX):VXo;
   S.low=VX.low??(VX.g==="m"?40:52);
   S.high=VX.high??(VX.g==="m"?64:76);
   refreshAllUI();
@@ -3509,7 +3590,7 @@ async function startRun(s){
   }
   applyEffRange();
   goTab("ejer");keepAwake(true);const id=run,stg=$("#stg2");$("#exl").hidden=true;stg.scrollIntoView({behavior:"smooth"});
-  let ok=false;VB.on=false;VB.swing=!!s.swing;VB.bpm=s.bpm||Math.round(60000/(s.tp||620));
+  let ok=false;VB.on=false;VB.swing=!!s.swing;VB.meter=s.meter===3?3:4;VB.g=rhythmForStudent();VB.bpm=s.bpm||Math.round(60000/(s.tp||620));
   const proSampleUrl = getProSamplesStore()[s.id];
   const sampleBtnHtml = (proSampleUrl && (!teacher || stu)) ? `<div class="row"><button type="button" id="stu-play-sample">🎧 ESCUCHAR MUESTRA</button><audio id="stu-sample-aud" src="${esc(proSampleUrl)}"></audio></div>` : "";
   const head=`<div class="mu">${esc(s.cat)}</div><h2>${esc(s.n)}</h2><p>${esc(s.d)}</p>${sampleBtnHtml}`;
@@ -3531,7 +3612,7 @@ function aiErr(e){
   const m=String(e&&e.message||e);
   if(m==="NO_KEY")return(teacher&&!stu)?"Falta la API Key de Gemini en Config.":"La IA todavía no está activada. Avisale a tu profe.";
   if(m==="API_429")return"La IA está saturada o llegó al límite gratuito. Esperá un minuto y probá de nuevo.";
-  if(m==="API_400"||m==="API_403")return"La IA rechazó la consulta (revisá la API Key en Config o probá otro tramo).";
+  if(m==="API_400"||m==="API_403"||/GEMINI_401|API key not valid|API_KEY_INVALID/i.test(m))return"La API Key de Gemini no es válida o no tiene acceso a Gemini. Generá una clave nueva en Google AI Studio, reemplazala en Configuración y guardá. No es un problema de conexión."; 
   if(m==="BAD_JSON")return"La IA respondió algo que no pude leer. Probá de nuevo.";
   return"No pude conectar con la IA ("+m+"). Revisá tu conexión.";
 }
@@ -3553,7 +3634,7 @@ async function callGeminiJSON(prompt,extra=[],gen={},sys=""){
   const body={contents:[{role:"user",parts:[...extra,{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:0.4,...gen}};
   if(sys)body.systemInstruction={parts:[{text:sys}]};
   let last=null;
-  for(const model of ["gemini-2.5-flash","gemini-2.0-flash"]){
+ for(const model of ["gemini-2.5-flash","gemini-2.0-flash"]){
     try{
       const resp=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
       const raw=await resp.text();let data={};try{data=JSON.parse(raw)}catch(_){}
@@ -3765,7 +3846,7 @@ function liveApply(p){
 }
 function createYouTubePlayerBox(ytUrl){
   const vid=extractYTId(ytUrl);
-  const wrap=document.createElement("div");wrap.style.cssText="background:var(--a2);padding:10px;border-radius:14px;margin:8px 0";
+  const wrap=document.createElement("div");wrap.style.cssText="background:var(--a2);padding:10px;border-radius:14px;margin:8px 0;max-width:340px";
   const sp=(ytUrl||"").match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(track|album|playlist|episode)\/([A-Za-z0-9]+)/);
   if(!vid&&sp){wrap.innerHTML=`<iframe src="https://open.spotify.com/embed/${sp[1]}/${sp[2]}" width="100%" height="152" style="border:0;border-radius:12px" allow="autoplay; encrypted-media" loading="lazy"></iframe>`;return{el:wrap}}
   if(!vid){wrap.innerHTML='<div class="no">Link no válido. Usá un link de YouTube o de Spotify.</div>';return{el:wrap}}
@@ -3790,6 +3871,12 @@ function renderLy(){
     const row=document.createElement("div");row.className="ex";row.style.margin="8px 0";
     const info=document.createElement("div");info.style.flex="1";info.innerHTML='<b>'+esc(x.t||"Sin título")+'</b><div class="mu">'+esc(x.singTone||"")+(x.pasadas?.length?' · '+x.pasadas.length+' pasada(s) grabada(s)':'')+'</div>';
     row.append(info,mk("button","ABRIR / MODIFICAR",()=>edLy(i),"p"));
+    row.append(mk("button","🗑 BORRAR",async()=>{
+      if(!confirm('¿Querés borrar "'+(x.t||"esta canción")+'" del repertorio?'))return;
+      LY.splice(i,1);
+      try{await saveLyricsCollection();}catch(e){toast("No se pudo sincronizar el cambio. Revisá la conexión.");return}
+      w.dataset.ed="";renderLy();toast("Canción borrada del repertorio.");
+    }));
     if(x.trackDataUrl){const a=document.createElement("audio");a.controls=true;a.preload="none";a.src=x.trackDataUrl;a.style.cssText="width:100%;margin-top:8px";const wrap=document.createElement("div");wrap.style.cssText="flex-basis:100%;width:100%";wrap.append(a);row.append(wrap)}
     list.append(row);
   });
@@ -3953,8 +4040,7 @@ function edLy(i,pre){
   ytInp.oninput=showYtPrev;ytInp.onpaste=()=>setTimeout(showYtPrev,50);if(ytInp.value)showYtPrev();
   const trackFile=document.createElement("input");trackFile.type="file";trackFile.accept="audio/*,video/*";
   const trackLbl=document.createElement("label");trackLbl.style.marginTop="10px";trackLbl.append("O subí un archivo de audio o video (queda guardado en esta canción)",trackFile);
-  trackFile.onchange=async()=>{
-    const f=trackFile.files[0];if(!f)return;
+  const setTrackFromFile=async f=>{
     if(trackUrl&&trackUrl.startsWith("blob:"))URL.revokeObjectURL(trackUrl);
     trackUrl=URL.createObjectURL(f);trackBlob=f;trackIsVideo=f.type.startsWith("video/");trackFileName=f.name;trackDSPReady=null;trackDSP=null;trackMediaSource=null;trackAudioCtx=null;trackRecordDest=null;
     item.trackFileName=f.name;item.trackIsVideo=trackIsVideo;item.trackBlobId="songfile:"+uid+":"+item.id;
@@ -3964,7 +4050,44 @@ function edLy(i,pre){
       await saveLyricsCollection();refreshDock();toast("Pista guardada en esta canción.");
     }catch(e){toast("No pude guardar la pista en este dispositivo: "+(e.message||"error"),7000)}
   };
-  secMusica.append(ytLbl,ytPrev,mk("button","Cargar pista",()=>{trackUrl="";item.musicYt=ytInp.value.trim();refreshDock();toast("Pista cargada ✅")},"p"),trackLbl);
+  trackFile.onchange=()=>{const f=trackFile.files[0];if(f)setTrackFromFile(f)};
+  const ytStatus=mk("div","","","mu");ytStatus.style.margin="6px 0";
+  const isYtUrl=u=>/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/)/i.test(u);
+  const ytToMp3=async u=>{
+    const svc=getYtSvc();if(!svc)return false;
+    ytStatus.textContent="⏳ Descargando el audio como MP3… puede tardar un ratito.";
+    const r=await fetch(svc,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:u,format:"mp3"})});
+    if(!r.ok)throw new Error("el servicio respondió "+r.status);
+    let blob;const ct=r.headers.get("content-type")||"";
+    if(/json/i.test(ct)){
+      const j=await r.json();const au=j.url||j.audioUrl||j.link;
+      if(!au)throw new Error(j.error||"el servicio no devolvió el audio");
+      const r2=await fetch(au);if(!r2.ok)throw new Error("no pude bajar el MP3 ("+r2.status+")");blob=await r2.blob();
+    }else blob=await r.blob();
+    if(!blob||blob.size<2000)throw new Error("el audio llegó vacío");
+    if(!titleInp.value.trim()){try{const md=await fetchMediaMetadataFromUrl(u);if(md.title)titleInp.value=md.title}catch(_){}}
+    const nm=(titleInp.value.trim()||"pista").replace(/[^\w\- áéíóúñÁÉÍÓÚÑ]/g,"").trim()||"pista";
+    await setTrackFromFile(new File([blob],nm+".mp3",{type:/audio/.test(blob.type||"")?blob.type:"audio/mpeg"}));
+    return true;
+  };
+  const loadBtn=mk("button","Cargar pista",async()=>{
+    const u=ytInp.value.trim();
+    if(!u){toast("Pegá primero un link de YouTube o Spotify.");return}
+    item.musicYt=u;
+    if(isYtUrl(u)){
+      loadBtn.disabled=true;
+      try{
+        const ok=await ytToMp3(u);
+        if(ok){ytStatus.textContent="✅ Listo: el MP3 quedó guardado en Música. Podés cambiarle tono y velocidad y verlo junto con la letra.";ytPrev.innerHTML="";toast("MP3 cargado y guardado ✅");loadBtn.disabled=false;return}
+        ytStatus.textContent="ℹ️ Todavía no está conectado el servicio que convierte YouTube a MP3 (lo carga la profe en ⚙️ CONFIG). Mientras tanto queda el video para escucharlo acá, o podés subir el MP3 abajo.";
+      }catch(e){
+        ytStatus.textContent="⚠️ No pude convertir el link a MP3 ("+(e.message||"error")+"). Queda el video para escucharlo acá; podés subir el MP3 abajo.";
+      }
+      loadBtn.disabled=false;
+    }
+    trackUrl="";refreshDock();toast("Pista cargada ✅");
+  },"p");
+  secMusica.append(ytLbl,ytPrev,loadBtn,ytStatus,trackLbl);
 
   const refLinkInp=document.createElement("input");refLinkInp.type="text";refLinkInp.placeholder="Link de YouTube o Spotify de referencia";
   const refNameInp=document.createElement("input");refNameInp.type="text";refNameInp.placeholder="Título de la referencia";
@@ -4431,7 +4554,7 @@ function cancelAiExercise(idx){
 }
 
 /* ===================== PESTAÑAS DE LOS ALUMNOS:/* ===================== PESTAÑAS DE LOS ALUMNOS: la profe agrega, quita, renombra y ordena ===================== */
-const STU_TABS=[["ficha","👤 MI FICHA"],["train","📋 HOJA DEL DÍA"],["ejer","🎤 EJERCICIOS"],["rec","📚 RECURSOS"],["teo","🧠 TEÓRICAS"],["teom","🎼 TEORÍA MUSICAL"],["repertorio","🎵 REPERTORIO"],["pru","📝 EVALUACIONES"],["hist","📈 HISTORIAL"],["art","📖 ARTÍCULOS"]];
+const STU_TABS=[["ficha","👤 MI FICHA"],["train","📋 HOJA DEL DÍA"],["ejer","🎤 EJERCICIOS"],["rec","📚 RECURSOS"],["teo","🧠 TEÓRICAS"],["teom","🎼 TEORÍA MUSICAL"],["repertorio","🎵 REPERTORIO"],["pru","📝 EVALUACIONES"],["hist","📈 HISTORIAL"],["art","📖 ARTÍCULOS"],["micfg","⚙️ CONFIGURACIÓN"]];
 function tabsCfg(){const c=getLocalStore().tabsCfg||{};return{hidden:c.hidden||{},names:c.names||{},order:c.order||[],custom:c.custom||[]}}
 function tabsCfgSave(c){const st=getLocalStore();st.tabsCfg=c;setLocalStore(st)}
 function studentTabs(){
@@ -4645,7 +4768,7 @@ function buildNav(){
       n.append(mk("button",t,()=>goTab(k)));
     });
     goTab("alum");renderAl();_deferJobs([renderNuevaVoc,renderPed,renderExall,renderRecursosProfe,renderTeoProfe,renderEva,renderTeacherRepertoire,renderTeacherHistory]);
-    const cfg=loadCfg();if($("#cfg-gem"))$("#cfg-gem").value=cfg.gem||"";if($("#cfg-fb")&&cfg.fb)$("#cfg-fb").value=JSON.stringify(cfg.fb);
+    const cfg=loadCfg();if($("#cfg-ytsvc"))$("#cfg-ytsvc").value=cfg.ytSvc||CLOUD_YTSVC||"";if($("#cfg-gem"))$("#cfg-gem").value=cfg.gem||"";if($("#cfg-fb")&&cfg.fb)$("#cfg-fb").value=JSON.stringify(cfg.fb);
   }else{
     renderStudentNav();
     goTab(homeKey());
@@ -4680,7 +4803,7 @@ function renderRole(){
       `<optgroup label="Alumnos Inscriptos">`+
       Object.entries(RO).map(([id,v])=>`<option value="${id}">Alumno · ${esc(v.name||"Alumno")} ${esc(v.surname||"")} (${LV[v.lv||0]||"Peso Pluma"})</option>`).join("")+
       `</optgroup>`;
-    selPart.onchange=e=>{
+    selPart.onchange=async e=>{
       const val=e.target.value;if(!val)return;
       if(val.startsWith("demo_lvl_")){
         const li=+val.split("_")[2];
@@ -4689,15 +4812,31 @@ function renderRole(){
         VXo={g:"f",cls:"MEZZOSOPRANO",low:52,high:77,ch:[52,66],hd:[67,77]};
         stuLv=li;
       }else{
-        stu=true;uid=val;RS=RO[uid];stuLv=RS.lv||0;
+        stu=true;uid=val;
+        try{await pullStudentForView(val)}catch(_){}
+        RS=RO[uid];stuLv=(RS&&RS.lv)||0;
         loadLocalState();
       }
-      renderRole();buildNav();setVX();toast("Visualizando como "+(RS.name||"Alumno"));
+      renderRole();buildNav();setVX();toast("Visualizando como "+((RS&&RS.name)||"Alumno"));
     };
     r.append(selPart);
   }else{
-    r.append(mk("button","↩ Volver a Profe",()=>{stu=false;uid="";RS=null;renderRole();buildNav();setVX()}));
+    r.append(mk("button","↩ Volver a Profe",()=>{stu=false;uid="";RS=null;P=defaultP();VXo={};LY=[];renderRole();buildNav();setVX()}));
   }
+}
+
+function plNorm(u){
+  u=String(u||"").trim();if(!u)return"";
+  if(!/^https?:\/\//i.test(u))u="https://"+u;
+  try{const x=new URL(u);return(x.protocol==="http:"||x.protocol==="https:")?x.href:""}catch(_){return""}
+}
+function plSec(u){
+  const url=plNorm(u);
+  let kind="playlist";
+  if(/spotify\./i.test(url))kind="Spotify";else if(/music\.youtube\./i.test(url))kind="YouTube Music";else if(/youtu\.?be/i.test(url))kind="YouTube";
+  return `<div class="card fi-sec" style="margin-top:10px;background:var(--a2)"><h2>🔗 LINK DE TU PLAYLIST DE REPERTORIO</h2>`+
+    (url?`<p class="mu" style="margin-bottom:8px">Playlist compartida con tu profe en ${esc(kind)}. Entrá con el link como invitado.</p><a href="${esc(url)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:10px 16px;border-radius:12px;background:var(--p,#7c3aed);color:#fff;font-weight:800;text-decoration:none">▶ Abrir playlist en ${esc(kind)}</a>`
+         :`<p><span class="mu">Tu profe todavía no cargó el link de la playlist.</span></p>`)+`</div>`;
 }
 
 function renderFicha(){
@@ -4705,14 +4844,15 @@ function renderFicha(){
   const l=lvl(),nx=HRS[Math.min(done(),4)],h=hrs(),R=RS||{},nm=((R.name||"")+" "+(R.surname||"")).trim()||userName;
   const ph=P.photo||"";
   const calculatedAge = computeAge(R.birth, R.age||22);
-
   const givenTheories = (R.givenTheories||[]);
+  const occ=String(VX.ocupacion||"").trim();
+  const sec=(t,txt,empty)=>`<div class="card fi-sec" style="margin-top:10px;background:var(--a2)"><h2>${t}</h2><p>${esc(txt||"")||`<span class="mu">${empty}</span>`}</p></div>`;
 
   w.innerHTML=`
     <div class="fh">
-      <label class="ph" style="width:110px;height:110px;border-radius:20px"><input type="file" accept="image/*" hidden id="pf">${ph?`<img src="${esc(ph)}" alt="">`:"<span>📷<br>Foto</span>"}</label>
+      <label class="ph ph-big"><input type="file" accept="image/*" hidden id="pf">${ph?`<img src="${esc(ph)}" alt="">`:"<span>📷<br>Foto</span>"}</label>
       <div>
-        <div class="big" style="text-align:left">${esc(nm.toUpperCase())} (${calculatedAge} años)</div>
+        <div class="big fi-name" style="text-align:left">${esc(nm.toUpperCase())} (${calculatedAge} años)${occ?` <span class="fi-occ">${esc(occ.toUpperCase())}</span>`:""}</div>
         <div class="mu">Nivel ${l+1} · <b>${esc(LV[l])}</b></div>
         <div class="mu">${h.toFixed(1)} h / ${nx} h</div>
         <div class="pb"><b style="width:${Math.min(100,h/nx*100)}%"></b></div>
@@ -4721,36 +4861,39 @@ function renderFicha(){
     <div style="text-align:center;margin-top:6px">
       <span class="mu" style="cursor:pointer;text-decoration:underline;font-size:.78rem" onclick="$('#pf').click()">Click aquí para cambiar tu foto</span>
     </div>
-    <h2 style="margin-top:14px">Mis medallas</h2>
-    <div class="row">${MED.map((m,i)=>`<div class="med${i<done()?" on":""}"><span>${m}</span><small>${i+1}</small></div>`).join("")}</div>
-    
-    <div class="card" style="margin-top:14px;background:var(--a2)">
+    <h2 style="margin-top:14px">Registros vocales</h2>
+    <div id="vz" style="margin-bottom:12px"></div>
+    <h2 style="margin-top:14px;text-align:center">Mis medallas</h2>
+    <div class="row" style="justify-content:center;align-items:center">${MED.map((m,i)=>`<div class="med${i<done()?" on":""}"><span>${m}</span><small>${i+1}</small></div>`).join("")}</div>
+
+    <div class="card fi-sec" style="margin-top:14px;background:var(--a2)">
       <h2>📌 Notas del Profesor</h2>
       <p>${esc(VX.note||"Sin notas asignadas aún.")}</p>
     </div>
 
-    <div class="card" style="margin-top:10px;background:var(--a2)">
-      <h2>🎯 Debo trabajar en...</h2>
-      <p>${esc(VX.workOn||"Sin indicaciones de trabajo por ahora.")}</p>
-    </div>
+    ${sec("🎯 OBJETIVOS",VX.objetivos,"Todavía no se cargaron objetivos.")}
+    <details class="fi-fold"><summary>🎓 ESTUDIOS</summary>${sec("🎓 ESTUDIOS",VX.estudios,"Todavía no se cargaron estudios.")}</details>
+    ${sec("🛠 DEBO TRABAJAR EN",VX.workOn,"Sin indicaciones de trabajo por ahora.")}
+    <details class="fi-fold"><summary>🎧 GÉNEROS MUSICALES</summary>${sec("🎧 GÉNEROS MUSICALES",VX.generos,"Tu profe todavía no cargó tus géneros, bandas o artistas.")}</details>
+    <details class="fi-fold"><summary>🎶 REPERTORIO</summary>${sec("🎶 REPERTORIO",VX.rep,"Sin canciones en repertorio.")}${plSec(VX.playlist)}</details>
 
-    <div class="card" style="margin-top:10px;background:var(--a2)">
-      <h2>📚 Clases Teóricas Recibidas</h2>
-      ${givenTheories.length?givenTheories.map(t=>`<div class="ex"><span>✅ <b>${esc(t)}</b></span></div>`).join(""):'<p class="mu">Aún no se te asignaron clases teóricas.</p>'}
-    </div>
+    <details class="fi-fold">
+      <summary>📚 CLASES TEÓRICAS</summary>
+      <div class="card" style="margin-top:10px;background:var(--a2)">
+        <h2>📚 CLASES TEÓRICAS RECIBIDAS</h2>
+        ${givenTheories.length?givenTheories.map(t=>`<div class="ex"><span>✅ <b>${esc(t)}</b></span></div>`).join(""):'<p class="mu">Aún no se te asignaron clases teóricas.</p>'}
+      </div>
+    </details>
 
-    <div class="card" style="margin-top:10px;background:var(--a2)">
-      <h2>📝 Mis pruebas</h2>
-      ${attemptsHtml(attemptsOf(uid,P))}
-    </div>
+    <details class="fi-fold">
+      <summary>📝 MIS PRUEBAS</summary>
+      <div class="card" style="margin-top:10px;background:var(--a2)">
+        <h2>📝 MIS PRUEBAS</h2>
+        ${attemptsHtml(attemptsOf(uid,P))}
+      </div>
+    </details>
+    `;
 
-    <div class="card" style="margin-top:10px;background:var(--a2)">
-      <h2>🎶 Repertorio</h2>
-      <p>${esc(VX.rep||"Sin canciones en repertorio.")}</p>
-    </div>
-
-    <h2 style="margin-top:14px">Registros vocales</h2><div id="vz"></div>`;
-  
   voiceBox($("#vz"),VX);
   $("#pf").onchange=e=>{
     const f=e.target.files[0];if(!f)return;const r=new FileReader();
@@ -4763,9 +4906,28 @@ function renderTrain(){
   const sc=SECS();w.hidden=false;
   w.innerHTML=`<p class="mu" style="font-weight:800;letter-spacing:.3px">TUS EJERCICIOS SE TILDARÁN AUTOMÁTICAMENTE CUANDO HAGAS UN EJERCICIO POR CATEGORÍA</p>
     <p class="mu">Completá al menos el 90% para sumar tu día.</p>`
-    +sc.map(c=>`<div class="ex"><span>${dd().includes(c)?"✅":"⬜"} <b>${esc(c)}</b></span><button class="p" onclick="openCatFirst('${esc(c)}')">Practicar</button></div>`).join("")
+    +sc.map(c=>`<div class="ex"><span>${dd().includes(c)?"✅":"⬜"} <b>${esc(c)}</b></span><button class="p cat-pr" data-cat="${esc(c)}">Practicar</button></div>`).join("")
     +`<div class="big" style="margin-top:10px">Progreso: ${pct()}%</div>`;
+  w.querySelectorAll(".cat-pr").forEach(b=>{b.onclick=()=>openCatPicker(b.dataset.cat)});
   drawDay();
+}
+function openCatPicker(cat){
+  const ids=new Set(myIds());
+  let list=ALL().filter(x=>x.cat===cat&&ids.has(x.id));
+  if(!list.length)list=ALL().filter(x=>x.cat===cat&&x.lv<=lvl()+1);
+  if(!list.length){toast("Todavía no hay ejercicios en esta categoría.");return}
+  const ov=document.createElement("div");ov.className="gv-ov";
+  const box=document.createElement("div");
+  const close=()=>ov.remove();
+  box.innerHTML='<h2 style="margin-top:0">'+esc(cat)+'</h2><p class="mu">Elegí qué ejercicio querés hacer:</p>';
+  list.forEach(x=>{
+    const r=document.createElement("div");r.className="ex";
+    r.innerHTML='<div><b>'+esc(x.n)+'</b><div class="mu">'+esc(x.d||"")+'</div></div>';
+    r.append(mk("button","▶ Hacer",()=>{close();startRun({...x})},"p"));
+    box.append(r);
+  });
+  const cb=mk("button","Cerrar",close);cb.style.marginTop="10px";box.append(cb);
+  ov.append(box);ov.onclick=e=>{if(e.target===ov)close()};document.body.append(ov);
 }
 function openCatFirst(cat){
   const s=ALL().find(x=>myIds().includes(x.id)&&x.cat===cat)||ALL().find(x=>x.cat===cat);
@@ -4775,32 +4937,45 @@ function openCatFirst(cat){
 function renderEx(){
   const l=$("#exl");if(!l)return;l.innerHTML="";
   const ids=new Set(myIds()), all=ALL().filter(x=>ids.has(x.id));
-  const cats=[...new Set(all.map(x=>x.cat))];
-
-  if(!cats.length){
-    l.innerHTML='<p class="mu">No hay ejercicios para tu nivel actual.</p>';
-    return;
-  }
-
-  cats.forEach((cat, idx)=>{
-    const catExs=all.filter(x=>x.cat===cat);
-    const d=document.createElement("details");
-    if(idx===0)d.open=true;
-    d.innerHTML=`<summary><span>📁 ${esc(cat)}</span> <span class="mu">(${catExs.length} ejercicios)</span></summary>`;
-    
-    const body=document.createElement("div");
-    body.style.cssText="padding:8px 4px";
-    catExs.forEach(x=>{
-      const r=document.createElement("div");r.className="ex";
-      r.style.margin="6px 0";
-      const hasSwing = !!x.swing;
-      r.innerHTML=`<div><b>${esc(x.n)}</b> ${hasSwing?'<span style="background:var(--ac);color:#fff;font-size:.7rem;padding:2px 8px;border-radius:99px;font-weight:800">🎷 SWING</span>':''}<div class="mu">${esc(x.d)}</div></div>`;
-      r.append(mk("button","▶ Abrir",()=>startRun({...x}),"p"));
-      body.append(r);
+  if(!all.length){l.innerHTML='<p class="mu">No hay ejercicios para tu nivel actual.</p>';return;}
+  const mode=document.createElement("div");mode.className="row";
+  mode.innerHTML='<label style="flex:1">VER EJERCICIOS<select id="ex-view-mode"><option value="cat">Por categorías</option><option value="levelcat">Niveles + categorías</option></select></label>';
+  l.append(mode);
+  const host=document.createElement("div");l.append(host);
+  const addExercises=(target,items)=>{
+    items.forEach(x=>{
+      const r=document.createElement("div");r.className="ex";r.style.margin="6px 0";
+      const hasSwing=!!x.swing;
+      r.innerHTML=`<div><b>${esc(x.n)}</b> ${hasSwing?'<span style="background:var(--ac);color:#fff;font-size:.7rem;padding:2px 8px;border-radius:99px;font-weight:800">🎷 SWING</span>':''}<div class="mu">${esc(x.d||"")}</div></div>`;
+      r.append(mk("button","▶ Abrir",()=>startRun({...x}),"p"));target.append(r);
     });
-    d.append(body);
-    l.append(d);
-  });
+  };
+  const drawMode=()=>{
+    host.innerHTML="";
+    if($("#ex-view-mode").value==="levelcat"){
+      LV.forEach((name,idx)=>{
+        const levelItems=all.filter(x=>(+x.lv||1)===(idx+1));
+        if(!levelItems.length)return;
+        const ld=document.createElement("details");
+        ld.innerHTML=`<summary>🏅 NIVEL ${idx+1} · ${esc(name)} (${levelItems.length})</summary>`;
+        const lb=document.createElement("div");lb.style.padding="8px 4px";
+        [...new Set(levelItems.map(x=>x.cat))].forEach(cat=>{
+          const group=levelItems.filter(x=>x.cat===cat),cd=document.createElement("details");
+          cd.innerHTML=`<summary>📁 ${esc(cat)} (${group.length})</summary>`;
+          const cb=document.createElement("div");cb.style.padding="8px 4px";addExercises(cb,group);cd.append(cb);lb.append(cd);
+        });
+        ld.append(lb);host.append(ld);
+      });
+    }else{
+      [...new Set(all.map(x=>x.cat))].forEach((cat,idx)=>{
+        const group=all.filter(x=>x.cat===cat),d=document.createElement("details");
+        if(idx===0)d.open=true;
+        d.innerHTML=`<summary><span>📁 ${esc(cat)}</span> <span class="mu">(${group.length} ejercicios)</span></summary>`;
+        const body=document.createElement("div");body.style.padding="8px 4px";addExercises(body,group);d.append(body);host.append(d);
+      });
+    }
+  };
+  $("#ex-view-mode").onchange=drawMode;drawMode();
 }
 
 function renderAl(){
@@ -4866,7 +5041,11 @@ async function showAl(){
 
   box.innerHTML=`
     <hr style="border:0;border-top:1px solid var(--bd);margin:16px 0">
-    <h2>Ficha de ${esc((r.name||"").toUpperCase())} ${esc((r.surname||"").toUpperCase())} (${studentAge} años)</h2>
+    <h2>Ficha de ${esc((r.name||"").toUpperCase())} ${esc((r.surname||"").toUpperCase())} (${studentAge} años)${(v.ocupacion||"").trim()?` <span class="fi-occ">${esc(String(v.ocupacion).toUpperCase())}</span>`:""}</h2>
+    <div class="row" style="align-items:center;gap:14px;margin:8px 0">
+      <div class="ph ph-big" style="cursor:default">${p.photo?`<img id="aph-img" src="${esc(p.photo)}" alt="">`:`<span id="aph-ph">📷<br>Sin foto</span><img id="aph-img" alt="" hidden>`}</div>
+      <label style="width:auto">FOTO DE PERFIL (la podés cambiar vos)<input type="file" accept="image/*" id="aphf"></label>
+    </div>
     <div class="row">
       <label>Nombre<input type="text" id="anm" value="${esc((r.name||"").toUpperCase())}" style="text-transform:uppercase"></label>
       <label>Apellido<input type="text" id="asn" value="${esc((r.surname||"").toUpperCase())}" style="text-transform:uppercase"></label>
@@ -4874,6 +5053,7 @@ async function showAl(){
       <label>Sexo (Profesor)<select id="asex"><option value="f"${sexVal==="f"?" selected":""}>Mujer</option><option value="m"${sexVal==="m"?" selected":""}>Hombre</option></select></label>
     </div>
     <div class="row">
+      <label>Ocupación<input type="text" id="aocc" value="${esc(v.ocupacion||"")}" style="text-transform:uppercase" placeholder="Ej: docente, estudiante…"></label>
       <label>Nivel<select id="alv">${LV.map((n,i)=>`<option value="${i}"${(r.lv||0)===i?" selected":""}>${i+1} · ${n}</option>`).join("")}</select></label>
       <label>Clasificación Vocal<select id="acl">${CLASIFICACIONES.map(c=>`<option${c===(r.cls||"MEZZOSOPRANO")?" selected":""}>${c}</option>`).join("")}</select></label>
     </div>
@@ -4892,11 +5072,33 @@ async function showAl(){
     <h2 style="margin-top:16px">📌 Notas del Profesor</h2>
     <textarea id="anote" rows="2">${esc(v.note||"")}</textarea>
 
-    <h2 style="margin-top:10px">🎯 Debo trabajar en...</h2>
+    <h2 style="margin-top:14px">🎯 OBJETIVOS</h2>
+    <textarea id="aobj" rows="3">${esc(v.objetivos||"")}</textarea>
+
+    <h2 style="margin-top:10px">🎓 ESTUDIOS</h2>
+    <textarea id="aest" rows="3">${esc(v.estudios||"")}</textarea>
+
+    <h2 style="margin-top:10px">🛠 DEBO TRABAJAR EN</h2>
     <textarea id="aworkon" rows="2">${esc(v.workOn||"")}</textarea>
 
-    <h2 style="margin-top:12px">🎶 Repertorio</h2>
+    <h2 style="margin-top:10px">🎧 GÉNEROS MUSICALES</h2>
+    <p class="mu">Géneros, bandas o artistas que le interesan al alumno. Solo la profe lo edita; el alumno lo ve en su ficha.</p>
+    <textarea id="agen" rows="2" placeholder="Ej: pop, rock nacional, Soda Stereo, Adele…">${esc(v.generos||"")}</textarea>
+
+    <h2 style="margin-top:10px">🎶 REPERTORIO</h2>
     <textarea id="arep" rows="2">${esc(v.rep||"")}</textarea>
+
+    <h2 style="margin-top:10px">🔗 LINK DE TU PLAYLIST DE REPERTORIO</h2>
+    <p class="mu">Pegá el link de Spotify o YouTube Music de la playlist compartida (con acceso de invitado/colaborativa) para que profe y alumno puedan entrar. El alumno la abre desde su ficha.</p>
+    <input type="url" id="aplay" value="${esc(v.playlist||"")}" placeholder="https://open.spotify.com/playlist/… o https://music.youtube.com/playlist?list=…" style="width:100%">
+    ${plNorm(v.playlist)?`<div style="margin-top:6px"><a href="${esc(plNorm(v.playlist))}" target="_blank" rel="noopener noreferrer">▶ Abrir playlist</a></div>`:""}
+
+    <h2 style="margin-top:10px">📚 CLASES TEÓRICAS RECIBIDAS</h2>
+    ${(r.givenTheories||[]).length?(r.givenTheories||[]).map(t=>`<div class="ex"><span>✅ <b>${esc(t)}</b></span></div>`).join(""):'<p class="mu">Todavía no tiene clases teóricas asignadas.</p>'}
+
+    <h2 style="margin-top:14px">📝 MIS PRUEBAS</h2>
+    <p class="mu">Se aprueba con ${EV_PASS} o más sobre 10. Con menos, el alumno tiene que volver a hacerla.</p>
+    <div id="ficha-pruebas">${attemptsHtml(atts)}</div>
 
     <h2 style="margin-top:16px">🎛 Selección de Ejercicios Particulares para este Alumno</h2>
     <div id="stu-ex-picker" style="max-height:280px;overflow-y:auto;border:1px solid var(--bd);padding:10px;border-radius:12px;background:var(--a2)"></div>
@@ -4906,9 +5108,6 @@ async function showAl(){
       <option value="">-- Mantener ID actual (${esc(id)}) --</option>
       ${Object.entries(getLocalStore().users||{}).map(([uidKey,uVal])=>`<option value="${uidKey}"${uidKey===id?" selected":""}>${esc(uVal.name)} (${esc(uVal.em)})</option>`).join("")}
     </select></label>
-    <h2 style="margin-top:16px">📝 Pruebas realizadas</h2>
-    <p class="mu">Se aprueba con ${EV_PASS} o más sobre 10. Con menos, el alumno tiene que volver a hacerla.</p>
-    <div id="ficha-pruebas">${attemptsHtml(atts)}</div>
     <h2 style="margin-top:16px">🔒 ANOTACIONES PRIVADAS DEL PROFE</h2>
     <p class="mu">Solo las ves vos. El alumno nunca las ve (no se guardan junto a sus datos).</p>
     <textarea id="acoach" rows="4" placeholder="Ej: debo trabajar apoyo del aire, ojo con la afinación en el pasaje…">${esc(coachTxt)}</textarea>
@@ -5034,6 +5233,11 @@ async function showAl(){
     renderPickerForLevel(+e.target.value);
   };
 
+  let newPhoto=null;
+  $("#aphf").onchange=e=>{
+    const f=e.target.files[0];if(!f)return;const rd=new FileReader();
+    rd.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,480/Math.max(im.width,im.height)),cv=document.createElement("canvas");cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);newPhoto=cv.toDataURL("image/jpeg",.85);const ii=$("#aph-img"),pp=$("#aph-ph");ii.src=newPhoto;ii.hidden=false;if(pp)pp.hidden=true;toast("Foto lista ✅ Tocá “Guardar ficha completa” para aplicarla.")};im.onerror=()=>toast("No pude leer esa imagen.");im.src=rd.result};rd.readAsDataURL(f);
+  };
   $("#asv").onclick=async()=>{
     const checkedIds = [...pickerHost.querySelectorAll("input:checked")].map(i=>i.value);
     const birthVal = $("#abirth").value.trim();
@@ -5045,6 +5249,11 @@ async function showAl(){
       note:$("#anote").value.trim(),
       workOn:$("#aworkon").value.trim(),
       rep:$("#arep").value.trim(),
+      generos:$("#agen").value.trim(),
+      playlist:plNorm($("#aplay").value),
+      objetivos:$("#aobj").value.trim(),
+      estudios:$("#aest").value.trim(),
+      ocupacion:$("#aocc").value.trim(),
       sex:$("#asex").value,
       ch:[Math.min(currentChest[0],currentChest[1]), Math.max(currentChest[0],currentChest[1])],
       hd:[Math.min(currentHead[0],currentHead[1]), Math.max(currentHead[0],currentHead[1])],
@@ -5056,6 +5265,7 @@ async function showAl(){
     if(targetId!==id) delete RO[id];
     if(USE_CLOUD&&FB_DB){
       await Promise.all([FB_DB.collection("roster").doc(targetId).set(rData,{merge:true}),FB_DB.collection("vox").doc(targetId).set(vData,{merge:true})]);
+      {const st=getLocalStore();st.roster=st.roster||{};st.roster[targetId]=rData;if(targetId!==id)delete st.roster[id];st.vox=st.vox||{};st.vox[targetId]=vData;_lsRaw(st)}
     }else{
       const st=getLocalStore();
       st.roster[targetId]=rData;
@@ -5063,6 +5273,16 @@ async function showAl(){
       st.vox=st.vox||{};st.vox[targetId]=vData;
       if(st.claims && st.claims[targetId]) st.claims[targetId].status="approved";
       setLocalStore(st);
+    }
+    const progPatch={};
+    if(newPhoto)progPatch.photo=newPhoto;
+    if(rData.lv!==(r.lv||0))progPatch.lv=rData.lv;
+    if(Object.keys(progPatch).length){
+      try{
+        if(USE_CLOUD&&FB_DB){await FB_DB.collection("progress").doc(targetId).set(progPatch,{merge:true})}
+        {const st2=getLocalStore();st2.progress=st2.progress||{};st2.progress[targetId]=Object.assign({},st2.progress[targetId]||{},progPatch);if(USE_CLOUD&&FB_DB)_lsRaw(st2);else setLocalStore(st2)}
+        PRG[targetId]=Object.assign({},PRG[targetId]||{},progPatch);
+      }catch(e){toast("No pude guardar la foto/nivel: "+(e.message||"error"),6000)}
     }
     try{await coachSet(targetId,$("#acoach").value.trim())}catch(_){}
     SEL=targetId;
@@ -6502,23 +6722,61 @@ function renderHist(){
 function renderPru(){
   const b=$("#pru");if(!b)return;
   const list=evFor();
-  b.innerHTML=`<h2>📝 EVALUACIONES</h2>
-    <p class="mu">Aprobás con <b>${EV_PASS} o más sobre 10</b> (70%). Podés intentarlo las veces que necesites: cada intento queda registrado en tu historial.</p><div id="pru-l"></div>
-    <details id="pru-prog" class="card" style="margin-top:16px;background:var(--a2)"><summary style="font-weight:900;cursor:pointer;font-size:1.05rem">📈 MI PROGRESO</summary><div id="pru-prog-body" style="padding-top:10px"></div></details>`;
+  b.innerHTML=`
+    <details id="pru-mis" open class="card" style="margin:8px 0;background:var(--cd)">
+      <summary style="font-weight:900;font-size:1.02rem">MIS EVALUACIONES</summary>
+      <div style="padding-top:10px">
+        <p class="mu">Aprobás con <b>7 o más sobre 10 (70%)</b>. Podés intentarlo las veces que necesites: cada intento queda registrado en tu historial.</p>
+        <div id="pru-l"></div>
+      </div>
+    </details>
+    <details id="pru-prog" class="card" style="margin:12px 0;background:var(--cd)">
+      <summary style="font-weight:900;font-size:1.02rem">MISMA CANCIÓN - PROGRESO</summary>
+      <div id="pru-prog-body" style="padding-top:10px"></div>
+    </details>`;
   const host=$("#pru-l");
-  const pg=$("#pru-prog");pg.addEventListener("toggle",()=>{if(pg.open)renderEvol($("#pru-prog-body"))});
   if(!list.length)host.append(mk("p","Por ahora no tenés evaluaciones asignadas.","","mu"));
   list.forEach(ev=>{
-    const at=evAttempts().filter(a=>a.evId===ev.id),best=at.reduce((m,a)=>Math.max(m,a.score),0),ok=at.some(a=>a.pass);
+    const at=evAttempts().filter(a=>a.evId===ev.id);
+    const best=at.reduce((m,a)=>Math.max(m,a.score),0);
+    const passed=at.find(a=>a.pass);
     const c=document.createElement("div");c.className="card";c.style.cssText="background:var(--a2);margin-top:10px";
-    c.innerHTML=`<h3>${ok?"✅":"📝"} ${esc(ev.title)}</h3><div class="mu">${esc(evUnitLabel(ev.unit))} · ${(ev.questions||[]).length} preguntas</div><div class="mu">${at.length?("Intentos: "+at.length+" · Mejor nota: "+best.toFixed(1)+"/10"):"Todavía no la hiciste."}</div>`;
-    c.append(mk("button",at.length?"🔁 INTENTAR DE NUEVO":"▶ COMENZAR PRUEBA",()=>evTake(ev),"p"));
+    c.innerHTML=`<h3>${passed?"✅":"📝"} ${esc(ev.title)}</h3><div class="mu">${esc(evUnitLabel(ev.unit))} · ${(ev.questions||[]).length} preguntas</div><div class="mu">${at.length?("Intentos: "+at.length+" · Mejor nota: "+best.toFixed(1)+"/10"):"Todavía no la hiciste."}</div>`;
+    if(passed){
+      c.append(mk("button","VER EVALUACIÓN APROBADA",()=>evReview(passed),"p"));
+      c.append(mk("div","Aprobada: no se puede volver a modificar ni repetir.","","mu"));
+    }else{
+      c.append(mk("button",at.length?"🔁 INTENTAR DE NUEVO":"▶ COMENZAR PRUEBA",()=>evTake(ev),"p"));
+    }
     host.append(c);
   });
+  const pg=$("#pru-prog");
+  pg.addEventListener("toggle",()=>{if(pg.open)renderEvol($("#pru-prog-body"))});
 }
 
+function evReview(attempt){
+  const b=$("#pru");if(!b||!attempt)return;
+  const rows=Array.isArray(attempt.answers)?attempt.answers:[];
+  b.innerHTML=`<h3>✅ ${esc(attempt.title)} · Evaluación aprobada</h3>
+    <div class="big" style="font-size:2rem">${Number(attempt.score||0).toFixed(1)} / 10</div>
+    <p class="mu">${esc(new Date(attempt.date).toLocaleString("es-AR"))} · ${attempt.correct||0} de ${attempt.total||0} respuestas correctas</p>
+    <p class="mu">Esta evaluación ya está aprobada. El intento es de solo lectura.</p><div id="ev-review-list"></div>
+    <div class="row"><button class="p" id="ev-review-back">VOLVER A MIS EVALUACIONES</button></div>`;
+  const host=$("#ev-review-list");
+  if(!rows.length)host.append(mk("p","Este intento fue registrado antes de guardar el detalle de respuestas. La nota y el resultado sí quedaron guardados.","","mu"));
+  rows.forEach((r,i)=>{
+    const c=document.createElement("div");c.className="card";c.style.cssText="margin:8px 0;background:var(--a2)";
+    c.innerHTML=`<b>${i+1}. ${esc(r.question||"Pregunta")}</b>
+      <p class="${r.isCorrect?"ok":"no"}">Tu respuesta: ${esc(r.selected||"Sin respuesta")}</p>
+      <p class="mu">Respuesta correcta: ${esc(r.correct||"No disponible")}</p>`;
+    host.append(c);
+  });
+  $("#ev-review-back").onclick=renderPru;
+}
 function evTake(ev){
   const b=$("#pru");if(!b)return;
+  const prior=evAttempts().find(a=>a.evId===ev.id&&a.pass);
+  if(prior){evReview(prior);return;}
   const qs=(ev.questions||[]).map(q=>{
     const idx=q.o.map((t,i)=>({t:String(t||"").trim(),i})).filter(x=>x.t);
     for(let i=idx.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}
@@ -6556,7 +6814,9 @@ function evTake(ev){
       P.units=P.units||{};P.units[u]=true;medalTxt=MED[u]+" "+LV[u];
     }
     if(!preview){
-      const st=getLocalStore();st.evAttempts=st.evAttempts||{};const att={evId:ev.id,title:ev.title,unit:u,date:new Date().toISOString(),score,pct,pass,correct,total,medal:medalTxt};st.evAttempts[uid]=(st.evAttempts[uid]||[]).concat([att]);P.evAtt=(P.evAtt||[]).concat([att]).slice(-80);
+      const st=getLocalStore();st.evAttempts=st.evAttempts||{};
+      const answers=qs.map((q,i)=>({question:q.q,selected:q.opts[ans[i]]?q.opts[ans[i]].t:"",correct:(q.opts.find(o=>o.i===q.correct)||{}).t||"",isCorrect:!!(q.opts[ans[i]]&&q.opts[ans[i]].i===q.correct)}));
+      const att={evId:ev.id,title:ev.title,unit:u,date:new Date().toISOString(),score,pct,pass,correct,total,medal:medalTxt,answers};st.evAttempts[uid]=(st.evAttempts[uid]||[]).concat([att]);P.evAtt=(P.evAtt||[]).concat([att]).slice(-80);
       try{setLocalStore(st)}catch(_){}
       try{saveP()}catch(_){}
     }
@@ -6632,23 +6892,22 @@ async function diagCam(){
 
 function openRank(){
   const wk = weekKey();
+  const isCel = n => { const x=String(n||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(); return /celeste/.test(x)&&/dondero/.test(x); };
   const entries = [];
   const seenIds = new Set();
   const st = getLocalStore();
   const allProg = Object.assign({}, PRG || {}, st.progress || {});
   Object.entries(RO || {}).forEach(([sid, r]) => {
     seenIds.add(sid);
-    const pr = allProg[sid] || {};
-    const pts = (pr.wk === wk ? (pr.wkPts || 0) : (pr.wkPts || 0));
     const nm = ((r.name || "") + " " + (r.surname || "")).trim() || sid;
-    entries.push({ name: nm, pts: Math.round(pts) });
+    if (isCel(nm)) return;
+    const pr = allProg[sid] || {};
+    entries.push({ name: nm, pts: Math.round(pr.wkPts || 0) });
   });
-  if (uid && !seenIds.has(uid)) {
+  if (uid && !seenIds.has(uid) && !teacher && !isCel(userName)) {
     entries.push({ name: userName || "Vos", pts: Math.round(P.wkPts || 0) });
   }
-  if (!entries.length) {
-    entries.push({ name: userName || "Cantante", pts: Math.round(P.wkPts || 0) });
-  }
+  if (!entries.length) { alert("🏆 TOP SEMANA (" + wk + ")\n\nTodavía no hay puntajes esta semana."); return; }
   entries.sort((a, b) => b.pts - a.pts);
   const lines = entries.slice(0, 10).map((e, i) => `${MED[i] || (i+1)+"."} ${e.name} — ${e.pts} pts`);
   alert("🏆 TOP SEMANA (" + wk + ")\n\n" + lines.join("\n"));
@@ -7584,6 +7843,8 @@ function tabInit(k){
   try{stopAllArmonicos()}catch(_){}
   if(k==="rec"||k==="recursos")document.querySelectorAll(".tv-details").forEach(d=>{d.open=false;if(!d._w){d._w=1;d.addEventListener("toggle",()=>{if(d.open)initTracto(d.querySelector(".tv-body"));else tractoStop()})}});
   if(k==="tabs")renderTabsCfg();
+  if(k==="micfg")renderMicCfg($("#t-micfg"));
+  if(k==="cfg")renderMicCfg($("#mic-cfg-t"));
   if(k==="art")renderArticles();
   keepAwake(k==="ly");try{bnavMark(k)}catch(_){}
   if(k==="repertorio"){
@@ -7627,7 +7888,7 @@ async function renderTeacherRepertoire(){
   const sel=document.createElement("select");sel.innerHTML='<option value="">Seleccionar alumno…</option>'+entries.map(([id,v])=>'<option value="'+esc(id)+'">'+esc((v.name||"Alumno")+' '+(v.surname||""))+'</option>').join("");host.append(sel);const out=document.createElement("div");out.style.marginTop="14px";host.append(out);
   sel.onchange=async()=>{out.innerHTML="";const id=sel.value;if(!id)return;let songs=[];try{if(USE_CLOUD&&FB_DB){const d=await FB_DB.collection("lyrics").doc(id).get();songs=d.exists?(d.data().items||[]):[]}else{const st=getLocalStore();songs=st.lyrics?.[id]||[]}}catch(e){out.append(mk("p","No se pudo cargar el repertorio: "+e.message,"","no"));return}
     if(!songs.length){out.append(mk("p","Este alumno todavía no guardó canciones.","","mu"));return}
-    songs.forEach(song=>{const d=document.createElement("details");d.className="card";d.style.cssText="margin:10px 0;padding:12px;background:var(--cd)";const sm=document.createElement("summary");sm.textContent=song.t||"Canción sin título";sm.style.cssText="font-weight:800;cursor:pointer";d.append(sm);const body=document.createElement("div");body.style.cssText="margin-top:12px;white-space:normal";if(song.raw||song.html){const l=document.createElement("div");l.style.cssText="white-space:pre-wrap;line-height:1.7";l.innerHTML=song.html||esc(song.raw);body.append(l)}if(song.trackDataUrl){const a=document.createElement("audio");a.controls=true;a.preload="none";a.src=song.trackDataUrl;a.style.width="100%";body.append(a)}(song.pasadas||[]).forEach((ps,i)=>{if(ps.dataUrl){const a=document.createElement("audio");a.controls=true;a.preload="none";a.src=ps.dataUrl;a.style.cssText="width:100%;margin-top:8px";const label=mk("div",ps.name||("Pasada "+(i+1)),"","mu");body.append(label,a)}});d.append(body);out.append(d)})
+    songs.forEach((song,ix)=>{const d=document.createElement("details");d.className="card";d.style.cssText="margin:10px 0;padding:12px;background:var(--cd)";const sm=document.createElement("summary");sm.textContent=song.t||"Canción sin título";sm.style.cssText="font-weight:800;cursor:pointer";d.append(sm);const body=document.createElement("div");body.style.cssText="margin-top:12px;white-space:normal";if(song.raw||song.html){const l=document.createElement("div");l.style.cssText="white-space:pre-wrap;line-height:1.7";l.innerHTML=song.html||esc(song.raw);body.append(l)}if(song.trackDataUrl){const a=document.createElement("audio");a.controls=true;a.preload="none";a.src=song.trackDataUrl;a.style.width="100%";body.append(a)}(song.pasadas||[]).forEach((ps,i)=>{if(ps.dataUrl){const a=document.createElement("audio");a.controls=true;a.preload="none";a.src=ps.dataUrl;a.style.cssText="width:100%;margin-top:8px";const label=mk("div",ps.name||("Pasada "+(i+1)),"","mu");body.append(label,a)}});body.append(mk("button","🗑 Borrar canción",async()=>{if(!confirm('¿Borrar "'+(song.t||"esta canción")+'" del repertorio de este alumno?'))return;songs.splice(ix,1);try{if(USE_CLOUD&&FB_DB)await FB_DB.collection("lyrics").doc(id).set({items:songs});else{const st=getLocalStore();st.lyrics=st.lyrics||{};st.lyrics[id]=songs;setLocalStore(st)}sel.dispatchEvent(new Event("change"));toast("Canción borrada del repertorio.");}catch(e){toast("No se pudo borrar: revisá la conexión.");}}));d.append(body);out.append(d)})
   };
 }
 async function renderTeacherHistory(){
@@ -9244,6 +9505,124 @@ function scheduleDailyAlarm(cfg,key){
     toast("¡Hora de entrenar! Abrí GYM VOCAL C.D.",7000);scheduleDailyAlarm(cfg,key);
   },Math.max(1000,next-now));
 }
+/* ===================== v11: ficha en vivo, micrófono, servicio MP3 ===================== */
+async function pullStudentForView(id){
+  if(!(USE_CLOUD&&FB_DB))return;
+  const g=c=>FB_DB.collection(c).doc(id).get().catch(()=>null);
+  const [vx,pg,ro,ly]=await Promise.all([g("vox"),g("progress"),g("roster"),g("lyrics")]);
+  const st=getLocalStore();
+  if(vx&&vx.exists){st.vox=st.vox||{};st.vox[id]=vx.data()}
+  if(pg&&pg.exists){st.progress=st.progress||{};st.progress[id]=Object.assign({},st.progress[id]||{},pg.data())}
+  if(ro&&ro.exists){st.roster=st.roster||{};st.roster[id]=Object.assign({},st.roster[id]||{},ro.data())}
+  if(ly&&ly.exists&&Array.isArray(ly.data().items)){st.lyrics=st.lyrics||{};st.lyrics[id]=ly.data().items}
+  _lsRaw(st);
+}
+function getYtSvc(){try{return (loadCfg().ytSvc||CLOUD_YTSVC||"").trim()}catch(_){return(CLOUD_YTSVC||"").trim()}}
+
+let _FICHA_OFFS=[];
+function startFichaLive(){
+  _FICHA_OFFS.forEach(f=>{try{f()}catch(_){}});_FICHA_OFFS=[];
+  if(teacher||!uid||uid==="demo_stu")return;
+  const myUid=uid;
+  if(!window.__fichaStorageWired){
+    window.__fichaStorageWired=true;
+    window.addEventListener("storage",e=>{if(e.key===LOCAL_KEY&&!teacher&&uid){try{_LS_OBJ=null;loadLocalState()}catch(_){}}});
+  }
+  if(!(USE_CLOUD&&FB_DB))return;
+  const watch=(col,key)=>{
+    try{
+      const off=FB_DB.collection(col).doc(myUid).onSnapshot(d=>{
+        if(!d.exists||uid!==myUid)return;
+        const data=d.data()||{};
+        if(col==="progress"){
+          const pt={};
+          if(data.photo!==undefined&&data.photo!==P.photo)pt.photo=data.photo;
+          if(data.lv!==undefined&&data.lv!==P.lv)pt.lv=data.lv;
+          if(Object.keys(pt).length){
+            Object.assign(P,pt);
+            const st=getLocalStore();st.progress=st.progress||{};st.progress[myUid]=Object.assign({},st.progress[myUid]||{},pt);_lsRaw(st);
+            try{refreshAllUI()}catch(_){}
+          }
+          return;
+        }
+        const st=getLocalStore();st[key]=st[key]||{};
+        const before=JSON.stringify(st[key][myUid]||{});
+        st[key][myUid]=Object.assign({},st[key][myUid]||{},data);
+        if(JSON.stringify(st[key][myUid])===before)return;
+        _lsRaw(st);
+        try{loadLocalState()}catch(_){}
+      },()=>{});
+      _FICHA_OFFS.push(off);
+    }catch(_){}
+  };
+  watch("vox","vox");watch("roster","roster");watch("progress","progress");
+}
+
+/* ---- CONFIGURACIÓN: elegir micrófono y probarlo ---- */
+let _mcStop=null;
+function renderMicCfg(host){
+  if(!host)return;
+  if(_mcStop){try{_mcStop()}catch(_){}}
+  host.innerHTML='<h2>🎙 MICRÓFONO</h2><p class="mu">Elegí el micrófono que querés usar en todos los ejercicios. Si usás auriculares con micrófono, un micrófono USB o el del celular, seleccionalo acá.</p>'
+    +'<label>Dispositivo de entrada<select class="mc-sel"></select></label>'
+    +'<div class="row"><button type="button" class="mc-scan">🔄 BUSCAR MICRÓFONOS</button><button type="button" class="p mc-test">🎤 PROBAR MICRÓFONO</button></div>'
+    +'<div class="mc-meter"><b class="mc-bar"></b></div><div class="mu mc-note">Tocá PROBAR MICRÓFONO y cantá o hablá: la barra tiene que moverse.</div>';
+  const sel=host.querySelector(".mc-sel"),note=host.querySelector(".mc-note"),bar=host.querySelector(".mc-bar"),tbtn=host.querySelector(".mc-test");
+  const saved=()=>{try{return localStorage.getItem("GV_MIC_ID")||""}catch(_){return""}};
+  const fill=async()=>{
+    sel.innerHTML="";
+    const o0=document.createElement("option");o0.value="";o0.textContent="Predeterminado del sistema";sel.append(o0);
+    try{
+      if(!navigator.mediaDevices?.enumerateDevices)throw new Error("x");
+      const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="audioinput"&&d.deviceId&&d.deviceId!=="default"&&d.deviceId!=="communications");
+      devs.forEach((d,i)=>{const o=document.createElement("option");o.value=d.deviceId;o.textContent=d.label||("Micrófono "+(i+1));sel.append(o)});
+      if(devs.length&&devs.every(d=>!d.label))note.textContent="Para ver los nombres de tus micrófonos, tocá PROBAR MICRÓFONO y aceptá el permiso.";
+    }catch(_){note.textContent="Este navegador no deja listar los micrófonos. Se usa el predeterminado."}
+    sel.value=[...sel.options].some(o=>o.value===saved())?saved():"";
+  };
+  const resetLive=()=>{try{if(mic&&mic.stream){mic.stream.getTracks().forEach(t=>t.stop())}}catch(_){}mic=null};
+  sel.onchange=async()=>{
+    try{if(sel.value)localStorage.setItem("GV_MIC_ID",sel.value);else localStorage.removeItem("GV_MIC_ID")}catch(_){}
+    resetLive();toast("Micrófono elegido ✅");
+    if(_mcStop){_mcStop();await startTest()}
+  };
+  host.querySelector(".mc-scan").onclick=async()=>{
+    try{const t=await navigator.mediaDevices.getUserMedia({audio:true});t.getTracks().forEach(x=>x.stop())}catch(e){toast(micMsg(e),8000)}
+    fill();
+  };
+  async function startTest(){
+    let stream,ctx;
+    try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false,channelCount:1}})}
+    catch(e){toast(micMsg(e),8000);return}
+    fill();
+    const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();try{await ctx.resume()}catch(_){}
+    const src=ctx.createMediaStreamSource(stream),g=ctx.createGain();g.gain.value=1;
+    const an=ctx.createAnalyser();an.fftSize=2048;src.connect(g).connect(an);
+    const buf=new Float32Array(2048);let r2=0,alive=true;
+    const loop=()=>{
+      if(!alive)return;
+      an.getFloatTimeDomainData(buf);
+      let e=0;for(let i=0;i<buf.length;i++)e+=buf[i]*buf[i];
+      const rms=Math.sqrt(e/buf.length);
+      if(rms>0.0015)g.gain.value=Math.max(1,Math.min(12,g.gain.value*Math.pow(0.08/rms,0.04)));
+      bar.style.width=Math.min(100,Math.sqrt(rms)*220)+"%";
+      const f=detectPitch(buf,ctx.sampleRate);
+      note.textContent=f>0?("✅ Te escucho: "+ln(Math.round(69+12*Math.log2(f/440)))+" · "+Math.round(f)+" Hz"):(rms>0.004?"✅ Te escucho (sin nota definida)":"Cantá o hablá para ver si se mueve…");
+      r2=requestAnimationFrame(loop);
+    };
+    loop();
+    tbtn.textContent="⏹ DETENER PRUEBA";
+    _mcStop=()=>{alive=false;cancelAnimationFrame(r2);try{stream.getTracks().forEach(t=>t.stop())}catch(_){}try{ctx.close()}catch(_){}bar.style.width="0";tbtn.textContent="🎤 PROBAR MICRÓFONO";_mcStop=null};
+  }
+  tbtn.onclick=()=>{if(_mcStop)_mcStop();else startTest()};
+  if(!window.__mcDevWired&&navigator.mediaDevices&&navigator.mediaDevices.addEventListener){
+    window.__mcDevWired=true;
+    navigator.mediaDevices.addEventListener("devicechange",()=>{const h=document.querySelector("#t-micfg:not([hidden]) .mc-sel, #mic-cfg-t .mc-sel");if(h)h.dispatchEvent(new Event("gv-refresh"))});
+  }
+  sel.addEventListener("gv-refresh",fill);
+  fill();
+}
+
 function refreshAllUI(){
   try{initComoClasifica()}catch(e){console.error(e)}
   renderFicha();
@@ -9344,7 +9723,7 @@ const MAXSTEPS=50;
 const E=id=>document.getElementById(id);
 const mod=n=>((n%12)+12)%12;
 let platform=null,ytPlayer=null,current={},stream=null,ctx=null,running=false,fileUrl=null;
-const M={notes:[],sel:-1,selected:[],clipboard:[],dur:1,scale:'major',snap:true,undo:[],drag:null,play:-1,geo:null,range:{low:52,high:76}};
+const M={notes:[],sel:-1,selected:[],clipboard:[],dur:1,scale:'major',snap:true,meter:4,undo:[],drag:null,play:-1,geo:null,range:{low:52,high:76}};
 
 const css=document.createElement('style');
 css.textContent=`
@@ -9459,6 +9838,7 @@ const HTML=`
   <div class="cvt">2 · EDITÁ LAS NOTAS</div>
   <p class="mu">Tocá la grilla para agregar una nota. Tocá una nota para seleccionarla y arrastrala: arriba o abajo cambia la altura, a los costados cambia el orden.</p>
   <div class="row">
+    <label style="flex:1">Compás de la vocalización<select id="cvm-meter"><option value="4">4/4</option><option value="3">3/4</option></select></label>
     <label style="flex:1">Escala<select id="cvm-scale"></select></label>
     <label class="rcl"><input type="checkbox" id="cvm-snap" checked> Ajustar a la escala</label>
   </div>
@@ -9486,7 +9866,7 @@ const HTML=`
 <div class="cv-step">
   <div class="cvt">3 · ESCUCHÁ Y PRACTICÁ</div>
   <div class="row"><label>BPM<input type="number" id="cvm-bpm" value="85" min="40" max="220"></label>
-    <label style="flex:1">Recorrido<select id="cvm-rec"><option value="up">Subiendo de a semitono</option><option value="down">Bajando</option><option value="both">Subiendo y bajando</option></select></label>
+    <label style="flex:1">Recorrido<select id="cvm-rec"><option value="fixed">Tonalidad fija (sin transportar)</option><option value="up">Subiendo de a semitono</option><option value="down">Bajando</option><option value="both">Subiendo y bajando</option></select></label>
     <label class="rcl" style="background:var(--cd);padding:8px 12px;border-radius:12px;border:1px solid var(--bd)"><input type="checkbox" id="cvm-swing"> 🎷 Swing</label></div>
   <label>Probar con el rango de un alumno (opcional)<select id="cvm-stu"></select></label>
   <div class="cv-grid3"><button class="p" id="cvm-listen">▶ ESCUCHAR</button><button class="p" id="cvm-prac">🎤 PRACTICAR</button><button id="cvm-stop">⏹ PARAR</button></div>
@@ -9541,7 +9921,7 @@ function draw(){
     g.strokeStyle=mod(r)===0?'#6d5a9e':'#251c3d';g.lineWidth=1;g.beginPath();g.moveTo(L,y+rh);g.lineTo(W,y+rh);g.stroke();
     if(inScale(r)){g.fillStyle='#c4b5fd';g.fillText(grado(r),3,y+rh/2)}
   }
-  for(let c=0;c<=cols;c++){g.strokeStyle=c%4===0?'#3b2d63':'#1d1633';g.beginPath();g.moveTo(L+c*cw,0);g.lineTo(L+c*cw,H);g.stroke()}
+  for(let c=0;c<=cols;c++){const beat=Math.round(c);const bar=beat%(M.meter||4)===0;g.strokeStyle=bar?'#8b5cf6':(beat%1===0?'#3b2d63':'#1d1633');g.lineWidth=bar?2:1;g.beginPath();g.moveTo(L+c*cw,0);g.lineTo(L+c*cw,H);g.stroke()}
   let st=0;
   M.notes.forEach((n,i)=>{
     const x=L+st*cw+1,w=n.d*cw-2,y=(hi-n.s)*rh+1,h=rh-2;
@@ -9614,7 +9994,7 @@ async function practice(){
   try{stopAll()}catch(e){}
   const id=run,box=E('cvm-run');box.hidden=false;
   box.innerHTML=CTL2+'<div id="sinfo"></div><div id="sm"></div><div class="row"><button id="cvm-rx">Cerrar</button></div>';
-  VB.on=false;VB.bpm=Math.max(40,Math.min(220,+E('cvm-bpm').value||85));wireCtl();
+  VB.on=false;VB.meter=M.meter===3?3:4;VB.bpm=Math.max(40,Math.min(220,+E('cvm-bpm').value||85));wireCtl();
   E('cvm-rx').onclick=()=>{try{stopAll()}catch(e){}box.hidden=true;box.innerHTML=''};
   const prev={l:S.low,h:S.high};S.low=M.range.low;S.high=M.range.high;
   E('cvm-pst').textContent='';
@@ -9850,7 +10230,7 @@ function save(){
       if(!M.notes.length){toast('Agregá al menos una nota.');return}
       const nm=E('cvm-name').value.trim()||'Ejercicio',tpE=Math.round(60000/(+E('cvm-bpm').value||85)),chd=chord();
       const meta=M.editMeta||{};
-      const patch={n:nm,sm:sm(),dv:dvs(),gv:gvs(),tp:tpE,swing:!!E('cvm-swing')?.checked,cat:meta.cat,lv:meta.lv,d:meta.d};
+      const patch={n:nm,sm:sm(),dv:dvs(),gv:gvs(),tp:tpE,meter:M.meter||4,swing:!!E('cvm-swing')?.checked,cat:meta.cat,lv:meta.lv,d:meta.d};
       if(chd&&chd.length)patch.ch=chd.slice();else if(M.editCh)patch.ch=M.editCh;
       const st=getLocalStore();st.exOvr=Object.assign({},st.exOvr||{});st.exOvr[M.editId]=Object.assign({},st.exOvr[M.editId]||{},patch);setLocalStore(st);Object.assign(OVR,{[M.editId]:st.exOvr[M.editId]});
       if(sstE)sstE.textContent='✅ Ejercicio actualizado: ya se ve así en 🎤 EJERCICIOS.';toast('Vocalización actualizada en todas las vistas.');
@@ -9865,7 +10245,7 @@ function save(){
   const base=Date.now();let k=0;
   lvs.forEach(lv=>cats.forEach(cat=>{
     const id='vc'+base+'_'+(k++);
-    entries.push({id,name,cat,lv,tp,swing:!!E('cvm-swing')?.checked,offsets:off.slice(),dv:dvs(),gv:gvs(),desc:'Creada por la profe en NUEVA VOC. Patrón: '+M.notes.map(n=>grado(n.s)+(n.d!==1?'('+n.d+')':'')+(n.g?' 〰':'')).join(' ')});
+    entries.push({id,name,cat,lv,tp,meter:M.meter||4,swing:!!E('cvm-swing')?.checked,offsets:off.slice(),dv:dvs(),gv:gvs(),desc:'Creada por la profe en NUEVA VOC. Patrón: '+M.notes.map(n=>grado(n.s)+(n.d!==1?'('+n.d+')':'')+(n.g?' 〰':'')).join(' ')});
     ovr['x'+id]={ch:ch.slice()};
   }));
   const st=getLocalStore();st.exercises=(st.exercises||[]).concat(entries);st.exOvr=Object.assign({},st.exOvr||{},ovr);st.roster=st.roster||RO;students.forEach(sid=>{if(st.roster[sid]){st.roster[sid].customExercises=st.roster[sid].customExercises||[];entries.forEach(ex=>{if(!st.roster[sid].customExercises.includes(ex.id))st.roster[sid].customExercises.push(ex.id)})}});setLocalStore(st);
@@ -10044,7 +10424,7 @@ function wire(){
     try{
       M.editId=ex.id;M.editCh=ex.ch||null;M.editMeta={cat:ex.cat||"",lv:ex.lv||1,d:ex.d||""};
       const a=ex.sm||[],b=ex.dv||[],c=ex.gv||[];
-      M.notes=a.map((x,i)=>({s:x,d:b[i]||1,g:!!c[i]}));M.sel=-1;
+      M.notes=a.map((x,i)=>({s:x,d:b[i]||1,g:!!c[i]}));M.meter=ex.meter===3?3:4;if(E('cvm-meter'))E('cvm-meter').value=String(M.meter);M.sel=-1;
       E('cvm-name').value=ex.n||'';E('cvm-bpm').value=Math.round(60000/(ex.tp||620));
       let bar=E('cvm-editbar');if(!bar){bar=document.createElement('div');bar.id='cvm-editbar';bar.className='card';bar.style.cssText='background:#fff7d6;border:2px solid #f59e0b;margin-bottom:10px';E('cvm').prepend(bar)}
       bar.innerHTML='<b>✏️ Editando el ejercicio existente:</b> '+esc(ex.n||ex.id)+'<div class="mu">Cambiá las notas, la escala y las duraciones y tocá <b>GUARDAR</b>: ese ejercicio se actualiza en todos lados.</div>';
@@ -10075,6 +10455,7 @@ function wire(){
 
   /* editor */
   E('cvm-scale').onchange=e=>{M.scale=e.target.value;refresh()};
+   E('cvm-meter').value=String(M.meter||4);E('cvm-meter').onchange=e=>{M.meter=+e.target.value===3?3:4;refresh()};
   E('cvm-snap').onchange=e=>{M.snap=e.target.checked};
   document.querySelectorAll('#cvm .chip[data-d]').forEach(b=>b.onclick=()=>{M.dur=+b.dataset.d;if(E('cvm-dur'))E('cvm-dur').value=String(M.dur);document.querySelectorAll('#cvm .chip[data-d]').forEach(x=>x.classList.toggle('on',x===b))});
   E('cvm-dur').onchange=e=>{const v=+e.target.value;M.dur=v;document.querySelectorAll('#cvm .chip[data-d]').forEach(x=>x.classList.toggle('on',+x.dataset.d===v));
@@ -10234,6 +10615,31 @@ renderAuthScreen();
   document.addEventListener('click',e=>{if(!studentView())return;const a=e.target.closest&&e.target.closest('a[download]');if(a){e.preventDefault();e.stopImmediatePropagation();warn()}},true);
   const st=document.createElement('style');st.textContent='body.stu-mode a[download]{display:none!important}body.stu-mode .doc-download,body.stu-mode .download-btn{display:none!important}';document.head.append(st);
 })();
+
+/* Aviso disuasorio de capturas: los navegadores no pueden bloquear capturas del sistema operativo. */
+(function installScreenshotNotice(){
+  let last=0;
+  const showNotice=()=>{
+    const now=Date.now();if(now-last<1200)return;last=now;
+    let ov=document.getElementById("paparazzi-overlay");
+    if(!ov){
+      ov=document.createElement("div");ov.id="paparazzi-overlay";
+      ov.style.cssText="position:fixed;inset:0;z-index:2147483000;background:rgba(15,8,28,.94);display:none;align-items:center;justify-content:center;padding:24px;text-align:center;color:#fff;font-weight:900;font-size:clamp(1.5rem,6vw,2.8rem);line-height:1.2";
+      ov.innerHTML='<div>FUERA PAPARAZZIS!<br>LAS FOTOS PARA EL ESCENARIO!<div style="font-size:3rem;margin-top:12px">💅</div></div>';
+      document.body.append(ov);
+    }
+    ov.style.display="flex";
+    clearTimeout(ov.__hideTimer);ov.__hideTimer=setTimeout(()=>{ov.style.display="none"},2400);
+  };
+  document.addEventListener("keyup",e=>{
+    const k=String(e.key||"").toLowerCase();
+    if(k==="printscreen"||(e.metaKey&&e.shiftKey&&["3","4","5"].includes(k))||(e.ctrlKey&&e.shiftKey&&k==="s"))showNotice();
+  });
+  document.addEventListener("visibilitychange",()=>{
+    if(document.hidden&&window.__gvCaptureArmed)showNotice();
+  });
+})();
+
 </script>
 </body>
 </html>

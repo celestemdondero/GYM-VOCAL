@@ -328,144 +328,21 @@ function renderAuthScreen(pendingMsg=""){
     $("#btn-choose-pro").onclick = () => drawProAuth();
   };
 
- Reemplazá la función `drawProAuth` dentro de `renderAuthScreen` y la función `doLogin` por este código. El teclado numérico escribe en el mismo campo que acepta escritura normal; **BORRAR** limpia el campo y **ENTRAR** intenta iniciar sesión. Se asume que `getProCreds()` ya tiene configurados los valores predeterminados `PickyyPucco` y `475761`.
-
-```javascript
-const drawProAuth = () => {
-  b.innerHTML = `
-    <div class="row" style="justify-content:space-between;margin-top:0">
-      <b>👩‍🏫 Acceso Profesora</b>
-      <button id="btn-back-role" style="padding:4px 10px;min-height:30px;font-size:.8rem">← Volver</button>
-    </div>
-    <label>Email
-      <input type="email" id="au-em" placeholder="celestemdondero@gmail.com">
-    </label>
-    <label style="margin-top:8px">Contraseña o PIN
-      <input type="password" id="au-pw" placeholder="Contraseña o PIN de 6 dígitos">
-    </label>
-    <div class="keypad" id="pro-keypad">
-      <button type="button" data-n="1">1</button>
-      <button type="button" data-n="2">2</button>
-      <button type="button" data-n="3">3</button>
-      <button type="button" data-n="4">4</button>
-      <button type="button" data-n="5">5</button>
-      <button type="button" data-n="6">6</button>
-      <button type="button" data-n="7">7</button>
-      <button type="button" data-n="8">8</button>
-      <button type="button" data-n="9">9</button>
-      <button type="button" data-n="C" style="font-size:1rem">BORRAR</button>
-      <button type="button" data-n="0">0</button>
-      <button type="button" data-n="OK" style="font-size:1rem;background:var(--ac);color:#fff">ENTRAR</button>
-    </div>
-    <div class="row" style="margin-top:12px">
-      <button type="button" class="p" id="btn-login-pro" style="width:100%">Entrar como Profe</button>
-    </div>
-  `;
-
-  $("#btn-back-role").onclick = drawMainChoice;
-
-  const passwordInput = $("#au-pw");
-  const login = () => doLogin("pro");
-
-  $("#btn-login-pro").onclick = login;
-  passwordInput.addEventListener("keydown", event => {
-    if (event.key === "Enter") login();
-  });
-
-  b.querySelectorAll("#pro-keypad button").forEach(button => {
-    button.onclick = () => {
-      const key = button.dataset.n;
-
-      if (key === "OK") {
-        login();
-        return;
-      }
-
-      if (key === "C") {
-        passwordInput.value = "";
-      } else {
-        passwordInput.value += key;
-      }
-
-      passwordInput.focus();
-    };
-  });
-};
-
-async function doLogin(role, pinCode = "") {
-  const em = ($("#au-em")?.value || "").trim().toLowerCase();
-  const pw = ($("#au-pw")?.value || "").trim();
-  const nm = ($("#au-nm")?.value || "").trim();
-
-  if (role === "pro") {
-    const creds = getProCreds();
-
-    if (pw === creds.pin || (em === creds.em && pw === creds.pw)) {
-      userEmail = creds.em;
-      teacher = true;
-      userName = "Celeste";
-      sessionStartTime = new Date();
-      localStorage.setItem("GYM_PRO_DEVICE", "1");
-      startAppSession();
-      return;
-    }
-
-    toast("Email, contraseña o PIN de profesora incorrectos.");
-    return;
-  }
-
-  if (!em || !nm || pinCode.length !== 6) {
-    toast("Completá tu nombre, email y los 6 dígitos del PIN.");
-    return;
-  }
-
-  const st = getLocalStore();
-  st.users = st.users || {};
-  st.roster = st.roster || {};
-  st.claims = st.claims || {};
-  const id = "stu_" + em.replace(/[^a-z0-9]/g, "_");
-
-  if (!st.users[id]) {
-    st.users[id] = {
-      em,
-      pin: pinCode,
-      name: nm.toUpperCase(),
-      activated: true
-    };
-    st.roster[id] = {
-      name: nm.toUpperCase(),
-      surname: "",
-      lv: 0,
-      active: true,
-      birth: "2004-05-15",
-      sex: "f",
-      cls: "MEZZOSOPRANO"
-    };
-    setLocalStore(st);
-    toast(`✉️ Mail de activación enviado a ${em}. Cuenta registrada con éxito.`);
-  }
-
-  if (st.users[id] && st.users[id].pin !== pinCode) {
-    toast("PIN incorrecto para ese email.");
-    return;
-  }
-
-  uid = id;
-  teacher = false;
-  userName = (st.users[id].name || nm).toUpperCase();
-  sessionStartTime = new Date();
-
-  st.history = st.history || {};
-  st.history[uid] = st.history[uid] || [];
-  st.history[uid].unshift({
-    type: "entrada",
-    time: sessionStartTime.toLocaleString("es-AR")
-  });
-  setLocalStore(st);
-
-  startAppSession();
-}
-```
+  const drawProAuth = () => {
+    b.innerHTML=`
+      <div class="row" style="justify-content:space-between;margin-top:0">
+        <b>👩‍🏫 Acceso Profesora</b>
+        <button id="btn-back-role" style="padding:4px 10px;min-height:30px;font-size:.8rem">← Volver</button>
+      </div>
+      <label>Email<input type="email" id="au-em" placeholder="celestemdondero@gmail.com"></label>
+      <label style="margin-top:8px">Contraseña<input type="password" id="au-pw" placeholder="••••••••"></label>
+      <label style="margin-top:8px">O PIN de 6 dígitos de Profe<input type="password" id="au-pro-pin" maxlength="6" placeholder="123456"></label>
+      <div class="row" style="margin-top:12px">
+        <button class="p" style="width:100%" onclick="doLogin('pro')">Entrar como Profe</button>
+      </div>
+    `;
+    $("#btn-back-role").onclick = drawMainChoice;
+  };
 
   const drawAluAuth = () => {
     const st = getLocalStore();

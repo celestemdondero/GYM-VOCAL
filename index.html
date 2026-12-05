@@ -776,6 +776,18 @@ async function syncPullAll(seed){
   }));
   if(changed){_lsRaw(st);localStorage.setItem("GYM_SYNC_TS",JSON.stringify(ts));try{loadLocalState();refreshAllUI()}catch(_){}try{if(typeof teacher!=="undefined"&&(!teacher||stu)&&$("#nav").children.length)renderStudentNav()}catch(_){}}
   for(const k of SYNC_KEYS)if(_SY.last[k]===undefined&&st[k]!==undefined)_SY.last[k]=JSON.stringify(st[k]);
+
+    /* FIX: traer claims/users desde Firestore para que la profe vea pedidos de alumnos */
+  try{
+    const [cSnap,uSnap]=await Promise.all([
+      FB_DB.collection("claims").get().catch(()=>null),
+      FB_DB.collection("users").get().catch(()=>null)
+    ]);
+    let ch2=false;
+    if(cSnap&&!cSnap.empty){st.claims=st.claims||{};cSnap.forEach(d=>{st.claims[d.id]=Object.assign({},st.claims[d.id]||{},d.data());});ch2=true;}
+    if(uSnap&&!uSnap.empty){st.users=st.users||{};uSnap.forEach(d=>{st.users[d.id]=Object.assign({},st.users[d.id]||{},d.data());});ch2=true;}
+    if(ch2){_lsRaw(st);try{loadLocalState()}catch(_){}try{refreshAllUI()}catch(_){}}
+  }catch(_){}
   /* historial del alumno */
   try{if(typeof uid!=="undefined"&&uid&&!teacher){
     const d=await FB_DB.collection("history").doc(uid).get();
@@ -1033,13 +1045,20 @@ async function doLogin(role, pinCode=""){
   st.users=st.users||{};st.roster=st.roster||{};st.claims=st.claims||{};
   const id="stu_"+em.replace(/[^a-z0-9]/g,"_");
 
-  if(!st.users[id]){
-    st.users[id]={em,pin:pinCode,name:nm.toUpperCase(),activated:true};
-    st.claims[id]={em,name:nm.toUpperCase(),date:new Date().toLocaleString("es-AR"),status:"pending"};
-    setLocalStore(st);
-    renderAuthScreen(`✅ Cuenta registrada. Tu solicitud quedó en la pestaña PEDIDOS de tu profe para que te adjudique tu ficha.`);
-    return;
+ if(!st.users[id]){
+  st.users[id]={em,pin:pinCode,name:nm.toUpperCase(),activated:true};
+  st.claims[id]={em,name:nm.toUpperCase(),date:new Date().toLocaleString("es-AR"),status:"pending"};
+  setLocalStore(st);
+  /* FIX: subir claim y usuario a Firestore para que la profe los vea en PEDIDOS */
+  if(USE_CLOUD && FB_DB){
+    try{
+      FB_DB.collection("claims").doc(id).set(st.claims[id],{merge:true}).catch(e=>console.warn("claim no subido",e));
+      FB_DB.collection("users").doc(id).set(st.users[id],{merge:true}).catch(e=>console.warn("user no subido",e));
+    }catch(_){}
   }
+  renderAuthScreen(`✅ Cuenta registrada. Tu solicitud quedó en la pestaña PEDIDOS de tu profe para que te adjudique tu ficha.`);
+  return;
+}
   if(st.claims[id] && st.claims[id].status==="pending" && !st.roster[id]){
     renderAuthScreen(`⏳ Tu cuenta (${em}) ya fue activada por mail y está pendiente en PEDIDOS de tu profe para adjudicarte tu ficha.`);
     return;

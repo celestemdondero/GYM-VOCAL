@@ -654,7 +654,8 @@ function saveGemKey(k){
   CLOUD_GEM=k;
   try{if(USE_CLOUD&&FB_DB)FB_DB.collection("cfg").doc("ai").set({gem:k},{merge:true}).catch(()=>{})}catch(_){}
 }
-function loadCfg(){try{return JSON.parse(localStorage.getItem("GYM_VOCAL_CFG")||"{}")}catch{return{}}}
+function loadCfg(){try{const c=JSON.parse(localStorage.getItem("GYM_VOCAL_CFG")||"{}");if(!c.fb)c.fb={"apiKey":"AIzaSyBi3UzDoDCgtmBH2iIECv8EKaH1M7iJCfM","authDomain":"https://firebaseapp.com","databaseURL":"https://firebaseio.com","projectId":"gym-vocal-989ed","storageBucket":"gym-vocal-989ed.firebasestorage.app","messagingSenderId":"405569532396","appId":"1:405569532396:web:7fa36ec7c4167b731ed0c9"};return c}catch{return{}}}
+
 
 function saveCloudCfg(){
   const gem=($("#cfg-gem").value.trim()||getGemKey());

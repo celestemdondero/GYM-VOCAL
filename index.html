@@ -2102,31 +2102,88 @@ function stfDraw(g,W,H,o){
   g.textAlign="left";
   return{B,P,page:pi,shift};
 }
+/* ---- línea de la voz: filtrada, alineada en el tiempo y dibujada suave ---- */
+const RL_LAT=90; /* ms que tarda el micrófono en detectar lo que se canta */
+function rlReset(){RL.h=[];RL.seg=[];RL.vf=null}
+function rlFit(c){
+  const d=Math.min(2,window.devicePixelRatio||1),W=c.clientWidth||680,H=c.clientHeight||c.height;
+  if(!c.clientWidth)return{W:c.width,H:c.height};
+  const bw=Math.round(W*d),bh=Math.round(H*d);
+  if(c.width!==bw||c.height!==bh){c.width=bw;c.height=bh}
+  c.getContext("2d").setTransform(d,0,0,d,0,0);return{W,H};
+}
+/* saca temblores y saltos falsos (ruido, armónicos) sin frenar los cambios reales de nota */
+function rlFilter(m){
+  const now=performance.now();let f=RL.vf;
+  if(m==null)return{m:null,cut:!f||now-f.t>180};
+  if(!f||now-f.t>180){RL.vf={v:m,t:now,c:null,n:0};return{m,cut:false}}
+  const d=m-f.v;
+  if(Math.abs(d)>2.5){
+    f.n=(f.c!=null&&Math.abs(m-f.c)<1.2)?f.n+1:1;f.c=m;
+    if(f.n<4)return{m:null,cut:false};
+    f.v=m;
+  }else f.v+=d*(Math.abs(d)>0.8?0.45:0.2);
+  f.t=now;f.n=0;f.c=null;return{m:f.v,cut:false};
+}
+/* en qué nota y en qué parte de ella estaba la voz que llega ahora */
+function rlWhen(){
+  if(RL.idx<0)return null;
+  const q=RL.seg||(RL.seg=[]),last=q[q.length-1];
+  if(!last||last.t0!==RL.t0){q.push({i:RL.idx,t0:RL.t0,tp:RL.tp});if(q.length>6)q.shift()}
+  const t=performance.now()-RL_LAT;
+  for(let k=q.length-1;k>=0;k--)if(q[k].t0<=t){const p=(t-q[k].t0)/Math.max(50,q[k].tp);return p<=1.05?{i:q[k].i,prog:Math.min(1,p)}:null}
+  return null;
+}
+function rlAdd(x,y){
+  let l=null;for(let i=RL.h.length-1;i>=0;i--)if(RL.h[i]){l=RL.h[i];break}
+  if(l&&x<l[0])return;
+  RL.h.push([x,y]);if(RL.h.length>4000)RL.h.shift();
+}
+function rlCut(){if(RL.h.length&&RL.h[RL.h.length-1])RL.h.push(null)}
+function rlLine(g,color,width,maxJump,live){
+  const runs=[];let run=[],b=null;
+  const flush=()=>{if(b){run.push([b.x/b.n,b.y/b.n]);b=null}};
+  const end=()=>{flush();if(run.length)runs.push(run);run=[]};
+  RL.h.forEach(p=>{
+    if(!p){end();return}
+    if(b&&Math.abs(p[1]-b.y/b.n)>maxJump)end();
+    if(b&&p[0]-b.x0>5)flush();
+    if(!b)b={x0:p[0],x:0,y:0,n:0};
+    b.x+=p[0];b.y+=p[1];b.n++;
+  });
+  end();
+  g.save();g.strokeStyle=color;g.fillStyle=color;g.lineWidth=width;g.lineCap="round";g.lineJoin="round";
+  runs.forEach(r=>{
+    g.beginPath();g.moveTo(r[0][0],r[0][1]);
+    for(let i=1;i<r.length-1;i++)g.quadraticCurveTo(r[i][0],r[i][1],(r[i][0]+r[i+1][0])/2,(r[i][1]+r[i+1][1])/2);
+    const z=r[r.length-1];g.lineTo(z[0],z[1]);g.stroke();
+  });
+  const l=RL.h[RL.h.length-1];
+  if(live&&l){g.beginPath();g.arc(l[0],l[1],5,0,7);g.fill();g.strokeStyle="#fff";g.lineWidth=1.5;g.stroke()}
+  g.restore();
+}
 function stfPlay(m,canvasId){
   const c=$("#"+(canvasId||"roll"));if(!c||!RL.T.length)return;
-  const g=c.getContext("2d"),W=c.width,H=c.height;
+  const g=c.getContext("2d"),{W,H}=rlFit(c);
   const male=!!(VX&&(VX.sex==="m"||VX.g==="m"));
   const r=stfDraw(g,W,H,{T:RL.T,rs:RL.rs,idx:RL.idx,lb:RL.lb,dv:RL.dv,fl:RL.fl,tl:RL.tl,meter:RL.meter,shift:male?12:0,zone:regHas()?regZone:null});
-  if(RL._stfPg!==r.page){RL._stfPg=r.page;RL.h=[]}
+  if(RL._stfPg!==r.page){RL._stfPg=r.page;if(RL.view==="staff")RL.h=[];else RL._sh=[]}
   const P=r.P;
-  if(RL.idx>=0&&P.ls[RL.idx]!=null&&!(RL.rs&&RL.rs[RL.idx])){
-    const prog=Math.min(1,(performance.now()-RL.t0)/Math.max(50,RL.tp)),px=P.ls[RL.idx]+(P.rs[RL.idx]-P.ls[RL.idx])*prog;
-    RL.h.push(m==null?null:[px,Math.max(8,Math.min(H-8,r.B.yOf(stfStepF(m+r.shift))))]);
-  }
-  if(RL.h.length>4000)RL.h.shift();
-  g.save();g.strokeStyle="#7c3aed";g.lineWidth=3.5;g.lineCap="round";g.lineJoin="round";g.beginPath();
-  let o=0,lastValid=null,gp=0;
-  RL.h.forEach(p=>{if(!p){gp++;if(gp>6)o=0;return}gp=0;if(o&&lastValid&&Math.abs(p[1]-lastValid[1])<65&&p[0]>=lastValid[0])g.lineTo(p[0],p[1]);else g.moveTo(p[0],p[1]);lastValid=p;o=1});
-  g.stroke();g.restore();
-  let lp=null;for(let i=RL.h.length-1;i>=Math.max(0,RL.h.length-6);i--){if(RL.h[i]){lp=RL.h[i];break}}
-  if(lp){g.fillStyle="#7c3aed";g.beginPath();g.arc(lp[0],lp[1],6,0,7);g.fill();g.strokeStyle="#fff";g.lineWidth=2;g.stroke()}
+  /* en la vista doble la partitura usa su propia historia (otra escala) */
+  const main=RL.h;if(RL.view!=="staff")RL.h=RL._sh&&RL._shK===main?RL._sh:(RL._shK=main,RL._sh=[]);
+  const at=rlWhen();
+  if(m==null){if(RL._cut)rlCut()}
+  else if(at&&P.ls[at.i]!=null&&!(RL.rs&&RL.rs[at.i]))rlAdd(P.ls[at.i]+(P.rs[at.i]-P.ls[at.i])*at.prog,Math.max(8,Math.min(H-8,r.B.yOf(stfStepF(m+r.shift)))));
+  rlLine(g,"#7c3aed",2.5,40,m!=null);
+  if(RL.view!=="staff"){RL._sh=RL.h;RL.h=main}
 }
 
 function rollDraw(m){
   const c=$("#roll");if(!c||!RL.T.length)return;
+  {const f=rlFilter(m);m=f.m;RL._cut=f.cut}
   if(RL.view==="staff"){stfPlay(m);return}
   if(RL.view==="both")stfPlay(m,"rollstaff");
-  const g=c.getContext("2d"),T=RL.T,H=c.height,Wd=c.width;
+  const g=c.getContext("2d"),T=RL.T,{W:Wd,H}=rlFit(c);
   const lo=Math.min(...T)-4,hi=Math.max(...T)+4;
   const Y=v=>H-20-(v-lo)/Math.max(1,hi-lo)*(H-40);
   const gl=RL.gl,w=gl?(Wd-54)/Math.max(1,T.length-1):(Wd-54)/T.length;
@@ -2162,40 +2219,10 @@ function rollDraw(m){
     let lx=Wd-206;g.font="11px sans-serif";
     [["pecho","chest"],["pasaje","pass"],["cabeza","head"]].forEach(([t,z])=>{g.fillStyle=regRGB(z,1);g.beginPath();g.arc(lx,10,5,0,7);g.fill();g.fillStyle="#c4b5fd";g.fillText(t,lx+9,14);lx+=t.length*6.4+28});
   }
-  if(RL.idx>=0){
-    const prog=Math.min(1,(performance.now()-RL.t0)/Math.max(50,RL.tp));
-    const px=48+(RL.idx+prog)*w;
-    RL.h.push(m==null?null:[px,Math.max(8,Math.min(H-8,Y(m)))]);
-  }
-  if(RL.h.length>4000)RL.h.shift();
-  g.save();
-  g.shadowColor="rgba(253,224,71,0.65)";
-  g.shadowBlur=8;
-  g.strokeStyle="#fde047";g.lineWidth=4.5;g.lineCap="round";g.lineJoin="round";g.beginPath();
-  let o=0, lastValid=null, gap=0;
-  RL.h.forEach(p=>{
-    if(!p){
-      gap++;
-      if(gap>6)o=0;
-      return;
-    }
-    gap=0;
-    if(o && lastValid && Math.abs(p[1]-lastValid[1])<65){
-      g.lineTo(p[0],p[1]);
-    }else{
-      g.moveTo(p[0],p[1]);
-    }
-    lastValid=p;
-    o=1;
-  });
-  g.stroke();
-  g.restore();
-  let lp=null;
-  for(let i=RL.h.length-1;i>=Math.max(0,RL.h.length-6);i--){if(RL.h[i]){lp=RL.h[i];break;}}
-  if(lp){
-    g.fillStyle="#fde047";g.beginPath();g.arc(lp[0],lp[1],7,0,7);g.fill();
-    g.strokeStyle="#fff";g.lineWidth=2;g.stroke();
-  }
+  const at=rlWhen();
+  if(m==null){if(RL._cut)rlCut()}
+  else if(at)rlAdd(48+(at.i+at.prog)*w,Math.max(8,Math.min(H-8,Y(m))));
+  rlLine(g,"#fde047",3,Math.abs(Y(0)-Y(5)),m!=null);
 }
 
 const VOC_SEEK={req:null, total:1, idx:0, dragging:false};
@@ -2293,7 +2320,7 @@ async function playKeys(semis,id,tempo,mode="up",p="s",dur=null,ch=null,gl=0,dv=
     setVocScrubberPos(ki, keys.length);
     const k=keys[ki];
     inf().textContent=`Tonalidad ${ki+1}/${keys.length}: ${ln(k)} (${nn(k)})`;
-    RL.T=semis.map(s=>k+s);RL.h=[];RL.tp=tempo;RL.idx=-1;RL.gl=gl?1:0;RL.lb=window.__lb||null;RL.view=window.__vw||null;RL.dv=dv||null;RL.fl=window.__fl||null;RL.meter=window.__mt||4;RL.rs=window.__rs||null;RL.tl=window.__tl||null;rollDraw(null);
+    RL.T=semis.map(s=>k+s);rlReset();RL.tp=tempo;RL.idx=-1;RL.gl=gl?1:0;RL.lb=window.__lb||null;RL.view=window.__vw||null;RL.dv=dv||null;RL.fl=window.__fl||null;RL.meter=window.__mt||4;RL.rs=window.__rs||null;RL.tl=window.__tl||null;rollDraw(null);
 
     while(VB.paused && run===id && VOC_SEEK.req===null)await sleep(60);
     if(run!==id)return false;

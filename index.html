@@ -595,6 +595,7 @@ window.addEventListener('load', function(){
   <section id="t-sala" class="card" hidden></section>
   <section id="t-evol" class="card" hidden></section>
   <section id="t-gym" class="card" hidden></section>
+  <section id="t-miruta" class="card" hidden></section>
   <section id="t-art" class="card" hidden></section>
   <section id="t-tabs" class="card" hidden></section>
   <section id="t-alum" class="card" hidden></section>
@@ -1061,7 +1062,7 @@ if(USE_CLOUD&&FB_DB&&abIsTeacher()){
 afterBackend();
 
 /* ===================== GUARDADO EN LA NUBE DE TODO LO DE LA PROFE ===================== */
-const SYNC_KEYS=["catNames","exerciseCategories","hiddenExerciseCategories","levelCategoryOrder","catOrder","exerciseOrder","profeFicha","articles","radioTracks","tabsCfg","exercises","customExercises","deletedExercises","exOvr","theoryClasses","theoryDocs","evaluations","profeResources","lvCfg","order","tests"];
+const SYNC_KEYS=["catNames","exerciseCategories","hiddenExerciseCategories","levelCategoryOrder","catOrder","exerciseOrder","profeFicha","articles","radioTracks","songRhythms","studentGroups","tabsCfg","exercises","customExercises","deletedExercises","exOvr","theoryClasses","theoryDocs","evaluations","profeResources","lvCfg","order","tests"];
 const _SY={last:{},t:null,ready:false,busy:false};
 function syncBadge(t){try{let b=document.getElementById("sync-badge");if(!b){b=document.createElement("div");b.id="sync-badge";b.style.cssText="position:fixed;right:8px;bottom:8px;z-index:9999;font:700 11px sans-serif;background:rgba(15,10,30,.85);color:#fff;padding:4px 9px;border-radius:10px;pointer-events:none";document.body.append(b)}b.textContent=t;clearTimeout(b._t);b._t=setTimeout(()=>b.remove(),3500)}catch(_){}}
 function syncTs(){try{return JSON.parse(localStorage.getItem("GYM_SYNC_TS")||"{}")}catch(_){return{}}}
@@ -1751,7 +1752,9 @@ async function startMic(h){
     const an=c.createAnalyser();an.fftSize=2048;an.smoothingTimeConstant=0.15;
     const source=c.createMediaStreamSource(st);
     const gainNode=c.createGain();gainNode.gain.value=micVolumeGain;
-    source.connect(gainNode).connect(an);
+    const hp=c.createBiquadFilter();hp.type="highpass";hp.frequency.value=70;hp.Q.value=.707;
+    const lp=c.createBiquadFilter();lp.type="lowpass";lp.frequency.value=3200;lp.Q.value=.707;
+    source.connect(hp).connect(lp).connect(gainNode).connect(an);
     mic={stream:st,an,buf:new Float32Array(2048),gainNode};
   }
   if(c.state==="suspended")await c.resume();
@@ -1760,21 +1763,21 @@ async function startMic(h){
     if(!handler)return;
     if(c.state==="suspended")c.resume();
     /* SEMIOCLUIDOS (pajita, trino de labios, humming…): señal muy suave y ruidosa → ventana más larga, más ganancia y umbrales más permisivos */
-    const sv=!!window.__sovt,wantN=sv?4096:2048;
+    const sv=!!window.__sovt,wantN=(sv||(mic.lastF&&mic.lastF<150&&performance.now()-(mic.lastT||0)<800))?4096:2048;
     if(mic.buf.length!==wantN){try{mic.an.fftSize=wantN;mic.buf=new Float32Array(wantN)}catch(_){}}
     mic.an.getFloatTimeDomainData(mic.buf);
     /* v11: ganancia automática suave (sin AGC del navegador, que "bombea" y desafina la detección) */
     if(mic.gainNode&&!window.__micManual){
       const bb=mic.buf;let ee=0,nn=0;for(let q=0;q<bb.length;q+=4){ee+=bb[q]*bb[q];nn++}
       const rms=Math.sqrt(ee/nn);
-      if(rms>(sv?0.0005:0.0015)){const g0=mic.gainNode.gain.value;const ng=g0*Math.pow(0.08/rms,sv?0.06:0.04);mic.gainNode.gain.value=Math.max(micVolumeGain,Math.min(sv?30:12,ng))}
+      if(rms>(sv?0.0005:0.0008)){const g0=mic.gainNode.gain.value;const ng=g0*Math.pow(0.08/rms,sv?0.06:(rms<0.03?0.1:0.05));mic.gainNode.gain.value=Math.max(micVolumeGain,Math.min(sv?30:20,ng))}
     }
     let freq;
     if(sv){mic._sk=(mic._sk||0)+1;if(mic._sk%2===0&&mic._raw!==undefined)freq=mic._raw;else{freq=detectPitch(mic.buf,c.sampleRate);mic._raw=freq}}
     else freq=detectPitch(mic.buf,c.sampleRate);
     const nowT=performance.now();
     if(freq>0){mic.lastF=freq;mic.lastT=nowT}
-    else if(mic.lastF&&nowT-mic.lastT<(sv?340:160))freq=mic.lastF;   /* tolera cortes breves (semiocluidos, trinos de labios) */
+    else if(mic.lastF&&nowT-mic.lastT<(sv?340:220))freq=mic.lastF;   /* tolera cortes breves (semiocluidos, trinos de labios) */
     handler(freq,mic.buf);
     raf=requestAnimationFrame(loop);
   };
@@ -1804,12 +1807,12 @@ function detectPitch(b,sr){
   let input=b;
   if(sv){if(!window.__sovtBuf||window.__sovtBuf.length!==b.length)window.__sovtBuf=new Float32Array(b.length);const o=window.__sovtBuf;let y=b[0]||0;for(let i=0;i<b.length;i++){y+=.28*(b[i]-y);o[i]=y}input=o}
   const n=input.length;if(n<512)return -1;let mean=0;for(let i=0;i<n;i++)mean+=input[i];mean/=n;
-  let energy=0;for(let i=0;i<n;i++){const v=input[i]-mean;energy+=v*v}if(Math.sqrt(energy/n)<(sv?.00012:.0003))return -1;
+  let energy=0;for(let i=0;i<n;i++){const v=input[i]-mean;energy+=v*v}if(Math.sqrt(energy/n)<(sv?.00012:.00018))return -1;
   const minTau=Math.max(2,Math.floor(sr/1050)),maxTau=Math.min(Math.floor(sr/65),Math.floor(n/2)-1),diff=new Float64Array(maxTau+1),cmnd=new Float64Array(maxTau+1);let running=0;
   for(let tau=1;tau<=maxTau;tau++){let d=0;for(let i=0;i<n-maxTau;i++){const x=input[i]-mean,y=input[i+tau]-mean;const z=x-y;d+=z*z}diff[tau]=d;running+=d;cmnd[tau]=running?d*tau/running:1}
-  let tau=-1;const threshold=sv?.20:.16;
+  let tau=-1;const threshold=sv?.20:.19;
   for(let t=minTau;t<=maxTau;t++){if(cmnd[t]<threshold){while(t+1<=maxTau&&cmnd[t+1]<cmnd[t])t++;tau=t;break}}
-  if(tau<0){let best=1;for(let t=minTau;t<=maxTau;t++)if(cmnd[t]<best){best=cmnd[t];tau=t}if(tau<0||best>.38)return -1}
+  if(tau<0){let best=1;for(let t=minTau;t<=maxTau;t++)if(cmnd[t]<best){best=cmnd[t];tau=t}if(tau<0||best>.42)return -1}
   const a=cmnd[tau-1]||cmnd[tau],c=cmnd[tau+1]||cmnd[tau],den=2*(2*cmnd[tau]-a-c),shift=den?(a-c)/den:0,period=tau+Math.max(-.5,Math.min(.5,shift)),f=sr/period;
   if(!Number.isFinite(f)||f<65||f>1050)return -1;
   if(mic&&mic.lastF&&performance.now()-(mic.lastT||0)<180){const old=mic.lastF,ratio=f/old;if(ratio>1.85&&ratio<2.15&&Math.abs(Math.log2(f/2/old))<Math.abs(Math.log2(f/old)))return f/2;if(ratio<.48&&ratio>.45&&Math.abs(Math.log2(f*2/old))<Math.abs(Math.log2(f/old)))return f*2}
@@ -1970,11 +1973,121 @@ const STF_LET=[0,0,1,1,2,3,3,4,4,5,5,6];
 const STF_BLK=[0,1,0,1,0,0,1,0,1,0,1,0];
 function stfStep(m){const r=Math.round(m),pc=((r%12)+12)%12,oc=Math.floor(r/12)-1;return oc*7+STF_LET[pc]}
 function stfStepF(m){const a=Math.floor(m),f=m-a;return stfStep(a)+(stfStep(a+1)-stfStep(a))*f}
-function stfFig(d){
-  const L=[[6,4,1],[3,2,1],[1.5,1,1],[.75,.5,1],[.375,.25,1],[4,4,0],[2,2,0],[1,1,0],[.5,.5,0],[.25,.25,0]];
-  for(const [v,b,dt] of L)if(Math.abs(d-v)<1e-3)return{base:b,dot:!!dt};
-  return{base:d>=4?4:d>=2?2:d>=1?1:d>=.5?.5:.25,dot:false};
-}
+/* ===================== MOTOR DE NOTACIÓN: barrado (beaming) automático =====================
+   Las figuras menores a la negra se agrupan con barras según el compás:
+   · nunca se cruza una barra de compás, un silencio ni una figura de negra o más;
+   · cada grupo vive dentro de un pulso (3/4 y compases ternarios: por pulso);
+   · en 4/4 y 2/4, dos pulsos completos de corcheas se unen en una sola barra (medio compás);
+   · corcheas = 1 barra, semicorcheas = 2, fusas = 3, semifusas = 4; en figuras mixtas las barras
+     secundarias solo cubren las notas que las necesitan y las aisladas llevan un “muñón”;
+   · barras con inclinación acotada y plicas que llegan exactamente a la barra;
+   · tresillos de corchea y de semicorchea con su “3”.
+   Se recalcula en cada dibujo: si cambia una duración o se agregan, borran o mueven notas, el barrado se actualiza solo. */
+const NOTA={
+  E:1e-3,
+  VALS:[4,2,1,.5,.25,.125,.0625],
+  info(d){
+    const E=NOTA.E;
+    for(const b of NOTA.VALS){
+      if(Math.abs(d-b)<E)return{b,dot:false,tup:0};
+      if(Math.abs(d-b*1.5)<E)return{b,dot:true,tup:0};
+    }
+    if(d>.3&&d<.36)return{b:.5,dot:false,tup:3};
+    if(d>.15&&d<.18)return{b:.25,dot:false,tup:3};
+    for(const b of NOTA.VALS)if(b<=d+E)return{b,dot:false,tup:0};
+    return{b:.0625,dot:false,tup:0};
+  },
+  /* duración "de escritura": los tresillos valen exactamente 1/3 y 1/6 de pulso para que las posiciones no se desfasen */
+  norm(d){d=+d||1;if(d>.3&&d<.36)return 1/3;if(d>.15&&d<.18)return 1/6;return d},
+  flags(d){const b=NOTA.info(d).b;return b>=1?0:b>=.5?1:b>=.25?2:b>=.125?3:4},
+  /* ev: [{i,at,d,rest}] en orden. Devuelve grupos con barra: [{n:[{i,at,d,fl,tup}],beat,bar}] */
+  groups(ev,meter){
+    const E=NOTA.E,out=[];let cur=null;meter=meter||4;
+    ev.forEach(e=>{
+      const fl=e.rest?0:NOTA.flags(e.d);
+      if(fl<1){cur=null;return}
+      const beat=Math.floor(e.at+E),bar=Math.floor((e.at+E)/meter);
+      if(e.at+e.d>beat+1+E){cur=null;return}      /* cruza el pulso: lleva corchete propio */
+      const it={i:e.i,at:e.at,d:e.d,fl,tup:NOTA.info(e.d).tup};
+      if(cur&&cur.beat===beat&&Math.abs(cur.end-e.at)<E){cur.n.push(it);cur.end=e.at+e.d}
+      else{cur={beat,bar,start:e.at,end:e.at+e.d,n:[it]};out.push(cur)}
+    });
+    if(meter===4||meter===2){
+      for(let k=0;k<out.length-1;k++){
+        const a=out[k],b=out[k+1];
+        if(a.bar===b.bar&&((a.beat-a.bar*meter)%2===0)&&b.beat===a.beat+1&&Math.abs(a.end-b.start)<E&&
+           a.n.length===2&&b.n.length===2&&[...a.n,...b.n].every(x=>x.fl===1&&!x.tup)&&
+           Math.abs(a.start-a.beat)<E&&Math.abs(b.end-(b.beat+1))<E){a.n=a.n.concat(b.n);a.end=b.end;out.splice(k+1,1)}
+      }
+    }
+    return out.filter(g=>g.n.length>1);
+  },
+  /* Geometría de un grupo. items:[{x,y,fl,at,d,tup}] (x,y = centro de la cabeza). dir: 1 plicas arriba, -1 abajo.
+     o:{hw (distancia cabeza→plica), stem (largo base), thick (grosor de barra), step (separación entre barras), maxSlope} */
+  layout(items,gap,dir,o){
+    o=o||{};dir=dir>=0?1:-1;
+    const hw=o.hw!=null?o.hw:gap*.58,thick=o.thick||gap*.5,step=o.step||gap*.75,stemBase=o.stem||gap*3.1,sw=o.sw||1.5;
+    const maxFl=Math.max(...items.map(i=>i.fl)),minLen=stemBase+Math.max(0,maxFl-2)*step;
+    const pts=items.map(i=>({...i,sx:dir>0?i.x+hw:i.x-hw}));
+    const first=pts[0],last=pts[pts.length-1];
+    const tip=p=>dir>0?p.y-minLen:p.y+minLen;
+    let dy=tip(last)-tip(first);
+    const lim=o.maxSlope!=null?o.maxSlope:gap*1.1;
+    dy=Math.max(-lim,Math.min(lim,dy*.6));if(Math.abs(dy)<gap*.2)dy=0;
+    const span=Math.max(1,last.sx-first.sx),slope=dy/span;
+    let y0=dir>0?Infinity:-Infinity;
+    pts.forEach(p=>{const need=tip(p)-slope*(p.sx-first.sx);y0=dir>0?Math.min(y0,need):Math.max(y0,need)});
+    const yAt=x=>y0+slope*(x-first.sx);
+    const stems=pts.map(p=>({x:p.sx,y0:p.y,y1:yAt(p.sx)}));
+    const poly=(lv,xa,xb)=>{
+      const off=(lv-1)*step,ta=yAt(xa),tb=yAt(xb);
+      if(dir>0)return[[xa,ta+off],[xb,tb+off],[xb,tb+off+thick],[xa,ta+off+thick]];
+      return[[xa,ta-off-thick],[xb,tb-off-thick],[xb,tb-off],[xa,ta-off]];
+    };
+    const beams=[];
+    for(let lv=1;lv<=maxFl;lv++){
+      let k=0;
+      while(k<pts.length){
+        if(pts[k].fl<lv){k++;continue}
+        let m=k;while(m+1<pts.length&&pts[m+1].fl>=lv)m++;
+        if(m>k)beams.push({lv,p:poly(lv,pts[k].sx-sw/2,pts[m].sx+sw/2)});
+        else{
+          const p=pts[k];let right;
+          if(k===0)right=true;else if(k===pts.length-1)right=false;
+          else right=Math.abs((p.at/(2*p.d))-Math.round(p.at/(2*p.d)))<.02;
+          const nb=right?pts[k+1]:pts[k-1],room=Math.abs(nb.sx-p.sx),len=Math.min(gap*1.1,room*.6);
+          const xa=right?p.sx-sw/2:p.sx-len,xb=right?p.sx+len:p.sx+sw/2;
+          beams.push({lv,p:poly(lv,xa,xb)});
+        }
+        k=m+1;
+      }
+    }
+    let label=null;
+    if(pts.length===3&&pts.every(p=>p.tup===3)){
+      const mx=(first.sx+last.sx)/2;
+      label={x:mx,y:dir>0?Math.min(yAt(first.sx),yAt(last.sx))-gap*.55:Math.max(yAt(first.sx),yAt(last.sx))+gap*1.45,t:'3'};
+    }
+    return{dir,stems,beams,label};
+  },
+  /* canvas */
+  paintCanvas(g,lay,gap,color){
+    g.save();g.strokeStyle=color;g.fillStyle=color;g.lineCap='butt';g.lineWidth=Math.max(1.3,gap*.13);
+    lay.stems.forEach(s=>{g.beginPath();g.moveTo(s.x,s.y0);g.lineTo(s.x,s.y1);g.stroke()});
+    lay.beams.forEach(b=>{g.beginPath();b.p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fill()});
+    if(lay.label){g.font='italic bold '+Math.round(gap*1.1)+'px serif';g.textAlign='center';g.textBaseline='alphabetic';g.fillText(lay.label.t,lay.label.x,lay.label.y)}
+    g.restore();
+  },
+  /* svg (devuelve texto) */
+  paintSvg(lay,gap,sw){
+    let o='';
+    lay.stems.forEach(s=>{o+='<line x1="'+s.x+'" y1="'+s.y0+'" x2="'+s.x+'" y2="'+s.y1+'" stroke="currentColor" stroke-width="'+(sw||1.6)+'"/>'});
+    lay.beams.forEach(b=>{o+='<polygon points="'+b.p.map(q=>q[0].toFixed(2)+','+q[1].toFixed(2)).join(' ')+'" fill="currentColor"/>'});
+    if(lay.label)o+='<text x="'+lay.label.x+'" y="'+lay.label.y+'" font-size="'+Math.round(gap*1.15)+'" font-style="italic" font-weight="700" text-anchor="middle" fill="currentColor">'+lay.label.t+'</text>';
+    return o;
+  }
+};
+
+function stfFig(d){const I=NOTA.info(d);return{base:I.b,dot:I.dot}}
 function stfClef(g,cx,yb,gap){
   const yg=yb-gap,u=gap;g.save();g.strokeStyle="#1f1147";g.fillStyle="#1f1147";g.lineCap="round";g.lineJoin="round";
   g.lineWidth=u*0.2;
@@ -1998,7 +2111,7 @@ function stfRest(g,x,gap,yb,base,dot){
     g.lineWidth=gap*0.3;g.beginPath();g.moveTo(x-gap*0.3,mid-gap*1.4);g.lineTo(x+gap*0.4,mid-gap*0.65);g.lineTo(x-gap*0.35,mid+gap*0.1);g.lineTo(x+gap*0.35,mid+gap*0.95);
     g.bezierCurveTo(x-gap*0.4,mid+gap*0.75,x-gap*0.7,mid+gap*1.35,x-gap*0.1,mid+gap*1.65);g.stroke();
   }else{
-    const n=base<=0.25?2:1;
+    const n=base<=0.0625?4:base<=0.125?3:base<=0.25?2:1;
     g.lineWidth=gap*0.22;g.beginPath();g.moveTo(x+gap*0.5,mid-gap*1.0);g.lineTo(x-gap*0.2,mid+gap*(0.7+0.75*(n-1)));g.stroke();
     for(let f=0;f<n;f++){const yy=mid-gap*0.75+f*gap*0.75;g.beginPath();g.arc(x-gap*0.25-f*gap*0.1,yy,gap*0.3,0,Math.PI*2);g.fill();g.beginPath();g.moveTo(x-gap*0.1-f*gap*0.1,yy-gap*0.05);g.quadraticCurveTo(x+gap*0.35,yy-gap*0.1,x+gap*0.5-f*gap*0.1,yy-gap*0.5);g.stroke()}
   }
@@ -2008,7 +2121,7 @@ function stfRest(g,x,gap,yb,base,dot){
 /* Armado de páginas: cada página muestra varios compases (hasta 40 compases en total) y la partitura "da vuelta la hoja" sola */
 function stfBuild(W,H,dv,meter,extraSlot){
   const gap=Math.max(9,Math.min(13,Math.floor((H-70)/9))),yb=Math.round(H*0.5+gap*0.5),x0=112,x1=W-22,avail=x1-x0;
-  const dd=dv.map(d=>Math.max(.25,+d||1)),wts=dd.map(d=>0.8+0.7*Math.sqrt(d));
+  const dd=dv.map(d=>Math.max(.0625,+d||1)),wts=dd.map(d=>0.8+0.7*Math.sqrt(d));
   const meas=[];let cur=[],acc=0;
   dd.forEach((d,i)=>{cur.push(i);acc+=d;if(meter&&acc>=meter-1e-6){acc=acc%meter;meas.push(cur);cur=[]}});
   if(cur.length)meas.push(cur);
@@ -2027,7 +2140,7 @@ function stfBuild(W,H,dv,meter,extraSlot){
 }
 /* o: {T:[midi], rs:[silencio], idx, lb, dv, fl, meter, shift, extraSlot, page, zone} */
 function stfDraw(g,W,H,o){
-  const T=o.T||[],dv=T.map((_,i)=>(o.dv&&o.dv[i]!=null)?o.dv[i]:1),meter=o.meter||4,B=stfBuild(W,H,dv,meter,!!o.extraSlot),gap=B.gap,shift=o.shift||0;
+  const T=o.T||[],dv=T.map((_,i)=>NOTA.norm((o.dv&&o.dv[i]!=null)?o.dv[i]:1)),meter=o.meter||4,B=stfBuild(W,H,dv,meter,!!o.extraSlot),gap=B.gap,shift=o.shift||0;
   let pi=o.page;if(pi==null)pi=(o.idx!=null&&o.idx>=0&&B.pageOf[o.idx]!=null)?B.pageOf[o.idx]:(o.extraSlot?B.pages.length-1:0);
   pi=Math.max(0,Math.min(B.pages.length-1,pi));const P=B.pages[pi];
   g.fillStyle="#fffdf7";g.fillRect(0,0,W,H);
@@ -2041,19 +2154,15 @@ function stfDraw(g,W,H,o){
   g.textBaseline="alphabetic";
   P.bars.forEach(bx=>{g.strokeStyle="#3b2d63";g.lineWidth=1.4;g.beginPath();g.moveTo(bx,B.yb);g.lineTo(bx,B.yb-4*gap);g.stroke()});
   if(B.pages.length>1||B.nMeas>1){g.fillStyle="#7a6a9a";g.font="bold 11px sans-serif";g.textAlign="right";g.fillText("Compases "+P.mFrom+(P.mTo>P.mFrom?"–"+P.mTo:"")+" de "+B.nMeas,W-16,16);g.textAlign="left"}
-  /* Agrupación de corcheas y semicorcheas: se unen dentro de cada pulso,
-     sin atravesar silencios, negras ni barras de compás. */
-  const beamGroups=[];let beamCur=null,beamPos=(P.ev.length?dv.slice(0,P.ev[0]).reduce((a,v)=>a+(+v||1),0):0);
-  P.ev.forEach(i=>{
-    const d=dv[i]||1,rest=!!(o.rs&&o.rs[i]),beat=Math.floor(beamPos+1e-6),within=(beamPos%1)+d;
-    if(rest||d>=1||within>1.0001){beamCur=null}
-    else if(beamCur&&beamCur.beat===beat&&beamCur.items[beamCur.items.length-1].end<=beat+1.0001&&
-      (beamCur.items[beamCur.items.length-1].end-beamCur.items[beamCur.items.length-1].start)<1.0001){beamCur.items.push({i,start:beamPos,end:beamPos+d});}
-    else{beamCur={beat,items:[{i,start:beamPos,end:beamPos+d}]};beamGroups.push(beamCur)}
-    if(d>=1||within>1.0001||rest)beamCur=null;
-    beamPos+=d;
+  /* Barrado automático (ver NOTA): se recalcula en cada dibujo según compás y duraciones. */
+  const posOf=[];{let acc=0;dv.forEach((d,i)=>{posOf[i]=acc;acc+=d})}
+  const stOf=i=>{const m=T[i]+shift,pc=((Math.round(m)%12)+12)%12,fl=!!(o.fl&&o.fl[i])&&!!STF_BLK[pc];return stfStep(fl?m+1:m)};
+  const beamGroups=NOTA.groups(P.ev.map(i=>({i,at:posOf[i],d:dv[i],rest:!!(o.rs&&o.rs[i])})),meter);
+  const beamed=new Set(),dirOf={};
+  beamGroups.forEach(q=>{
+    const far=q.n.reduce((a,v)=>Math.abs(stOf(v.i)-34)>Math.abs(stOf(a.i)-34)?v:a);
+    q.dir=stOf(far.i)<34?1:-1;q.n.forEach(v=>{beamed.add(v.i);dirOf[v.i]=q.dir});
   });
-  const beamed=new Set();beamGroups.filter(q=>q.items.length>1).forEach(q=>q.items.forEach(v=>beamed.add(v.i)));
   P.ev.forEach(i=>{
     const m0=T[i],x=P.xs[i],on=i===o.idx,selected=on||(o.sel||[]).includes(i),F=stfFig(dv[i]);
     if(o.rs&&o.rs[i]){
@@ -2072,38 +2181,29 @@ function stfDraw(g,W,H,o){
     g.strokeStyle="#1f1147";g.lineWidth=1.6;
     g.beginPath();g.ellipse(x,y,gap*0.62,gap*0.45,-0.35,0,Math.PI*2);g.fill();g.stroke();
     if(open&&z){g.fillStyle=z==="chest"?"rgba(239,68,68,.55)":z==="head"?"rgba(255,238,70,.8)":"rgba(255,122,0,.6)";g.beginPath();g.ellipse(x,y,gap*0.4,gap*0.28,-0.35,0,Math.PI*2);g.fill()}
-    if(F.base<4){
-      const up=st<34,sx=up?x+gap*0.58:x-gap*0.58,sy=up?y-gap*3.1:y+gap*3.1;
+    dirOf[i]=beamed.has(i)?dirOf[i]:(st<34?1:-1);
+    if(F.base<4&&!beamed.has(i)){
+      const nf=NOTA.flags(dv[i]),up=dirOf[i]>0,sx=up?x+gap*0.58:x-gap*0.58,len=gap*3.1+Math.max(0,nf-2)*gap*0.75,sy=up?y-len:y+len,dir=up?1:-1;
       g.strokeStyle="#1f1147";g.lineWidth=1.5;g.beginPath();g.moveTo(sx,y);g.lineTo(sx,sy);g.stroke();
-      const nf=F.base<=0.25?2:(F.base<=0.5?1:0),dir=up?1:-1;
-      if(!beamed.has(i))for(let f=0;f<nf;f++){const o2=f*gap*0.75*dir;g.beginPath();g.moveTo(sx,sy+o2);g.quadraticCurveTo(sx+gap*0.9,sy+dir*gap*0.9+o2,sx+gap*0.55,sy+dir*gap*1.9+o2);g.stroke()}
+      for(let f=0;f<nf;f++){const o2=f*gap*0.75*dir;g.beginPath();g.moveTo(sx,sy+o2);g.quadraticCurveTo(sx+gap*0.9,sy+dir*gap*0.9+o2,sx+gap*0.55,sy+dir*gap*1.9+o2);g.stroke()}
     }
     if(F.dot){g.fillStyle="#1f1147";g.beginPath();g.arc(x+gap*1.0,(st%2===0)?y-gap/2:y,gap*0.17,0,Math.PI*2);g.fill()}
     if(blk){g.fillStyle="#1f1147";g.font="bold "+Math.round(gap*1.5)+"px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(fl?"♭":"♯",x-gap*1.45,y);g.textBaseline="alphabetic"}
     const t=o.lb&&o.lb[i];
     if(t){g.fillStyle=selected?"#1d4ed8":"#2a1646";g.font="bold "+Math.round(gap*1.15)+"px sans-serif";g.textAlign="center";g.fillText(String(t),x,Math.max(14,y-gap*2.1),Math.max(18,(P.rs[i]-P.ls[i])*0.95))}
   });
-  /* Barras primarias y secundarias para corcheas y semicorcheas. */
-  beamGroups.filter(q=>q.items.length>1).forEach(q=>{
-    const arr=q.items.map(v=>{
-      const i=v.i,m=T[i]+shift,st=stfStep(m),x=P.xs[i],y=B.yOf(st),up=st<34;
-      return {i,x,stemX:up?x+gap*.58:x-gap*.58,stemY:up?y-gap*3.1:y+gap*3.1,up,d:dv[i]};
-    });
-    const up=arr.filter(a=>a.up).length>=arr.length/2,dir=up?1:-1;
-    const y0=arr.reduce((a,v)=>a+v.stemY,0)/arr.length;
-    const x0=arr[0].stemX,x1=arr[arr.length-1].stemX;
-    g.strokeStyle="#1f1147";g.lineWidth=Math.max(2,gap*.34);g.lineCap="butt";
-    arr.forEach(a=>{g.beginPath();g.moveTo(a.stemX,a.up?B.yOf(stfStep(T[a.i]+shift)):B.yOf(stfStep(T[a.i]+shift)));g.lineTo(a.stemX,y0);g.stroke()});
-    g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y0+dir*gap*.18);g.stroke();
-    arr.forEach((a,j)=>{if(a.d<=.25){const prev=arr[j-1],next=arr[j+1];let xa,xb;if(next&&next.d<=.25){xa=a.stemX;xb=next.stemX}else if(prev&&prev.d<=.25) return;else{xa=a.stemX;xb=a.stemX+gap*1.1}g.beginPath();g.moveTo(xa,y0+dir*gap*.62);g.lineTo(xb,y0+dir*gap*.62);g.stroke()}});
+  beamGroups.forEach(q=>{
+    const items=q.n.map(v=>({x:P.xs[v.i],y:B.yOf(stOf(v.i)),fl:v.fl,at:v.at,d:v.d,tup:v.tup}));
+    NOTA.paintCanvas(g,NOTA.layout(items,gap,q.dir,{hw:gap*.58,stem:gap*3.1,thick:gap*.5,step:gap*.75}),gap,"#1f1147");
   });
   /* Ligaduras: arco por encima de dos cabezas consecutivas de la misma altura. */
   (o.tl||[]).forEach((tie,i)=>{
-    if(!tie||i>=T.length-1||T[i]!==T[i+1]||(o.rs&& (o.rs[i]||o.rs[i+1])))return;
+    if(!tie||i>=T.length-1||T[i]!==T[i+1]||(o.rs&&(o.rs[i]||o.rs[i+1])))return;
     if(P.xs[i]==null||P.xs[i+1]==null)return;
-    const x1=P.xs[i]+gap*.55,x2=P.xs[i+1]-gap*.55,m=T[i]+shift,st=stfStep(m),y=B.yOf(st)-gap*.65;
+    const x1=P.xs[i]+gap*.55,x2=P.xs[i+1]-gap*.55,y=B.yOf(stOf(i)),below=(dirOf[i]==null?true:dirOf[i]>0);
     if(x2<=x1)return;
-    g.strokeStyle="#1f1147";g.lineWidth=1.8;g.beginPath();g.moveTo(x1,y);g.quadraticCurveTo((x1+x2)/2,y+gap*1.7,x2,y);g.stroke();
+    const sy=y+(below?gap*.6:-gap*.6),cy=y+(below?gap*1.9:-gap*1.9);
+    g.strokeStyle="#1f1147";g.lineWidth=1.8;g.beginPath();g.moveTo(x1,sy);g.quadraticCurveTo((x1+x2)/2,cy,x2,sy);g.stroke();
   });
   g.textAlign="left";
   return{B,P,page:pi,shift};
@@ -2840,7 +2940,7 @@ function kRelax(s,id){
     const nowEl=radio.querySelector("#rd-now"),genreSel=radio.querySelector("#rd-genre"),songSel=radio.querySelector("#rd-song");
     let radTok=0;const radIdx={};
     /* Los temas que sube la profe se numeran por género: ZEN01, ZEN02, ZEN03… */
-    const songLabel=(g,i)=>g+String(i+1).padStart(2,"0");
+    const songLabel=(g,i)=>radioLabel(g,i);
     const syncSong=g=>{
       const key=mixMode?"MIX":g;
       if(songSel.dataset.g!==key){
@@ -2861,7 +2961,7 @@ function kRelax(s,id){
         const seed=1+Math.floor(Math.random()*99999),nm=NOUN[seed%NOUN.length]+" "+ADJ[(seed>>3)%ADJ.length];
         mus=startGenreMusic(g,{seed,onEnd:nextTrack});
         if(musPaused)mus.pause();
-        nowEl.textContent="📻 Suena ahora ("+g+"): “"+nm+"” · tema #"+trackNo;
+        nowEl.textContent="📻 "+g+" · música de la app";
       };
       const tr=radioTracks(g);
       if(tr.length){
@@ -4397,10 +4497,10 @@ async function startRun(s){
     if(!ok){const rBtn=mk("button","Reintentar",null,"p");$("#sinfo").append(rBtn);await new Promise(r=>rBtn.onclick=r)}
   }
   stg.innerHTML="";$("#exl").hidden=false;
-  if(teacher&&!stu){goTab("exall");toast("Ejercicio probado ✅");return}
+  if(teacher&&!stu){try{if(window.__coachDone)window.__coachDone(s.cat)}catch(_){}goTab(window.__fromMiRuta?"miruta":"exall");toast("Ejercicio probado ✅");return}
   if(SECS().includes(s.cat))sectionDone(s.cat);else{renderTrain();toast("Práctica extra lista.")}
 }
-function exitRun(){$("#stg2").innerHTML="";$("#exl").hidden=false;if(teacher&&!stu){goTab("exall");return}renderTrain()}
+function exitRun(){$("#stg2").innerHTML="";$("#exl").hidden=false;if(teacher&&!stu){goTab(window.__fromMiRuta?"miruta":"exall");return}renderTrain()}
 
 function aiErr(e){
   const m=String(e&&e.message||e);
@@ -5705,7 +5805,7 @@ function buildNav(){
   if(tm)document.body.classList.remove("stu-mode");
   if(tm){
     ensureTeacherExtraSections();
-    [["alum","👥 FICHAS"],["nuev","🎹 NUEVA VOC."],["exall","🎤 EJERCICIOS"],["recursos","📚 RECURSOS"],["teoprofe","🧠 TEÓRICAS"],["prorep","🎵 REPERTORIO"],["eva","📝 EVALUACIONES"],["prohist","📈 HISTORIAL"],["art","📖 ARTÍCULOS"],["ped","📩 PEDIDOS"],["tabs","🗂️ PESTAÑAS"],["cfg","⚙️ CONFIG"]].forEach(([k,t])=>{
+    [["alum","👥 FICHAS"],["miruta","🗺️ MI HOJA DE RUTA"],["nuev","🎹 NUEVA VOC."],["exall","🎤 EJERCICIOS"],["recursos","📚 RECURSOS"],["teoprofe","🧠 TEÓRICAS"],["prorep","🎵 REPERTORIO"],["eva","📝 EVALUACIONES"],["prohist","📈 HISTORIAL"],["art","📖 ARTÍCULOS"],["ped","📩 PEDIDOS"],["tabs","🗂️ PESTAÑAS"],["cfg","⚙️ CONFIG"]].forEach(([k,t])=>{
       n.append(mk("button",t,()=>goTab(k)));
     });
     goTab("alum");renderAl();_deferJobs([renderNuevaVoc,renderPed,renderExall,renderRecursosProfe,renderTeoProfe,renderEva,renderTeacherRepertoire,renderTeacherHistory]);
@@ -6806,7 +6906,7 @@ function openProExerciseEditor(s){
       <div id="pexe-rows"></div>
       <div class="row"><button type="button" id="pexe-addrow">＋ Agregar nota</button><button type="button" id="pexe-visual" class="p">🎹 Abrir en el editor visual (como NUEVA VOC)</button></div></div>`:""}
     ${s.k==="relax"?`<div class="card" id="pexe-rcard" style="background:#fff;margin-top:8px;padding:10px"><b>🧘 PASOS DE LA RUTINA (lo que se ve en el video)</b><p class="mu">Cada paso tiene una <b>imagen ilustrativa</b> (la subís vos) y el <b>texto</b> que dice. Podés agregar, quitar y reordenar los pasos. Si un paso no tiene imagen, se muestra el muñeco. Tocá “Guardar cambios” al terminar.</p><div id="pexe-rsteps"></div><div class="row"><button type="button" class="p" id="pexe-radd">＋ Agregar paso</button></div></div>`:""}
-    ${s.k==="relax"?`<div class="card" style="background:#fff;margin-top:8px;padding:10px"><b>🎵 Canciones MP3 de la radio</b><p class="mu">Cargá canciones por género: cuando el alumno elige ese género, suenan estas (si no hay, suena la música instrumental de la app). Hasta 12 MB cada una. Con la nube activada las escuchan todos los alumnos.</p><div class="row"><label>Género <select id="rad-g">${GENRES_18.map(g=>`<option>${g}</option>`).join("")}</select></label><label class="p" style="padding:8px 14px;border-radius:12px;background:var(--ac);color:#fff;font-weight:700;cursor:pointer">＋ Subir MP3<input type="file" id="rad-f" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.flac,.caf,.aif,.aiff" multiple hidden></label></div><div id="rad-l"></div></div>`:""}
+    ${s.k==="relax"?`<div class="card" style="background:#fff;margin-top:8px;padding:10px"><b>🎵 Música de la radio</b><p class="mu">Subí canciones por género: cuando el alumno elige ese género, suenan estas (si no hay, suena la música instrumental de la app). Hasta 12 MB cada una. Con la nube activada las escuchan todos los alumnos. <b>Los alumnos ven solo el género y el número</b> (por ejemplo LO-FI 01, LO-FI 02), nunca el nombre de la canción.</p><div id="rad-mount"></div></div>`:""}
     <div class="row" style="margin-top:8px">
       <button class="p" id="pexe-save-desc">💾 Guardar cambios</button>
       <button id="pexe-rec-sample">🎙 GRABAR MUESTRA</button>
@@ -6864,25 +6964,7 @@ function openProExerciseEditor(s){
     $("#pexe-addrow").onclick=()=>{rows.push({s:rows.length?rows[rows.length-1].s:0,d:1,g:false});drawRows()};
     $("#pexe-tpl").onchange=e=>{if(e.target.value){rows=e.target.value.split(",").map(x=>({s:+x,d:1,g:false}));drawRows();e.target.value=""}};
   }
-  if($("#rad-g")){
-    const drawRad=()=>{
-      const g=$("#rad-g").value,h=$("#rad-l");h.innerHTML="";const tr=radioTracks(g);
-      if(!tr.length)h.append(mk("p","Todavía no hay canciones para "+g+" (suena la música de la app).","","mu"));
-      tr.forEach((t,ti)=>{const r=document.createElement("div");r.className="ex";r.innerHTML="<span>🎵 <b>"+esc(g+String(ti+1).padStart(2,"0"))+"</b> <small class='mu'>"+Math.round((t.size||0)/1024/1024*10)/10+" MB</small></span>";r.append(mk("button","🗑",async()=>{if(!confirm("¿Quitar esta canción?"))return;const st=getLocalStore();st.radioTracks=st.radioTracks||{};st.radioTracks[g]=(st.radioTracks[g]||[]).filter(x=>x.id!==t.id);setLocalStore(st);try{await GYMDB.del("radio:"+t.id)}catch(_){}drawRad()}));h.append(r)});
-    };
-    $("#rad-g").onchange=drawRad;drawRad();
-    $("#rad-f").onchange=async e=>{
-      const g=$("#rad-g").value;
-      for(const f of e.target.files){
-        if(f.size>12*1024*1024){toast(f.name+" pesa más de 12 MB: usá un MP3 más liviano.",6000);continue}
-        const id="r"+Date.now()+Math.random().toString(36).slice(2,5);
-        try{await GYMDB.put({id:"radio:"+id,blob:f,mime:f.type,name:f.name});await radioCloudPut(id,f)}catch(err){toast("No pude guardar "+f.name,5000);continue}
-        const st=getLocalStore();st.radioTracks=st.radioTracks||{};(st.radioTracks[g]=st.radioTracks[g]||[]).push({id,name:f.name.replace(/\.[^.]+$/,""),size:f.size});setLocalStore(st);
-        toast("Canción agregada a "+g+" ✅");
-      }
-      e.target.value="";drawRad();
-    };
-  }
+  if($("#rad-mount"))radioUploaderMount($("#rad-mount"));
   let rsteps=null;
   const rxClean=()=>(rsteps||[]).filter(x=>(x.t||"").trim()||(x.d||"").trim()||x.img).map(x=>({t:(x.t||"").trim(),d:(x.d||"").trim(),img:x.img||"",pose:x.pose||"neutral",dur:Math.max(3,Math.min(120,+x.dur||13)),bell:!!x.bell}));
   if(s.k==="relax"&&$("#pexe-rsteps")){
@@ -6985,9 +7067,10 @@ const RHY_FIGS=[
   {d:4,s:"𝅝",n:"Redonda"},{d:3,s:"𝅗𝅥.",n:"Blanca con puntillo"},
   {d:2,s:"𝅗𝅥",n:"Blanca"},{d:1.5,s:"♩.",n:"Negra con puntillo"},
   {d:1,s:"♩",n:"Negra"},{d:.75,s:"♪.",n:"Corchea con puntillo"},
-  {d:.5,s:"♪",n:"Corchea"},{d:.25,s:"♬",n:"Semicorchea"}
+  {d:.5,s:"♪",n:"Corchea"},{d:.25,s:"♬",n:"Semicorchea"},
+  {d:.125,s:"1/32",n:"Fusa"},{d:.0625,s:"1/64",n:"Semifusa"}
 ];
-const RHY_RESTS=[{d:4,s:"𝄻",n:"Silencio de redonda"},{d:2,s:"𝄼",n:"Silencio de blanca"},{d:1,s:"𝄽",n:"Silencio de negra"},{d:.5,s:"𝄾",n:"Silencio de corchea"},{d:.25,s:"𝄿",n:"Silencio de semicorchea"}];
+const RHY_RESTS=[{d:4,s:"𝄻",n:"Silencio de redonda"},{d:2,s:"𝄼",n:"Silencio de blanca"},{d:1,s:"𝄽",n:"Silencio de negra"},{d:.5,s:"𝄾",n:"Silencio de corchea"},{d:.25,s:"𝄿",n:"Silencio de semicorchea"},{d:.125,s:"1/32",n:"Silencio de fusa"},{d:.0625,s:"1/64",n:"Silencio de semifusa"}];
 function rhythmGlyphs(seq){
   let out="";
   for(let i=0;i<seq.length;i++){
@@ -7042,14 +7125,22 @@ function rhyEvents(seq){
 }
 /* Lo que se escribe: si una figura cruza la barra de compás se parte y se liga. */
 function rhyPieces(seq,meter){
-  const vals=[4,3,2,1.5,1,.75,.5,.25],out=[];let pos=0;
+  const vals=[4,3,2,1.5,1,.75,.5,.25,.125,.0625],out=[],E=.001;let pos=0;
+  /* un silencio se escribe alineado a su propia duración (no tapa la estructura del compás); un compás entero en silencio es el silencio de redonda */
+  const restOk=(z,rel)=>{
+    if(z===4||z===3)return meter===z&&Math.abs(rel)<E;
+    if(z===2)return Math.abs(rel)<E||(meter===4&&Math.abs(rel-2)<E);
+    if(z===1.5||z===.75)return false;
+    const m=rel%z;return m<E||z-m<E;
+  };
   seq.forEach((x,i)=>{
     let left=x.d;
     while(left>.001){
-      const room=meter-(pos%meter),take=Math.min(left,room);
-      const v=vals.find(z=>z<=take+.001&&(!x.rest||z===4||z===2||z===1||z===.5||z===.25));
+      const rel=((pos%meter)+meter)%meter,room=meter-rel,take=Math.min(left,room);
+      if(x.rest&&Math.abs(rel)<E&&take>=meter-E){out.push({i,at:pos,d:meter,rest:true,bar:true,tie:false});pos+=meter;left-=meter;continue}
+      const v=vals.find(z=>z<=take+E&&(!x.rest||restOk(z,rel)));
       if(!v)break;
-      left-=v;out.push({i,at:pos,d:v,rest:x.rest,tie:!x.rest&&(left>.001||!!x.tie)});pos+=v;
+      left-=v;out.push({i,at:pos,d:v,rest:x.rest,tie:!x.rest&&(left>E||!!x.tie)});pos+=v;
     }
   });
   return out;
@@ -7077,41 +7168,34 @@ function rhyScore(box,seq,meter,opt){
       g+=L(x,y-18,x,y+18,o.b===bars-1?4:1.4);
     });
   });
-  /* Grupos con barra: figuras menores a la negra dentro de un mismo tiempo; un silencio corta el grupo. */
-  const groups=[];let cur=null;
-  pieces.forEach(p=>{
-    if(p.rest||p.d>=1){cur=null;return}
-    const beat=Math.floor(p.at+.001);
-    if(cur&&cur.beat===beat&&cur.line===p.line)cur.n.push(p);else{cur={beat,line:p.line,n:[p]};groups.push(cur)}
-  });
-  const beamed=new Set();groups.filter(q=>q.n.length>1).forEach(q=>q.n.forEach(p=>beamed.add(p)));
+  /* Barrado automático por compás (ver NOTA) */
+  const groups=NOTA.groups(pieces.map((p,k)=>({i:k,at:p.at,d:p.d,rest:p.rest})),meter).filter(q=>q.n.every(v=>pieces[v.i].line===pieces[q.n[0].i].line));
+  const beamed=new Set();groups.forEach(q=>q.n.forEach(v=>beamed.add(pieces[v.i])));
   pieces.forEach((p,k)=>{
     const x=p.x,y=p.y,sel=opt.selected===p.i;
     g+='<g class="rhy-piece" data-index="'+p.i+'" style="cursor:pointer">';
     g+='<rect x="'+(x-10)+'" y="'+(y-44)+'" width="'+Math.max(22,p.w)+'" height="64" rx="6" fill="'+(sel?'#7c3aed':'transparent')+'" fill-opacity=".75"/>';
+    const I=NOTA.info(p.d),nf=NOTA.flags(p.d);
     if(p.rest){
-      if(p.d===4)g+='<rect x="'+(x-7)+'" y="'+y+'" width="14" height="6" fill="currentColor"/>';
+      if(p.bar||p.d===4)g+='<rect x="'+(x-7)+'" y="'+y+'" width="14" height="6" fill="currentColor"/>';
       else if(p.d===2)g+='<rect x="'+(x-7)+'" y="'+(y-6)+'" width="14" height="6" fill="currentColor"/>';
       else if(p.d===1)g+='<path d="M'+(x-3)+' '+(y-17)+'l8 10q-6 6 1 14q-10-4-7 5q-10-9 1-10l-8-10q7-6 5-9z" fill="currentColor"/>';
-      else{const n=p.d===.25?2:1;g+=L(x+6,y-9,x-1,y+14,1.8);for(let f=0;f<n;f++){const fy=y-7+f*8,fx=x+5-f*2.4;g+='<circle cx="'+(fx-9)+'" cy="'+fy+'" r="3" fill="currentColor"/><path d="M'+(fx-9)+' '+(fy+2)+'q5 3 10-3" fill="none" stroke="currentColor" stroke-width="1.6"/>'}}
+      else{const n=nf;g+=L(x+6,y-9,x-1,y+14+(n-1)*4,1.8);for(let f=0;f<n;f++){const fy=y-7+f*8,fx=x+5-f*2.4;g+='<circle cx="'+(fx-9)+'" cy="'+fy+'" r="3" fill="currentColor"/><path d="M'+(fx-9)+' '+(fy+2)+'q5 3 10-3" fill="none" stroke="currentColor" stroke-width="1.6"/>'}}
     }else{
       const open=p.d>=2;
       g+='<ellipse cx="'+x+'" cy="'+y+'" rx="6.6" ry="4.8" transform="rotate(-20 '+x+' '+y+')" fill="'+(open?'none':'currentColor')+'" stroke="currentColor" stroke-width="'+(open?2.2:1)+'"/>';
-      if(p.d<4)g+=L(x+6,y-1,x+6,y-ST,1.6);
-      if(p.d<1&&!beamed.has(p)){const n=p.d===.25?2:1;for(let f=0;f<n;f++)g+='<path d="M'+(x+6)+' '+(y-ST+f*8)+'q1 8 9 13q4 5 1 11q1-10-10-15z" fill="currentColor"/>'}
+      if(p.d<4&&!beamed.has(p)){
+        const len=ST+Math.max(0,nf-2)*8;
+        g+=L(x+6,y-1,x+6,y-len,1.6);
+        for(let f=0;f<nf;f++)g+='<path d="M'+(x+6)+' '+(y-len+f*8)+'q1 8 9 13q4 5 1 11q1-10-10-15z" fill="currentColor"/>';
+      }
     }
-    if(p.d===3||p.d===1.5||p.d===.75)g+='<circle cx="'+(x+12)+'" cy="'+(y-4)+'" r="2.3" fill="currentColor"/>';
+    if(I.dot&&!p.rest)g+='<circle cx="'+(x+12)+'" cy="'+(y-4)+'" r="2.3" fill="currentColor"/>';
     g+='</g>';
   });
-  groups.filter(q=>q.n.length>1).forEach(q=>{
-    const n=q.n,y=n[0].y-ST,beam=(a,b,dy)=>'<rect x="'+a+'" y="'+(y+dy)+'" width="'+(b-a)+'" height="4.6" fill="currentColor"/>';
-    g+=beam(n[0].x+5.2,n[n.length-1].x+6.8,0);
-    n.forEach((p,i)=>{
-      if(p.d!==.25)return;
-      const prev=n[i-1],next=n[i+1];
-      if(next&&next.d===.25)g+=beam(p.x+5.2,next.x+6.8,8);
-      else if(!(prev&&prev.d===.25))g+=prev?beam(p.x-3,p.x+6.8,8):beam(p.x+5.2,p.x+15,8);
-    });
+  groups.forEach(q=>{
+    const items=q.n.map(v=>{const p=pieces[v.i];return{x:p.x,y:p.y-1,fl:v.fl,at:v.at,d:v.d,tup:v.tup}});
+    g+=NOTA.paintSvg(NOTA.layout(items,10.4,1,{hw:6,stem:ST,thick:5,step:7.5,sw:1.6}),10.4,1.6);
   });
   const arc=(x1,x2,y)=>'<path d="M'+x1+' '+(y+8)+'Q'+(x1+x2)/2+' '+(y+24)+' '+x2+' '+(y+8)+'Q'+(x1+x2)/2+' '+(y+19)+' '+x1+' '+(y+8)+'z" fill="currentColor" stroke="currentColor"/>';
   pieces.forEach((p,k)=>{
@@ -7177,7 +7261,7 @@ function rhythmEditor(existing,targetHost){
   const host=targetHost||(document.getElementById("cvm-rhythm-editor"));if(!host)return;
   existing=existing||null;
   let seqs=rhySeqsOf(existing),cur=0,seq=seqs[0],meter=existing&&existing.meter===3?3:4,bpm=existing&&existing.bpm||80;
-  host.innerHTML='<div class="teo-block"><h3>🥁 NUEVO EJERCICIO RÍTMICO</h3><p class="mu">Elegí el compás y armá todas las secuencias que quieras (cada una de hasta 40 compases). Cada compás debe quedar completo; las figuras se unen con barras por tiempo y podés ligarlas.</p><div class="row"><label>Compás<select id="rhy-meter"><option value="4">4/4</option><option value="3">3/4</option></select></label><label>Tempo (BPM)<input id="rhy-bpm" type="number" min="40" max="220" value="'+bpm+'"></label><label style="flex:1">Nombre<input id="rhy-name" value="'+esc(existing&&(existing.name||existing.n)||"Ejercicio rítmico")+'"></label></div><div class="row" style="align-items:end"><label style="flex:1">Analizar BPM de una canción<input type="file" id="rhy-audio-file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac,.flac"></label><button type="button" id="rhy-detect-bpm">🔎 Detectar BPM</button></div><div class="mu" id="rhy-bpm-status">Subí la canción y analizá su pulso. El resultado es una estimación: confirmalo escuchando y ajustá el BPM manualmente si hace falta.</div><div class="mu">FIGURAS Y SILENCIOS · Tocá una figura para escuchar su duración.</div><div id="rhy-palette" class="row"></div><div id="rhy-tabs" class="row"></div><div class="row"><button type="button" id="rhy-add">＋ Agregar secuencia</button><button type="button" id="rhy-dup">⧉ Duplicar esta</button><button type="button" id="rhy-del">🗑 Quitar esta</button></div><div class="row"><label class="rcl"><input type="checkbox" id="rhy-drum-on"> 🥁 Batería</label><label>Ritmo<select id="rhy-drum-style"></select></label></div><div class="row"><label>Dificultad<select id="rhy-level"><option value="1">Fácil</option><option value="2">Intermedio</option><option value="3">Difícil</option></select></label><label>Compases<input id="rhy-bars" type="number" min="1" max="40" value="4"></label><button type="button" id="rhy-gen">🎲 Que la compu la arme</button></div><div id="rhy-seq" class="rhy-seq">Todavía no agregaste figuras.</div><div class="row"><button type="button" id="rhy-tie">⌒ Ligar con la siguiente</button><button type="button" id="rhy-remove">✕ Quitar elegida</button></div><div class="mu" id="rhy-hint">Tocá una figura en la partitura para elegirla: después tocá otra figura de arriba para cambiarla, ligala o quitala. Volvé a tocarla para soltarla.</div><div class="row"><button id="rhy-undo">↶ Quitar última</button><button id="rhy-clear">Vaciar</button><button id="rhy-preview" class="p">▶ Escuchar secuencia</button><button type="button" id="rhy-try">🎯 Probar como alumno</button></div><div id="rhy-preview-host" style="margin-top:12px"></div><div class="teo-block" id="rhy-whobox"><b>🎯 ¿Para quién es?</b><label class="rcl" style="display:flex;margin:6px 0"><input type="checkbox" id="rhy-all"> Todos los alumnos</label><div id="rhy-who"><div class="mu">Elegí uno o varios niveles / grupos</div><div class="row" id="rhy-lvs"></div><div class="mu">También podés sumar uno o varios alumnos individuales</div><div class="row"><input type="search" id="rhy-q" placeholder="🔍 Buscar alumno…"><button type="button" id="rhy-st-all">Todos</button><button type="button" id="rhy-st-none">Ninguno</button></div><div id="rhy-stus" style="max-height:190px;overflow:auto"></div></div><div class="mu" style="margin-top:8px">Categorías (todas las que quieras)</div><div class="row" id="rhy-cats"></div><button type="button" id="rhy-newcat">＋ Nueva categoría</button></div><div class="row"><button type="button" id="rhy-save" class="p">💾 Guardar ejercicio</button><button id="rhy-cancel">Cancelar</button></div><div id="rhy-status" class="mu"></div></div>';
+  host.innerHTML='<div class="teo-block"><h3>🥁 NUEVO EJERCICIO RÍTMICO</h3><p class="mu">Elegí el compás y armá todas las secuencias que quieras (cada una de hasta 40 compases). Cada compás debe quedar completo; las figuras se unen con barras por tiempo y podés ligarlas.</p><div class="row"><label>Compás<select id="rhy-meter"><option value="4">4/4</option><option value="3">3/4</option></select></label><label>Tempo (BPM)<input id="rhy-bpm" type="number" min="40" max="220" value="'+bpm+'"></label><label style="flex:1">Nombre<input id="rhy-name" value="'+esc(existing&&(existing.name||existing.n)||"Ejercicio rítmico")+'"></label></div><div class="row" style="align-items:end"><label style="flex:1">Analizar BPM de una canción<input type="file" id="rhy-audio-file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac,.flac"></label><button type="button" id="rhy-detect-bpm">🔎 Detectar BPM</button></div><div class="mu" id="rhy-bpm-status">Subí la canción y analizá su pulso. El resultado es una estimación: confirmalo escuchando y ajustá el BPM manualmente si hace falta.</div><div class="mu">FIGURAS Y SILENCIOS · Tocá una figura para escuchar su duración.</div><div id="rhy-palette" class="row"></div><div id="rhy-tabs" class="row"></div><div class="row"><button type="button" id="rhy-add">＋ Agregar secuencia</button><button type="button" id="rhy-dup">⧉ Duplicar esta</button><button type="button" id="rhy-del">🗑 Quitar esta</button></div><div class="row"><label class="rcl"><input type="checkbox" id="rhy-drum-on"> 🥁 Batería</label><label>Ritmo<select id="rhy-drum-style"></select></label></div><div class="row"><label>Dificultad<select id="rhy-level"><option value="1">Fácil</option><option value="2">Intermedio</option><option value="3">Difícil</option></select></label><label>Compases<input id="rhy-bars" type="number" min="1" max="40" value="4"></label><button type="button" id="rhy-gen">🎲 Que la compu la arme</button><button type="button" id="rhy-mel">✨ Crear melisma (IA · velocidad)</button></div><div id="rhy-seq" class="rhy-seq">Todavía no agregaste figuras.</div><div class="row"><button type="button" id="rhy-tie">⌒ Ligar con la siguiente</button><button type="button" id="rhy-remove">✕ Quitar elegida</button></div><div class="mu" id="rhy-hint">Tocá una figura en la partitura para elegirla: después tocá otra figura de arriba para cambiarla, ligala o quitala. Volvé a tocarla para soltarla.</div><div class="row"><button id="rhy-undo">↶ Quitar última</button><button id="rhy-clear">Vaciar</button><button id="rhy-preview" class="p">▶ Escuchar secuencia</button><button type="button" id="rhy-try">🎯 Probar como alumno</button></div><div id="rhy-preview-host" style="margin-top:12px"></div><div class="teo-block" id="rhy-whobox"><b>🎯 ¿Para quién es?</b><label class="rcl" style="display:flex;margin:6px 0"><input type="checkbox" id="rhy-all"> Todos los alumnos</label><div id="rhy-who"><div class="mu">Elegí uno o varios niveles / grupos</div><div class="row" id="rhy-lvs"></div><div class="mu">También podés sumar uno o varios alumnos individuales</div><div class="row"><input type="search" id="rhy-q" placeholder="🔍 Buscar alumno…"><button type="button" id="rhy-st-all">Todos</button><button type="button" id="rhy-st-none">Ninguno</button></div><div id="rhy-stus" style="max-height:190px;overflow:auto"></div></div><div class="mu" style="margin-top:8px">Categorías (todas las que quieras)</div><div class="row" id="rhy-cats"></div><button type="button" id="rhy-newcat">＋ Nueva categoría</button></div><div class="row"><button type="button" id="rhy-save" class="p">💾 Guardar ejercicio</button><button id="rhy-cancel">Cancelar</button></div><div id="rhy-status" class="mu"></div></div>';
   const q=x=>host.querySelector("#"+x),meterEl=q("rhy-meter"),bpmEl=q("rhy-bpm"),seqEl=q("rhy-seq"),status=q("rhy-status");
   q("rhy-detect-bpm").onclick=async()=>{const f=q("rhy-audio-file").files&&q("rhy-audio-file").files[0];if(!f){q("rhy-bpm-status").textContent="Primero subí un archivo de audio.";return}const b=q("rhy-detect-bpm");b.disabled=true;q("rhy-bpm-status").textContent="Analizando pulso y periodicidad…";try{const r=await detectBpmFromAudioFile(f);bpmEl.value=r.bpm;q("rhy-bpm-status").textContent="Estimación: "+r.bpm+" BPM · indicador de correlación "+r.confidence+"/100. No es una probabilidad de acierto: en canciones sincopadas o con medio tiempo/doble tiempo puede requerir corrección manual."}catch(e){q("rhy-bpm-status").textContent="No se pudo analizar el archivo: "+(e.message||"formato no compatible")+". Probá MP3 o WAV."}finally{b.disabled=false}};
   meterEl.value=String(meter);
@@ -7228,6 +7312,25 @@ function rhythmEditor(existing,targetHost){
     const n=Math.max(1,Math.min(40,Math.round(+q("rhy-bars").value)||4));q("rhy-bars").value=n;
     if(seq.length&&!confirm("Se reemplaza la secuencia "+(cur+1)+". ¿Seguir?"))return;
     seq.length=0;seq.push(...rhyGenerate(+q("rhy-level").value,meter,n));sel=null;status.textContent="";draw();
+  };
+
+  q("rhy-mel").onclick=async()=>{
+    const n=Math.max(1,Math.min(40,Math.round(+q("rhy-bars").value)||4));q("rhy-bars").value=n;
+    if(seq.length&&!confirm("Se reemplaza la secuencia "+(cur+1)+". ¿Seguir?"))return;
+    const b=q("rhy-mel"),old=b.textContent;b.disabled=true;b.textContent="✨ Pensando…";
+    const valid=a=>{let t=0,pos=0;for(const x of a){if(![.5,.25,.125].includes(x.d))return false;t+=x.d}
+      if(Math.abs(t-n*meter)>.001)return false;
+      /* cada compás debe cerrar exacto y las figuras rápidas no pueden cruzar el pulso */
+      pos=0;for(const x of a){const beat=Math.floor(pos+1e-6);if(pos+x.d>beat+1+1e-6)return false;pos+=x.d}return true};
+    const local=()=>{const out=[],pats=[[.25,.25,.25,.25],[.5,.25,.25],[.25,.25,.5],[.125,.125,.125,.125,.25,.25],[.5,.5]];for(let i=0;i<n*meter;i++){const last=i===n*meter-1;out.push(...(last?[{d:1}]:pats[(i*3+(i>>1))%pats.length].map(d=>({d}))))}return out};
+    try{
+      const prompt="Armá un patrón rítmico de VELOCIDAD tipo melisma para trabajar agilidad vocal, de "+n+" compases de "+meter+"/4. Usá figuras rápidas en pulsos: 0.5 (corchea), 0.25 (semicorchea), 0.125 (fusa). Cada pulso debe quedar completo (sus figuras suman 1 y no cruzan al pulso siguiente), con variedad (grupos de 4 semicorcheas, corchea+2 semicorcheas, 2 semicorcheas+corchea, algún grupo de fusas) y un cierre más tranquilo en el último pulso (0.5+0.5). Sin silencios. Respondé SOLO JSON: {\"figuras\":[numero,...]}";
+      const r=await callGeminiJSON(prompt,[],{temperature:.8},"Respondés únicamente JSON válido.");
+      const arr=((r&&r.figuras)||[]).map(v=>({d:Math.abs(+v-.125)<.01?.125:+v}));
+      seq.length=0;seq.push(...(valid(arr)?arr:local()));
+      status.textContent=valid(arr)?"✨ Melisma de velocidad creado con IA. Lo podés editar.":"La IA devolvió algo que no cierra en el compás: armé un melisma rápido con la app.";
+    }catch(e){seq.length=0;seq.push(...local());status.textContent="No pude usar la IA ("+((e&&e.message)==="NO_KEY"?"falta la API Key de Gemini":((e&&e.message)||"error"))+"): armé un melisma rápido con la app."}
+    sel=null;b.disabled=false;b.textContent=old;draw();
   };
   const audio=async(d)=>{try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const c=window.__rhyAC||(window.__rhyAC=new A());if(c.state==="suspended")await c.resume();const o=c.createOscillator(),g=c.createGain();o.type="triangle";o.frequency.value=196;g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(.1,c.currentTime+.025);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+Math.min(.6,Math.max(.08,d)));o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+Math.min(.65,Math.max(.1,d+.03)))}catch(_){}};
   const palette=[...RHY_FIGS.map(x=>({...x,rest:false})),...RHY_RESTS.map(x=>({...x,rest:true}))];
@@ -10375,18 +10478,35 @@ function bnavMark(k){document.querySelectorAll("#bnav button[data-k]").forEach(b
 
 /* ===================== RADIO: canciones MP3 de la profe por género ===================== */
 function blobToB64(blob){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(",")[1]||"");fr.onerror=rej;fr.readAsDataURL(blob)})}
-async function radioCloudPut(id,blob){
-  if(!(USE_CLOUD&&FB_DB))return;
+async function radioCloudPut(id,blob,onProgress){
+  /* Devuelve false si la nube no está activa (queda solo en este dispositivo), true si se subió; lanza error si falla. */
+  if(!(USE_CLOUD&&FB_DB))return false;
   const b64=await blobToB64(blob),CH=300000,n=Math.max(1,Math.ceil(b64.length/CH)),col=FB_DB.collection("shared");
-  for(let i=0;i<n;i++)await col.doc("radio_"+id+"_"+i).set({d:b64.slice(i*CH,(i+1)*CH)});
-  await col.doc("radio_"+id+"_meta").set({n,mime:blob.type||"audio/mpeg"});
+  const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error("se agotó el tiempo de espera: revisá tu conexión")),ms))]);
+  let done=0,next=0,fail=null;
+  const worker=async()=>{
+    while(!fail){
+      const i=next++;if(i>=n)return;
+      let ok=false,err=null;
+      for(let a=0;a<3&&!ok;a++){try{await withTimeout(col.doc("radio_"+id+"_"+i).set({d:b64.slice(i*CH,(i+1)*CH)}),30000);ok=true}catch(e){err=e}}
+      if(!ok){fail=err||new Error("error de red");return}
+      done++;if(onProgress){try{onProgress(done,n)}catch(_){}}
+    }
+  };
+  await Promise.all([worker(),worker(),worker(),worker()]);
+  if(fail)throw fail;
+  await withTimeout(col.doc("radio_"+id+"_meta").set({n,mime:blob.type||"audio/mpeg"}),30000);
+  return true;
 }
 async function radioCloudGet(id){
   try{
     if(!(USE_CLOUD&&FB_DB))return null;
     const col=FB_DB.collection("shared"),m=await col.doc("radio_"+id+"_meta").get();if(!m.exists)return null;
     const{n,mime}=m.data();let b64="";
-    for(let i=0;i<n;i++){const d=await col.doc("radio_"+id+"_"+i).get();if(!d.exists)return null;b64+=d.data().d}
+    for(let s0=0;s0<n;s0+=6){
+      const ds=await Promise.all(Array.from({length:Math.min(6,n-s0)},(_,k)=>col.doc("radio_"+id+"_"+(s0+k)).get()));
+      for(const d of ds){if(!d.exists)return null;b64+=d.data().d}
+    }
     const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
     return new Blob([u],{type:mime||"audio/mpeg"});
   }catch(_){return null}
@@ -10395,7 +10515,74 @@ async function radioBlob(id){
   try{const r=await GYMDB.get("radio:"+id);if(r&&r.blob)return r.blob}catch(_){}
   const b=await radioCloudGet(id);if(b){try{await GYMDB.put({id:"radio:"+id,blob:b})}catch(_){}}return b;
 }
-function radioTracks(g){return((getLocalStore().radioTracks||{})[g])||[]}
+function radioTracks(g){const all=((getLocalStore().radioTracks||{})[g])||[];const prof=(typeof teacher!=="undefined"&&teacher&&!stu);return prof?all:all.filter(t=>!t.pend)}
+/* Las canciones se muestran siempre como GÉNERO + número (LO-FI 01, LO-FI 02…): nunca el nombre del archivo subido. */
+function radioLabel(g,i){return g+" "+String(i+1).padStart(2,"0")}
+function radioUploaderMount(host){
+  host.innerHTML='<div class="row" style="align-items:end"><label>Género <select id="rad-g">'+GENRES_18.map(g=>'<option>'+esc(g)+'</option>').join("")+'</select></label><label style="position:relative;display:inline-block;padding:10px 16px;border-radius:12px;background:var(--ac);color:#fff;font-weight:800;cursor:pointer;overflow:hidden">＋ Subir música<input type="file" id="rad-f" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.flac,.caf,.aif,.aiff" multiple style="position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;cursor:pointer"></label></div><div id="rad-st" class="mu" style="margin:6px 0;font-weight:700"></div><div id="rad-l"></div>';
+  const q=x=>host.querySelector(x),stat=t=>{const e=q("#rad-st");if(e)e.textContent=t||""};
+  let prevAud=null,prevId=null;
+  const stopPrev=()=>{if(prevAud){try{prevAud.pause();URL.revokeObjectURL(prevAud.src)}catch(_){}}prevAud=null;prevId=null};
+  const trackList=g=>((getLocalStore().radioTracks||{})[g])||[];
+  const drawRad=()=>{
+    const g=q("#rad-g").value,h=q("#rad-l");h.innerHTML="";const tr=trackList(g);
+    if(!tr.length)h.append(mk("p","Todavía no hay música subida para "+g+" (suena la música de la app).","","mu"));
+    let n=0;
+    tr.forEach(t=>{
+      const r=document.createElement("div");r.className="ex";
+      const lab=t.pend?(g+" · pendiente de subir"):radioLabel(g,n++);
+      r.innerHTML="<span>🎵 <b>"+esc(lab)+"</b> <small class='mu'>"+(Math.round((t.size||0)/1024/1024*10)/10)+" MB"+(t.pend?" · ⚠ falta subirla a la nube: los alumnos todavía no la escuchan":"")+"</small></span>";
+      const bx=document.createElement("span");bx.style.cssText="display:flex;gap:6px;flex-wrap:wrap";
+      bx.append(mk("button","▶ Escuchar",async()=>{
+        if(prevId===t.id){stopPrev();return}
+        stopPrev();const bl=await radioBlob(t.id);if(!bl){toast("No encuentro el audio en este dispositivo.");return}
+        prevAud=new Audio(URL.createObjectURL(bl));prevId=t.id;prevAud.onended=stopPrev;prevAud.play().catch(()=>{});
+      }));
+      if(t.pend)bx.append(mk("button","☁️ Reintentar subida",()=>uploadTrack(g,t),"p"));
+      bx.append(mk("button","🗑",async()=>{
+        if(!confirm("¿Quitar esta canción?"))return;stopPrev();
+        const st=getLocalStore();st.radioTracks=st.radioTracks||{};st.radioTracks[g]=(st.radioTracks[g]||[]).filter(x=>x.id!==t.id);setLocalStore(st);
+        try{await GYMDB.del("radio:"+t.id)}catch(_){}
+        drawRad();
+      }));
+      r.append(bx);h.append(r);
+    });
+  };
+  const uploadTrack=async(g,t,blobIn)=>{
+    let blob=blobIn;
+    if(!blob){try{const rec=await GYMDB.get("radio:"+t.id);blob=rec&&rec.blob}catch(_){}}
+    if(!blob){stat("No encuentro el archivo en este dispositivo: volvé a subirlo.");return false}
+    stat("Subiendo a la nube… 0%");
+    const mark=pend=>{const st=getLocalStore(),rec=((st.radioTracks||{})[g]||[]).find(x=>x.id===t.id);if(rec){if(pend)rec.pend=true;else delete rec.pend;setLocalStore(st)}};
+    try{
+      const up=await radioCloudPut(t.id,blob,(a,n)=>stat("Subiendo a la nube… "+Math.round(a/n*100)+"%"));
+      mark(false);
+      stat(up===false?"✅ Guardada en este dispositivo. La nube no está activa, así que por ahora solo suena acá.":"✅ Subida: ya la escuchan todos los alumnos.");
+      drawRad();return true;
+    }catch(e){
+      mark(true);
+      stat("⚠ La canción quedó guardada en este dispositivo, pero no pude subirla a la nube ("+((e&&e.message)||"error")+"). Tocá “Reintentar subida”.");
+      drawRad();return false;
+    }
+  };
+  q("#rad-g").onchange=()=>{stat("");drawRad()};
+  q("#rad-f").onchange=async e=>{
+    const g=q("#rad-g").value,files=[...(e.target.files||[])];e.target.value="";
+    if(!files.length)return;
+    for(const f of files){
+      if(f.size>12*1024*1024){stat(f.name.length>0?"Un archivo pesa más de 12 MB: usá un MP3 más liviano.":"");toast("Ese archivo pesa más de 12 MB: usá un MP3 más liviano.",6000);continue}
+      const id="r"+Date.now()+Math.random().toString(36).slice(2,5);
+      stat("Guardando en este dispositivo…");
+      try{await GYMDB.put({id:"radio:"+id,blob:f,mime:f.type||"audio/mpeg",name:"RADIO"})}
+      catch(err){stat("⚠ No pude guardar la canción en este dispositivo ("+((err&&err.message)||"almacenamiento lleno")+").");continue}
+      const st=getLocalStore();st.radioTracks=st.radioTracks||{};
+      const rec={id,name:"",size:f.size};if(USE_CLOUD&&FB_DB)rec.pend=true;
+      (st.radioTracks[g]=st.radioTracks[g]||[]).push(rec);setLocalStore(st);drawRad();
+      if(rec.pend)await uploadTrack(g,rec,f);else stat("✅ Guardada en este dispositivo.");
+    }
+  };
+  drawRad();
+}
 function makeFilePlayer(blob,onEnd){
   const url=URL.createObjectURL(blob),a=new Audio(url);a.volume=0;let alive=true,iv=null;const TG=.8;
   const ramp=(to,ms,done)=>{clearInterval(iv);const from=a.volume,t0=performance.now();iv=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/ms);a.volume=Math.max(0,Math.min(1,from+(to-from)*k));if(k>=1){clearInterval(iv);done&&done()}},50)};
@@ -12239,7 +12426,7 @@ const HTML=`
   <div class="row"><span class="mu">Duración de la nota nueva (pulsos):</span>
     <button class="chip on" data-d="1">1</button><button class="chip" data-d="2">2</button><button class="chip" data-d="3">3</button><button class="chip" data-d="4">4</button></div>
   <div class="row"><label style="flex:1">DURACIÓN EXACTA (nota nueva o nota seleccionada)
-    <select id="cvm-dur"><option value="0.25">¼ DE PULSO</option><option value="0.5">½ PULSO</option><option value="0.75">¾ DE PULSO</option><option value="1" selected>1 PULSO</option><option value="1.25">PULSO Y CUARTO</option><option value="1.5">PULSO Y MEDIO</option><option value="1.75">PULSO Y TRES CUARTOS</option><option value="2">2 PULSOS</option><option value="2.5">2 PULSOS Y MEDIO</option><option value="3">3 PULSOS</option><option value="4">4 PULSOS</option></select></label></div>
+    <select id="cvm-dur"><option value="0.0625">1/16 DE PULSO · SEMIFUSA</option><option value="0.125">⅛ DE PULSO · FUSA</option><option value="0.25">¼ DE PULSO</option><option value="0.3333">⅓ DE PULSO · TRESILLO</option><option value="0.5">½ PULSO</option><option value="0.75">¾ DE PULSO</option><option value="1" selected>1 PULSO</option><option value="1.25">PULSO Y CUARTO</option><option value="1.5">PULSO Y MEDIO</option><option value="1.75">PULSO Y TRES CUARTOS</option><option value="2">2 PULSOS</option><option value="2.5">2 PULSOS Y MEDIO</option><option value="3">3 PULSOS</option><option value="4">4 PULSOS</option></select></label></div>
   <div id="cvm-edwrap"><canvas id="cvm-ed"></canvas></div>
   <input type="range" id="cvm-scr" min="0" max="0" value="0" step="1" hidden aria-label="Recorrer la secuencia">
   <div class="mu" id="cvm-scrhint" style="font-size:.74rem;text-align:center" hidden>↔ Mové la barra para recorrer todas las notas</div>
@@ -12259,7 +12446,7 @@ const HTML=`
   <div class="cv-step" id="cvm-melisma-box" style="margin-top:8px">
     <b>CREAR MELISMA</b><p class="mu">Genera una corrida rápida a partir de la escala elegida y la altura actual del ejercicio. Podés editar después cada nota.</p>
     <div class="row"><label>Dificultad<select id="cvm-melisma-level"><option value="1">Inicial · 5 a 7 notas</option><option value="2" selected>Intermedia · 8 a 11 notas</option><option value="3">Avanzada · 12 a 16 notas</option></select></label><label>Dirección<select id="cvm-melisma-dir"><option value="mix">Sube y baja</option><option value="up">Ascendente</option><option value="down">Descendente</option></select></label></div>
-    <button type="button" class="p" id="cvm-melisma-go">GENERAR MELISMA DESDE ESTA ESCALA</button><span class="mu" id="cvm-melisma-status"></span>
+    <button type="button" class="p" id="cvm-melisma-go">GENERAR MELISMA DESDE ESTA ESCALA</button> <button type="button" class="p" id="cvm-melisma-ai">✨ CREAR MELISMA CON IA (velocidad)</button><span class="mu" id="cvm-melisma-status"></span>
   </div>
 </div>
 
@@ -12292,7 +12479,7 @@ const HTML=`
   <p class="mu" style="margin:6px 0">El ejercicio se escribe una sola vez, en Do (1 = Do), y se adapta al rango de cada alumno: la nota más grave del ejercicio va a la nota más grave del alumno y sube y baja por semitonos. A cada alumno se le muestra escrito a su altura real (el Sol de la 2ª línea es G4 en voces de mujer y G3 en voces de hombre). Tené en cuenta que puede durar hasta 40 compases. Todo lo demás funciona igual: batería, textos sobre las notas (letra) y glissandos.</p>
   <div class="row"><button type="button" class="p" id="cvm-st-listen">▶ ESCUCHAR</button><button type="button" id="cvm-st-stop">⏹ PARAR</button></div>
   <div class="row" id="cvm-fig" style="align-items:center"><span class="mu">Figura:</span>
-    <button type="button" data-fig="4">REDONDA</button><button type="button" data-fig="2">BLANCA</button><button type="button" data-fig="1" class="p">NEGRA</button><button type="button" data-fig="0.5">CORCHEA</button><button type="button" data-fig="0.25">SEMICORCHEA</button><button type="button" id="cvm-dot">• PUNTILLO</button></div>
+    <button type="button" data-fig="4">REDONDA</button><button type="button" data-fig="2">BLANCA</button><button type="button" data-fig="1" class="p">NEGRA</button><button type="button" data-fig="0.5">CORCHEA</button><button type="button" data-fig="0.25">SEMICORCHEA</button><button type="button" data-fig="0.125">FUSA</button><button type="button" data-fig="0.0625">SEMIFUSA</button><button type="button" id="cvm-dot">• PUNTILLO</button></div>
   <div class="row"><button type="button" id="cvm-st-copy">COPIAR</button><button type="button" id="cvm-st-paste">PEGAR</button><button type="button" id="cvm-st-up">♯ SUBIR UN SEMITONO</button><button type="button" id="cvm-st-dn">♭ BAJAR UN SEMITONO</button><button type="button" id="cvm-rest-add">＋ AGREGAR SILENCIO</button><button type="button" id="cvm-rest-conv">NOTA ↔ SILENCIO</button><button type="button" id="cvm-tie">⌒ LIGADURA A LA SIGUIENTE</button><button type="button" id="cvm-st-del">🗑 BORRAR NOTA</button></div>
   <div class="row" style="align-items:center;justify-content:space-between"><button type="button" id="cvm-st-prev">◀ ANTERIOR</button><span class="mu" id="cvm-st-pginfo"></span><button type="button" id="cvm-st-next">SIGUIENTE ▶</button></div>
   <canvas id="cvm-staff-cv" style="width:100%;border-radius:12px;border:1px solid var(--bd);touch-action:manipulation;margin-top:6px"></canvas>
@@ -12311,7 +12498,7 @@ function toSec(v){v=String(v).trim();if(v.includes(':'))return v.split(':').map(
 function fmt(s){return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')}
 function nm(m){return NN[mod(m)]+(Math.floor(m/12)-1)}
 function grado(n){const o=Math.floor(n/12),b=BASE[n-12*o];if(o===0)return b;if(o>0)return String(parseInt(b)+7*o)+b.replace(/^\d+/,'');return b+'↓'.repeat(-o)}
-function cvmMakeMelisma(){
+function cvmMakeMelisma(opt){
   const level=+(E('cvm-melisma-level')?.value||2),direction=E('cvm-melisma-dir')?.value||'mix';
   const scale=(SCALES[M.scale]&&SCALES[M.scale][1])||SCALES.major[1];
   const existing=M.notes.filter(n=>!n.r),base=existing.length?existing[Math.max(0,Math.min(existing.length-1,M.sel>=0?M.sel:0))].s:0;
@@ -12327,7 +12514,7 @@ function cvmMakeMelisma(){
   if(direction==='down')offsets=offsets.slice().reverse().map(v=>-v);
   const anchorPitch=base;
   offsets=offsets.map(v=>Math.max(low,Math.min(high,anchorPitch+v)));
-  const durations=level===1?offsets.map(()=>.5):offsets.map((_,i)=>level===2?(i%3===0?.34:.33):.25);
+  const durations=(opt&&opt.fast)?offsets.map((_,i)=>i===offsets.length-1?.5:(level===1?.25:level===2?(1/3):.25)):(level===1?offsets.map(()=>.5):offsets.map((_,i)=>level===2?(i%3===0?.34:.33):.25));
   const totalNew=durations.reduce((a,b)=>a+b,0),room=Math.max(0,160-(M.notes.reduce((a,n)=>a+n.d,0)-(M.notes[M.sel]?.d||0)));
   if(totalNew>room+.001){toast('No hay espacio suficiente: acortá o borrá parte de la secuencia actual.');return}
   M.undo.push(JSON.stringify(M.notes));if(M.undo.length>40)M.undo.shift();
@@ -12336,6 +12523,41 @@ function cvmMakeMelisma(){
   M.sel=0;M.selected=made.map((_,i)=>i);M._pgSel=null;
   refresh();
   const st=E('cvm-melisma-status');if(st)st.textContent='Melisma generado con '+SCALES[M.scale][0]+'. Las notas quedaron editables en la partitura.';
+}
+
+/* Melisma de velocidad con IA: pide a Gemini una corrida rápida en la escala y el rango elegidos; si falla, usa el generador local. */
+async function cvmMakeMelismaAI(){
+  const st=E('cvm-melisma-status'),btn=E('cvm-melisma-ai');
+  const level=+(E('cvm-melisma-level')?.value||2),direction=E('cvm-melisma-dir')?.value||'mix';
+  const scale=(SCALES[M.scale]&&SCALES[M.scale][1])||SCALES.major[1],scName=(SCALES[M.scale]&&SCALES[M.scale][0])||'mayor';
+  const existing=M.notes.filter(n=>!n.r),base=existing.length?existing[Math.max(0,Math.min(existing.length-1,M.sel>=0?M.sel:0))].s:0;
+  const low=Math.max(-24,(M.range?.low??48)-60),high=Math.min(36,(M.range?.high??84)-60);
+  const pcs=new Set(scale.map(v=>((v%12)+12)%12));
+  const nNotes={1:[6,8],2:[9,12],3:[13,20]}[level];
+  const dirTxt={mix:'sube y baja',up:'ascendente',down:'descendente'}[direction];
+  const prompt=`Sos una profesora de canto. Armá un MELISMA de VELOCIDAD (corrida rápida para trabajar agilidad vocal) en la escala "${scName}" (semitonos desde la tónica: ${scale.join(', ')}).
+Reglas: empieza en el semitono ${base} (relativo a la tónica de referencia, 0 = tónica) y todas las notas deben estar entre ${low} y ${high}. Todas las notas deben pertenecer a la escala (clase de altura módulo 12 en {${[...pcs].join(',')}} respecto de la tónica). Movimiento ${dirTxt}, con saltos de grado conjunto o de tercera; evitá saltos mayores a una quinta. Entre ${nNotes[0]} y ${nNotes[1]} notas. Duraciones en pulsos, SOLO de este conjunto: 0.5, 0.25, 0.125, 0.3333 (tresillo). Mayormente notas rápidas (semicorcheas y tresillos), con una nota final más larga (0.5 o 1) de cierre; la suma total debe ser un número entero de pulsos, entre 2 y 6. Que sea musical, con un contorno claro (no al azar).
+Respondé SOLO JSON: {"notas":[{"p":entero,"d":numero}]}`;
+  if(btn){btn.disabled=true;btn.textContent='✨ Pensando…'}
+  if(st)st.textContent='La IA está creando el melisma…';
+  try{
+    const r=await callGeminiJSON(prompt,[],{temperature:.7},'Respondés únicamente JSON válido.');
+    const arr=(r&&r.notas)||[];
+    const okD=[.5,.25,.125,.3333,1];
+    const made=arr.map(n=>({s:Math.round(+n.p),d:+n.d})).filter(n=>Number.isFinite(n.s)&&okD.some(v=>Math.abs(v-n.d)<.01));
+    if(made.length<5||made.length!==arr.length)throw new Error('respuesta inválida');
+    made.forEach(n=>{n.s=Math.max(low,Math.min(high,n.s));while(!pcs.has((((n.s)%12)+12)%12)&&n.s>low)n.s--;if(Math.abs(n.d-.3333)<.01)n.d=1/3});
+    const totalNew=made.reduce((a,n)=>a+n.d,0),room=Math.max(0,160-(M.notes.reduce((a,n)=>a+n.d,0)-(M.notes[M.sel]?.d||0)));
+    if(totalNew>room+.001){toast('No hay espacio suficiente: acortá o borrá parte de la secuencia actual.');return}
+    M.undo.push(JSON.stringify(M.notes));if(M.undo.length>40)M.undo.shift();
+    const notes=made.map(n=>({s:n.s,d:n.d,g:false,l:false,t:'',fl:false,r:false}));
+    if(M.sel>=0&&M.notes[M.sel])M.notes.splice(M.sel,1,...notes);else M.notes=notes;
+    M.sel=0;M.selected=notes.map((_,i)=>i);M._pgSel=null;refresh();
+    if(st)st.textContent='✨ Melisma creado con IA ('+notes.length+' notas, '+totalNew.toFixed(2).replace(/\.?0+$/,'')+' pulsos). Podés editar cada nota.';
+  }catch(e){
+    if(st)st.textContent='No pude usar la IA ('+((e&&e.message)==='NO_KEY'?'falta la API Key de Gemini':((e&&e.message)||'error'))+'): armé uno rápido con el generador de la app.';
+    cvmMakeMelisma({fast:true});
+  }finally{if(btn){btn.disabled=false;btn.textContent='✨ CREAR MELISMA CON IA (velocidad)'}}
 }
 const total=()=>M.notes.reduce((a,n)=>a+n.d,0);
 const minS=()=>{const a=M.notes.filter(n=>!n.r);return a.length?Math.min(...a.map(n=>n.s)):0};
@@ -13250,7 +13472,8 @@ function mount(){
   out.parentNode.insertBefore(host,out);
   [...out.parentNode.children].forEach(c=>{if(c!==host)c.style.display='none'});
   wire();
-  const melismaBtn=E('cvm-melisma-go');if(melismaBtn)melismaBtn.onclick=cvmMakeMelisma;
+  const melismaBtn=E('cvm-melisma-go');if(melismaBtn)melismaBtn.onclick=()=>cvmMakeMelisma();
+  const melismaAi=E('cvm-melisma-ai');if(melismaAi)melismaAi.onclick=cvmMakeMelismaAI;
   const rhythmBtn=E('cvm-rhythm-new');
   if(rhythmBtn)rhythmBtn.onclick=()=>{
     const rh=E('cvm-rhythm-editor');
@@ -13339,18 +13562,157 @@ renderAuthScreen();
 </script>
 
 <script>
-/* ===== RITMO EN CANCIONES + HOJA DOCENTE INDEPENDIENTE ===== */
+/* ===== RITMO EN CANCIONES (asignación a alumnos / niveles / grupos propios) + HOJA DE RUTA DE LA PROFE ===== */
 (function(){
   const $=s=>document.querySelector(s), escx=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const store=()=>getLocalStore(), save=st=>{setLocalStore(st);try{syncPushSoon()}catch(_){}};
+  const store=()=>getLocalStore();
+  const putKey=(k,v)=>{const st=store();st[k]=v;setLocalStore(st)};
   const sid=()=>String(uid||'anon');
   const isCoach=()=>!!(teacher&&!stu);
   const rhythms=()=>store().songRhythms||[];
-  const putRhythms=a=>{const st=store();st.songRhythms=a;save(st)};
-  const cloudPut=async(id,blob)=>{if(typeof radioCloudPut==='function')return radioCloudPut('songrh_'+id,blob)};
+  const groups=()=>store().studentGroups||[];
+  const stuName=id=>{const p=(RO||{})[id]||{};return((p.name||'Alumno')+' '+(p.surname||'')).trim()};
+  const cloudPut=async(id,blob,cb)=>(typeof radioCloudPut==='function')?radioCloudPut('songrh_'+id,blob,cb):false;
   const cloudGet=async id=>typeof radioCloudGet==='function'?radioCloudGet('songrh_'+id):null;
-  const getAudio=async id=>{try{const x=await GYMDB.get('radio:songrh_'+id);if(x?.blob)return x.blob}catch(_){}const b=await cloudGet(id);if(b)try{await GYMDB.put({id:'radio:songrh_'+id,blob:b,mime:b.type,name:'RITMO'})}catch(_){}return b};
-  function assigned(r){return !!(r.all||((r.students||[]).includes(sid()))||((r.levels||[]).includes(String(typeof lvl==='function'?lvl()+1:1))))}
+  const getAudio=async id=>{try{const x=await GYMDB.get('radio:songrh_'+id);if(x&&x.blob)return x.blob}catch(_){}const b=await cloudGet(id);if(b)try{await GYMDB.put({id:'radio:songrh_'+id,blob:b,mime:b.type,name:'RITMO'})}catch(_){}return b};
+
+  /* Sube a la nube, ya mismo, lo que la profe acaba de guardar (sin esperar los 3 s de agrupado) */
+  async function pushKeys(keys){
+    if(!(USE_CLOUD&&FB_DB))return{ok:false,reason:'La nube no está activa en este dispositivo.'};
+    if(!isCoach())return{ok:false,reason:'Solo la profe sincroniza.'};
+    try{
+      const st=store(),ts=syncTs();
+      for(const k of keys){const json=JSON.stringify(st[k]===undefined?[]:st[k]);ts[k]=await cloudPutBig('shared_'+k,json);_SY.last[k]=json}
+      localStorage.setItem('GYM_SYNC_TS',JSON.stringify(ts));
+      return{ok:true};
+    }catch(e){return{ok:false,reason:(e&&e.message)||String(e)}}
+  }
+
+  /* ---------- ¿lo ve este alumno? ---------- */
+  function myLevels(){
+    const set=new Set();
+    try{set.add(lvl()+1)}catch(_){}
+    try{if(RS&&RS.lv!=null)set.add((+RS.lv||0)+1)}catch(_){}
+    return set;
+  }
+  function reaches(r,id,roLv){
+    if(r.all)return true;
+    if((r.students||[]).map(String).includes(String(id)))return true;
+    if((r.levels||[]).some(x=>+x===roLv))return true;
+    const gs=groups();
+    return (r.groups||[]).some(gid=>{const g=gs.find(x=>x.id===gid);return g&&(g.students||[]).map(String).includes(String(id))});
+  }
+  function assigned(r){
+    if(r.audio==='local')return false; /* el audio todavía no llegó a la nube */
+    if(r.all)return true;
+    const me=sid();
+    if((r.students||[]).map(String).includes(me))return true;
+    const L=myLevels();
+    if((r.levels||[]).some(x=>L.has(+x)))return true;
+    const gs=groups();
+    return (r.groups||[]).some(gid=>{const g=gs.find(x=>x.id===gid);return g&&(g.students||[]).map(String).includes(me)});
+  }
+  function whoText(r){
+    if(r.all)return'Todos los alumnos';
+    const parts=[];
+    if((r.levels||[]).length)parts.push((r.levels||[]).map(n=>'Nivel '+n+' · '+(LV[n-1]||'')).join(', '));
+    const gs=groups(),gn=(r.groups||[]).map(id=>{const g=gs.find(x=>x.id===id);return g?g.name:null}).filter(Boolean);
+    if(gn.length)parts.push('Grupo'+(gn.length>1?'s':'')+': '+gn.join(', '));
+    const sn=(r.students||[]).map(stuName);
+    if(sn.length)parts.push(sn.length<=3?'Alumno'+(sn.length>1?'s':'')+': '+sn.join(', '):sn.length+' alumnos individuales');
+    return parts.join(' · ')||'Sin asignar';
+  }
+
+  /* ---------- selector de destinatarios ---------- */
+  function audienceUI(host,init){
+    init=init||{};
+    const roster=Object.entries(RO||{});
+    host.innerHTML=`<label class="rcl" style="display:flex;margin:6px 0"><input type="checkbox" data-a="all"> <b>Todos los alumnos</b></label>
+      <div class="mu">Niveles (uno o varios): lo ve cualquier alumno que esté en ese nivel</div>
+      <div class="row" data-a="levels">${LV.map((x,i)=>`<label class="rcl"><input type="checkbox" value="${i+1}"> Nivel ${i+1} · ${escx(x)}</label>`).join('')}</div>
+      <div class="mu" style="margin-top:8px">Grupos propios</div>
+      <div data-a="groups"></div>
+      <div class="row"><button type="button" data-a="newgroup">＋ Crear grupo con los alumnos tildados abajo</button></div>
+      <div class="mu" style="margin-top:8px">Alumnos individuales (uno o varios)</div>
+      <div class="row"><input type="search" data-a="q" placeholder="🔍 Buscar alumno…" style="flex:1;min-width:140px"><button type="button" data-a="stall">Todos</button><button type="button" data-a="stnone">Ninguno</button></div>
+      <div data-a="students" style="max-height:190px;overflow:auto;border:1px solid var(--bd);border-radius:12px;padding:6px 8px"></div>
+      <div class="mu" data-a="sum" style="margin-top:8px;font-weight:700"></div>`;
+    const q=a=>host.querySelector('[data-a="'+a+'"]');
+    const allCb=q('all'),lvBox=q('levels'),grBox=q('groups'),stBox=q('students'),sum=q('sum');
+    const stH=q('students');
+    stH.innerHTML=roster.map(([id,p])=>`<label class="rcl" data-q="${escx(stuName(id).toLowerCase())}" style="display:flex;margin:3px 0"><input type="checkbox" value="${escx(id)}"> ${escx(stuName(id))} <span class="mu">· ${escx(LV[p.lv||0]||'')}</span></label>`).join('')||'<span class="mu">Todavía no hay alumnos cargados.</span>';
+    const checkedIn=(box)=>[...box.querySelectorAll('input:checked')].map(x=>x.value);
+    const drawGroups=(sel)=>{
+      const keep=new Set(sel||checkedIn(grBox));grBox.innerHTML='';
+      const gs=groups();
+      if(!gs.length){grBox.innerHTML='<span class="mu">Todavía no creaste grupos. Tildá alumnos abajo y tocá “Crear grupo”.</span>';return}
+      gs.forEach(g=>{
+        const row=document.createElement('div');row.className='row';row.style.cssText='align-items:center;margin:2px 0';
+        row.innerHTML=`<label class="rcl" style="flex:1"><input type="checkbox" value="${escx(g.id)}"${keep.has(g.id)?' checked':''}> 👥 ${escx(g.name)} <span class="mu">(${(g.students||[]).length} alumnos)</span></label>`;
+        const del=document.createElement('button');del.type='button';del.textContent='✕';del.title='Eliminar grupo';del.style.cssText='padding:2px 10px;min-height:30px';
+        del.onclick=()=>{if(!confirm('¿Eliminar el grupo “'+g.name+'”? Los ejercicios asignados a este grupo dejarán de llegar a sus integrantes.'))return;putKey('studentGroups',groups().filter(x=>x.id!==g.id));pushKeys(['studentGroups']);drawGroups();refresh()};
+        row.append(del);grBox.append(row);
+      });
+    };
+    const count=()=>{
+      const v=get(),r={all:v.all,levels:v.levels.map(Number),students:v.students,groups:v.groups};
+      return roster.filter(([id,p])=>reaches(r,id,(p.lv||0)+1)).length;
+    };
+    const refresh=()=>{
+      const v=get();
+      if(!v.all&&!v.levels.length&&!v.students.length&&!v.groups.length){sum.textContent='Todavía no elegiste a nadie.';return}
+      sum.textContent='Lo verán: '+whoText(v)+' · llega a '+count()+' alumno'+(count()===1?'':'s')+' hoy.';
+    };
+    function get(){
+      const all=allCb.checked;
+      return{all,levels:all?[]:checkedIn(lvBox).map(Number),students:all?[]:checkedIn(stBox),groups:all?[]:checkedIn(grBox)};
+    }
+    host.addEventListener('change',e=>{
+      const t=e.target;if(!(t&&t.matches&&t.matches('input[type=checkbox]')))return;
+      if(t===allCb){if(allCb.checked)host.querySelectorAll('[data-a=levels] input,[data-a=groups] input,[data-a=students] input').forEach(x=>x.checked=false)}
+      else if(t.checked)allCb.checked=false;
+      refresh();
+    });
+    q('q').oninput=()=>{const t=q('q').value.trim().toLowerCase();stBox.querySelectorAll('label').forEach(l=>l.style.display=(!t||(l.dataset.q||'').includes(t))?'flex':'none')};
+    q('stall').onclick=()=>{allCb.checked=false;stBox.querySelectorAll('label').forEach(l=>{if(l.style.display!=='none'){const i=l.querySelector('input');if(i)i.checked=true}});refresh()};
+    q('stnone').onclick=()=>{stBox.querySelectorAll('input').forEach(c=>c.checked=false);refresh()};
+    q('newgroup').onclick=()=>{
+      const ids=checkedIn(stBox);
+      if(!ids.length){toast('Primero tildá, en la lista de abajo, los alumnos que van a formar el grupo.',5000);return}
+      const name=(prompt('Nombre del nuevo grupo (por ejemplo: MARTES 18 HS):')||'').trim().toUpperCase();if(!name)return;
+      const g={id:'g'+Date.now().toString(36),name,students:ids};
+      putKey('studentGroups',[...groups(),g]);pushKeys(['studentGroups']);
+      stBox.querySelectorAll('input').forEach(c=>c.checked=false);
+      const sel=new Set(checkedIn(grBox));sel.add(g.id);allCb.checked=false;drawGroups([...sel]);refresh();
+      toast('Grupo “'+name+'” creado con '+ids.length+' alumno'+(ids.length===1?'':'s')+' ✅',4500);
+    };
+    /* valores iniciales */
+    allCb.checked=!!init.all;
+    lvBox.querySelectorAll('input').forEach(c=>c.checked=(init.levels||[]).map(Number).includes(+c.value));
+    stBox.querySelectorAll('input').forEach(c=>c.checked=(init.students||[]).map(String).includes(c.value));
+    drawGroups(init.groups||[]);refresh();
+    return{get,valid(){const v=get();return v.all||v.levels.length||v.students.length||v.groups.length}};
+  }
+
+  /* ---------- categorías ---------- */
+  function catsUI(host,init){
+    const base=()=>[...new Set(['RÍTMICOS',...(store().exerciseCategories||[]),...((typeof ALL==='function'?ALL():[]).map(x=>x.cat)),...(init||[])].filter(Boolean))];
+    const draw=()=>{const keep=new Set([...host.querySelectorAll('[data-c=list] input:checked')].map(x=>x.value));
+      host.querySelector('[data-c=list]').innerHTML=base().map(c=>`<label class="rcl"><input type="checkbox" value="${escx(c)}"${(keep.has(c)||(!keep.size&&(init||[]).includes(c)))?' checked':''}> ${escx(c)}</label>`).join('')};
+    host.innerHTML='<div class="row" data-c="list"></div><div class="row"><input data-c="new" placeholder="Nueva categoría (se crea y se tilda)" style="flex:1;min-width:150px"><button type="button" data-c="add">＋ Agregar categoría</button></div>';
+    draw();
+    host.querySelector('[data-c=add]').onclick=()=>{
+      const inp=host.querySelector('[data-c=new]'),name=inp.value.trim().toUpperCase();if(!name)return;
+      putKey('exerciseCategories',[...new Set([...(store().exerciseCategories||[]),name])]);
+      init=[...(init||[]),name];
+      const had=[...host.querySelectorAll('[data-c=list] input')].find(x=>x.value===name);
+      if(had)had.checked=true;else{draw();[...host.querySelectorAll('[data-c=list] input')].forEach(x=>{if(x.value===name)x.checked=true})}
+      inp.value='';
+    };
+    return{get:()=>[...host.querySelectorAll('[data-c=list] input:checked')].map(x=>x.value)};
+  }
+
+  /* ---------- tarjeta de la profe ---------- */
   function mountTeacherSongRhythm(){
     if(!isCoach())return;const sec=$('#t-nuev');if(!sec||$('#song-rhythm-teacher'))return;
     const card=document.createElement('div');card.id='song-rhythm-teacher';card.className='card';card.style.cssText='margin:14px 0;background:var(--a2)';
@@ -13359,54 +13721,220 @@ renderAuthScreen();
       <label>Archivo de audio<input id="sr-file" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg"></label><div id="sr-file-info" class="mu">Todavía no hay audio.</div><audio id="sr-preview" controls style="width:100%;margin:6px 0"></audio><div class="row"><button type="button" id="sr-mark-start">Marcar inicio desde el audio</button><button type="button" id="sr-mark-end">Marcar final desde el audio</button><button type="button" id="sr-preview-range">▶ Previsualizar fragmento</button></div>
       <div class="row"><label>BPM<input id="sr-bpm" type="number" min="40" max="240" value="100"></label><label>Compás<select id="sr-meter"><option value="4">4/4</option><option value="3">3/4</option><option value="2">2/4</option></select></label><button type="button" id="sr-detect">Detectar BPM aproximado</button></div>
       <div class="row"><label>Inicio (segundos)<input id="sr-start" type="number" min="0" step="0.1" value="0"></label><label>Fin (segundos)<input id="sr-end" type="number" min="0" step="0.1" placeholder="Duración completa"></label></div>
-      <div class="teo-block"><b>Asignación</b><label class="rcl" style="display:flex;margin:6px 0"><input id="sr-all" type="checkbox" checked> Todos los alumnos</label>
-      <div class="mu">Niveles / grupos (podés elegir uno o varios)</div><div class="row" id="sr-levels">${(LV||[]).map((x,i)=>`<label class="rcl"><input type="checkbox" value="${i+1}"> Nivel ${i+1} · ${escx(x)}</label>`).join('')}</div>
-      <details><summary>Alumnos individuales (uno o varios)</summary><div id="sr-students" style="max-height:180px;overflow:auto"></div></details>
-      <div class="mu" style="margin-top:8px">Categorías (podés elegir varias)</div><div class="row" id="sr-categories">${[...new Set(['RÍTMICOS',...(store().exerciseCategories||[]),...(store().exercises||[]).flatMap(x=>x.cats||[x.cat]).filter(Boolean)])].map(c=>`<label class="rcl"><input type="checkbox" value="${escx(c)}" ${String(c).toUpperCase()==='RÍTMICOS'?'checked':''}> ${escx(c)}</label>`).join('')}</div>
-      <div class="row"><input id="sr-new-category" placeholder="Nueva categoría"><button type="button" id="sr-add-category">＋ Agregar categoría</button></div></div>
+      <div class="teo-block"><b>Asignación</b><div class="mu">Elegí a quién le llega: a todos, a uno o varios niveles, a un grupo que armes vos o a alumnos puntuales. Podés combinar todo.</div><div id="sr-aud"></div>
+      <div class="mu" style="margin-top:10px"><b>Categorías</b> en las que aparece el ejercicio (una o varias; podés crear una nueva)</div><div id="sr-cats"></div></div>
       <div class="row"><button type="button" class="p" id="sr-save">GUARDAR EJERCICIO</button><span id="sr-status" class="mu"></span></div><hr><h3>Ejercicios guardados</h3><div id="sr-list"></div>`;
-    sec.append(card);let selectedFile=null,duration=0,previewURL=null;
-    const file=card.querySelector('#sr-file'),info=card.querySelector('#sr-file-info'),preview=card.querySelector('#sr-preview');
-    file.onchange=async()=>{selectedFile=file.files?.[0]||null;if(!selectedFile)return;if(selectedFile.size>12*1024*1024){info.textContent='El archivo supera 12 MB. Comprimilo o exportalo como MP3.';selectedFile=null;file.value='';return}try{const AC=window.AudioContext||window.webkitAudioContext,c=new AC(),b=await c.decodeAudioData(await selectedFile.arrayBuffer());duration=b.duration;card.querySelector('#sr-end').value=duration.toFixed(2);info.textContent=selectedFile.name+' · '+duration.toFixed(1)+' s · '+(selectedFile.size/1048576).toFixed(1)+' MB';if(previewURL)URL.revokeObjectURL(previewURL);previewURL=URL.createObjectURL(selectedFile);preview.src=previewURL;await c.close()}catch(e){info.textContent='No pude leer el audio. Probá MP3 o WAV.'}};
-    card.querySelector('#sr-mark-start').onclick=()=>{if(!preview.src)return;card.querySelector('#sr-start').value=preview.currentTime.toFixed(2)};
-    card.querySelector('#sr-mark-end').onclick=()=>{if(!preview.src)return;card.querySelector('#sr-end').value=preview.currentTime.toFixed(2)};
-    card.querySelector('#sr-preview-range').onclick=()=>{if(!preview.src)return;const a=Math.max(0,+card.querySelector('#sr-start').value||0),b=Math.min(duration,+card.querySelector('#sr-end').value||duration);if(b<=a){toast('El final debe ser posterior al inicio.');return}preview.currentTime=a;preview.play().catch(()=>{});preview.ontimeupdate=()=>{if(preview.currentTime>=b){preview.pause();preview.ontimeupdate=null}}};
-    const stHost=card.querySelector('#sr-students');Object.entries(RO||{}).forEach(([id,p])=>{const l=document.createElement('label');l.className='rcl';l.style.display='block';l.innerHTML=`<input type="checkbox" value="${escx(id)}"> ${escx(((p.name||'Alumno')+' '+(p.surname||'')).trim())}`;stHost.append(l)});
-    card.querySelector('#sr-all').onchange=e=>{if(e.target.checked){card.querySelectorAll('#sr-levels input,#sr-students input').forEach(x=>x.checked=false)}};
-    card.querySelector('#sr-levels').onchange=e=>{if(e.target.matches('input')&&e.target.checked)card.querySelector('#sr-all').checked=false};
-    stHost.onchange=e=>{if(e.target.matches('input')&&e.target.checked)card.querySelector('#sr-all').checked=false};
-    card.querySelector('#sr-add-category').onclick=()=>{const input=card.querySelector('#sr-new-category'),name=input.value.trim().toUpperCase();if(!name)return;const cats=card.querySelector('#sr-categories');if([...cats.querySelectorAll('input')].some(x=>x.value===name)){cats.querySelector(`input[value="${CSS.escape(name)}"]`).checked=true;input.value='';return}const label=document.createElement('label');label.className='rcl';label.innerHTML=`<input type="checkbox" checked value="${escx(name)}"> ${escx(name)}`;cats.append(label);input.value=''};
-    card.querySelector('#sr-detect').onclick=async()=>{if(!selectedFile){toast('Cargá primero un audio.');return}const AC=window.AudioContext||window.webkitAudioContext,c=new AC();try{const b=await c.decodeAudioData(await selectedFile.arrayBuffer()),a=b.getChannelData(0),sr=b.sampleRate,hop=Math.max(256,Math.floor(sr*.01)),env=[];for(let i=0;i<a.length;i+=hop){let e=0;for(let j=i;j<Math.min(a.length,i+hop);j++)e+=a[j]*a[j];env.push(Math.sqrt(e/Math.min(hop,a.length-i)))}const d=env.map((v,i)=>Math.max(0,v-(env[i-1]||0))),min=Math.floor(60/(240*.01)),max=Math.floor(60/(40*.01));let best=0,lagBest=0;for(let lag=min;lag<=max;lag++){let score=0;for(let i=lag;i<d.length;i++)score+=d[i]*d[i-lag];if(score>best){best=score;lagBest=lag}}if(lagBest){let bpm=Math.round(6000/(lagBest*1));while(bpm<65)bpm*=2;while(bpm>190)bpm/=2;card.querySelector('#sr-bpm').value=Math.round(bpm);card.querySelector('#sr-status').textContent='BPM estimado: '+Math.round(bpm)+'. Verificalo escuchando; la detección es aproximada.'}else card.querySelector('#sr-status').textContent='No pude estimar el BPM; ingresalo manualmente.'}catch(e){card.querySelector('#sr-status').textContent='Error al analizar el audio.'}finally{c.close()}};
-    const drawList=()=>{const host=card.querySelector('#sr-list');host.innerHTML='';rhythms().forEach(r=>{const row=document.createElement('div');row.className='ex';row.innerHTML=`<span><b>${escx(r.name)}</b><div class="mu">${r.bpm} BPM · ${r.meter}/4 · ${r.duration?.toFixed?.(1)||'?'} s</div></span>`;const del=document.createElement('button');del.textContent='Eliminar';del.onclick=async()=>{if(!confirm('¿Eliminar este ejercicio?'))return;putRhythms(rhythms().filter(x=>x.id!==r.id));try{await GYMDB.del('radio:songrh_'+r.id)}catch(_){}drawList()};row.append(del);host.append(row)})};drawList();
-    card.querySelector('#sr-save').onclick=async()=>{const status=card.querySelector('#sr-status'),name=card.querySelector('#sr-name').value.trim();if(!selectedFile||!name){status.textContent='Ingresá un nombre y cargá el audio.';return}const id='sr'+Date.now().toString(36),start=Math.max(0,+card.querySelector('#sr-start').value||0),end=Math.min(duration||1,+card.querySelector('#sr-end').value||duration||1);if(end<=start){status.textContent='El final debe ser posterior al inicio.';return}const students=[...stHost.querySelectorAll('input:checked')].map(x=>x.value),levels=[...card.querySelectorAll('#sr-levels input:checked')].map(x=>x.value),cats=[...card.querySelectorAll('#sr-categories input:checked')].map(x=>x.value),all=card.querySelector('#sr-all').checked;if(!cats.length){status.textContent='Elegí al menos una categoría.';return}if(!all&&!students.length&&!levels.length){status.textContent='Elegí todos los alumnos, uno o varios niveles/grupos o alumnos individuales.';return}const rec={id,name,bpm:Math.max(40,Math.min(240,+card.querySelector('#sr-bpm').value||100)),meter:+card.querySelector('#sr-meter').value,start,end,duration,all,students,levels,cats,created:Date.now(),owner:sid()};try{await GYMDB.put({id:'radio:songrh_'+id,blob:selectedFile,mime:selectedFile.type,name:'RITMO'});await cloudPut(id,selectedFile);putRhythms([...rhythms(),rec]);status.textContent='Ejercicio guardado.';selectedFile=null;file.value='';info.textContent='Audio guardado como '+name;drawList()}catch(e){status.textContent='No se pudo guardar el audio: '+(e.message||e)}};
+    sec.append(card);
+    let selectedFile=null,duration=0,previewURL=null;
+    const q=s=>card.querySelector(s);
+    const file=q('#sr-file'),info=q('#sr-file-info'),preview=q('#sr-preview'),status=q('#sr-status');
+    const aud=audienceUI(q('#sr-aud'),{all:true}),cats=catsUI(q('#sr-cats'),['RÍTMICOS']);
+    file.onchange=async()=>{selectedFile=file.files&&file.files[0]||null;if(!selectedFile)return;if(selectedFile.size>12*1024*1024){info.textContent='El archivo supera 12 MB. Comprimilo o exportalo como MP3.';selectedFile=null;file.value='';return}try{const AC=window.AudioContext||window.webkitAudioContext,c=new AC(),b=await c.decodeAudioData(await selectedFile.arrayBuffer());duration=b.duration;q('#sr-end').value=duration.toFixed(2);info.textContent=selectedFile.name+' · '+duration.toFixed(1)+' s · '+(selectedFile.size/1048576).toFixed(1)+' MB';if(previewURL)URL.revokeObjectURL(previewURL);previewURL=URL.createObjectURL(selectedFile);preview.src=previewURL;await c.close()}catch(e){info.textContent='No pude leer el audio. Probá MP3 o WAV.';selectedFile=null}};
+    q('#sr-mark-start').onclick=()=>{if(!preview.src)return;q('#sr-start').value=preview.currentTime.toFixed(2)};
+    q('#sr-mark-end').onclick=()=>{if(!preview.src)return;q('#sr-end').value=preview.currentTime.toFixed(2)};
+    q('#sr-preview-range').onclick=()=>{if(!preview.src)return;const a=Math.max(0,+q('#sr-start').value||0),b=Math.min(duration,+q('#sr-end').value||duration);if(b<=a){toast('El final debe ser posterior al inicio.');return}preview.currentTime=a;preview.play().catch(()=>{});preview.ontimeupdate=()=>{if(preview.currentTime>=b){preview.pause();preview.ontimeupdate=null}}};
+    q('#sr-detect').onclick=async()=>{if(!selectedFile){toast('Cargá primero un audio.');return}const AC=window.AudioContext||window.webkitAudioContext,c=new AC();try{const b=await c.decodeAudioData(await selectedFile.arrayBuffer()),a=b.getChannelData(0),sr=b.sampleRate,hop=Math.max(256,Math.floor(sr*.01)),env=[];for(let i=0;i<a.length;i+=hop){let e=0;for(let j=i;j<Math.min(a.length,i+hop);j++)e+=a[j]*a[j];env.push(Math.sqrt(e/Math.min(hop,a.length-i)))}const d=env.map((v,i)=>Math.max(0,v-(env[i-1]||0))),min=Math.floor(60/(240*.01)),max=Math.floor(60/(40*.01));let best=0,lagBest=0;for(let lag=min;lag<=max;lag++){let score=0;for(let i=lag;i<d.length;i++)score+=d[i]*d[i-lag];if(score>best){best=score;lagBest=lag}}if(lagBest){let bpm=Math.round(6000/(lagBest*1));while(bpm<65)bpm*=2;while(bpm>190)bpm/=2;q('#sr-bpm').value=Math.round(bpm);status.textContent='BPM estimado: '+Math.round(bpm)+'. Verificalo escuchando; la detección es aproximada.'}else status.textContent='No pude estimar el BPM; ingresalo manualmente.'}catch(e){status.textContent='Error al analizar el audio.'}finally{c.close()}};
+
+    /* ----- lista de ejercicios guardados (con cambio de asignación) ----- */
+    const drawList=()=>{
+      const host=q('#sr-list');host.innerHTML='';
+      const list=rhythms();
+      if(!list.length){host.innerHTML='<p class="mu">Todavía no guardaste ejercicios de ritmo en canciones.</p>';return}
+      list.forEach(r=>{
+        const row=document.createElement('div');row.className='ex';row.style.cssText='display:block';
+        row.innerHTML=`<div><b>${escx(r.name)}</b><div class="mu">${r.bpm} BPM · ${r.meter}/4 · ${r.duration&&r.duration.toFixed?r.duration.toFixed(1):'?'} s</div><div class="mu">👥 ${escx(whoText(r))}</div><div class="mu">📁 ${escx((r.cats||[]).join(', ')||'—')}</div>${r.audio==='local'?'<div class="mu" style="color:#b91c1c;font-weight:800">⚠ El audio no llegó a la nube: los alumnos todavía no ven este ejercicio.</div>':''}</div>`;
+        const bx=document.createElement('div');bx.className='row';bx.style.marginTop='6px';
+        if(r.audio==='local'){const b=mk('button','☁️ Reintentar subida del audio',async()=>{b.disabled=true;b.textContent='Subiendo…';let blob=null;try{const x=await GYMDB.get('radio:songrh_'+r.id);blob=x&&x.blob}catch(_){}if(!blob){toast('No encuentro el audio en este dispositivo. Eliminá el ejercicio y volvé a cargarlo.',6000);drawList();return}try{await cloudPut(r.id,blob,(a,n)=>{b.textContent='Subiendo… '+Math.round(a/n*100)+'%'});putKey('songRhythms',rhythms().map(x=>x.id===r.id?(delete x.audio,x):x));const res=await pushKeys(['songRhythms']);status.textContent=res.ok?'✅ Audio subido: el ejercicio ya les llega a los alumnos.':'Audio subido. Pendiente de sincronizar la lista: '+res.reason}catch(e){toast('Sigue sin subirse: '+((e&&e.message)||'error de red'),6000)}drawList()},'p');bx.append(b)}
+        const edit=mk('button','👥 Cambiar asignación / categorías',()=>{
+          if(row.querySelector('.sr-edit')){row.querySelector('.sr-edit').remove();return}
+          const box=document.createElement('div');box.className='card sr-edit';box.style.cssText='margin-top:8px;background:var(--cd)';
+          box.innerHTML='<div id="ed-aud"></div><div class="mu" style="margin-top:8px"><b>Categorías</b></div><div id="ed-cats"></div><div class="row"><button type="button" class="p" id="ed-ok">GUARDAR CAMBIOS</button><button type="button" id="ed-no">Cancelar</button><span class="mu" id="ed-st"></span></div>';
+          row.append(box);
+          const a2=audienceUI(box.querySelector('#ed-aud'),r),c2=catsUI(box.querySelector('#ed-cats'),r.cats||[]);
+          box.querySelector('#ed-no').onclick=()=>box.remove();
+          box.querySelector('#ed-ok').onclick=async()=>{
+            const st2=box.querySelector('#ed-st');
+            if(!a2.valid()){st2.textContent='Elegí a quién le llega.';return}
+            const cs=c2.get();if(!cs.length){st2.textContent='Elegí al menos una categoría.';return}
+            const v=a2.get();
+            putKey('songRhythms',rhythms().map(x=>x.id===r.id?{...x,all:v.all,levels:v.levels,students:v.students,groups:v.groups,cats:cs}:x));
+            st2.textContent='Guardando…';
+            const res=await pushKeys(['songRhythms','studentGroups','exerciseCategories']);
+            status.textContent=res.ok?'✅ Asignación actualizada y sincronizada.':'Asignación guardada en este dispositivo. No pude sincronizar con la nube: '+res.reason;
+            drawList();
+          };
+        });
+        bx.append(edit);
+        const del=mk('button','Eliminar',async()=>{if(!confirm('¿Eliminar este ejercicio?'))return;putKey('songRhythms',rhythms().filter(x=>x.id!==r.id));try{await GYMDB.del('radio:songrh_'+r.id)}catch(_){}await pushKeys(['songRhythms']);drawList()});
+        bx.append(del);row.append(bx);host.append(row);
+      });
+    };
+    drawList();
+
+    /* ----- GUARDAR ----- */
+    let saving=false;
+    q('#sr-save').onclick=async()=>{
+      if(saving)return;
+      const name=q('#sr-name').value.trim();
+      if(!name){status.textContent='Escribí el nombre del ejercicio.';return}
+      if(!selectedFile){status.textContent='Cargá el archivo de audio.';return}
+      const start=Math.max(0,+q('#sr-start').value||0),end=Math.min(duration||1,+q('#sr-end').value||duration||1);
+      if(end<=start){status.textContent='El final debe ser posterior al inicio.';return}
+      if(!aud.valid()){status.textContent='Elegí a quién se lo asignás: todos los alumnos, uno o varios niveles, un grupo o alumnos individuales.';return}
+      const cs=cats.get();if(!cs.length){status.textContent='Elegí al menos una categoría (o creá una nueva).';return}
+      const v=aud.get(),id='sr'+Date.now().toString(36);
+      const rec={id,name,bpm:Math.max(40,Math.min(240,+q('#sr-bpm').value||100)),meter:+q('#sr-meter').value,start,end,duration,all:v.all,students:v.students,levels:v.levels,groups:v.groups,cats:cs,created:Date.now(),owner:sid()};
+      const btn=q('#sr-save'),old=btn.textContent;saving=true;btn.disabled=true;btn.textContent='Guardando…';
+      try{
+        status.textContent='Guardando el audio en este dispositivo…';
+        try{await GYMDB.put({id:'radio:songrh_'+id,blob:selectedFile,mime:selectedFile.type,name:'RITMO'})}
+        catch(e){throw new Error('No se pudo guardar el audio en este dispositivo ('+((e&&e.message)||'almacenamiento lleno')+').')}
+        const cloudOn=!!(USE_CLOUD&&FB_DB);
+        if(cloudOn)rec.audio='local';           /* hasta que el audio llegue a la nube los alumnos no lo ven */
+        putKey('songRhythms',[...rhythms(),rec]);
+        putKey('exerciseCategories',[...new Set([...(store().exerciseCategories||[]),...cs])]);
+        let msg;
+        if(cloudOn){
+          try{
+            await cloudPut(id,selectedFile,(a,n)=>{status.textContent='Subiendo el audio a la nube… '+Math.round(a/n*100)+'%'});
+            putKey('songRhythms',rhythms().map(x=>x.id===id?(delete x.audio,x):x));
+            status.textContent='Sincronizando la asignación…';
+            const res=await pushKeys(['songRhythms','studentGroups','exerciseCategories']);
+            msg=res.ok?'✅ Guardado y sincronizado. Lo ven: '+whoText(rec)+'.':'⚠ Guardado y audio subido, pero no pude sincronizar la asignación ('+res.reason+'). Se reintentará sola; si no, volvé a guardar la asignación.';
+          }catch(e){
+            msg='⚠ El ejercicio quedó guardado en este dispositivo, pero el audio no se pudo subir a la nube ('+((e&&e.message)||'error de red')+'). Los alumnos no lo ven hasta que lo subas: usá “Reintentar subida” en la lista de abajo.';
+            await pushKeys(['exerciseCategories']);
+          }
+        }else msg='✅ Guardado en este dispositivo (la nube no está activa). Lo ven: '+whoText(rec)+'.';
+        status.textContent=msg;toast(msg.startsWith('✅')?'Ejercicio guardado ✅':'Ejercicio guardado con una advertencia: leé el mensaje.',6000);
+        selectedFile=null;file.value='';info.textContent='Todavía no hay audio.';q('#sr-name').value='';
+        drawList();
+      }catch(e){status.textContent='NO SE GUARDÓ: '+((e&&e.message)||e)}
+      finally{saving=false;if(btn.isConnected){btn.disabled=false;btn.textContent=old}}
+    };
   }
+
+  /* ---------- lado del alumno ---------- */
   function mountStudentSongRhythms(){
-    if(isCoach())return;const host=$('#rt0');if(!host||$('#song-rhythm-student'))return;const list=rhythms().filter(assigned);if(!list.length)return;
-    const card=document.createElement('div');card.id='song-rhythm-student';card.className='card';card.style.cssText='margin:12px 0;background:var(--a2)';card.innerHTML='<h3>RITMO EN CANCIONES</h3><p class="mu">Escuchá el fragmento y marcá cada pulso con barra espaciadora, mouse o dedo.</p><div id="sr-student-list"></div>';host.append(card);
-    const listHost=card.querySelector('#sr-student-list');list.forEach(r=>{const row=document.createElement('div');row.className='ex';row.append(mk('span',r.name));row.append(mk('button','EMPEZAR',()=>playSongRhythm(r),'p'));listHost.append(row)});
+    if(isCoach())return;
+    ['#rt0','#exl'].forEach(sel=>{
+      const host=$(sel);if(!host)return;
+      host.querySelectorAll('.sr-student-card').forEach(x=>x.remove());
+      const list=rhythms().filter(assigned);if(!list.length)return;
+      const card=document.createElement('div');card.className='card sr-student-card';card.style.cssText='margin:12px 0;background:var(--a2)';
+      card.innerHTML='<h3>RITMO EN CANCIONES</h3><p class="mu">Escuchá el fragmento y marcá cada pulso con barra espaciadora, mouse o dedo.</p>';
+      const lh=document.createElement('div');card.append(lh);
+      list.forEach(r=>{const row=document.createElement('div');row.className='ex';const sp=document.createElement('span');sp.innerHTML='<b>'+escx(r.name)+'</b><div class="mu">'+escx((r.cats||[]).join(' · '))+'</div>';row.append(sp);row.append(mk('button','EMPEZAR',()=>playSongRhythm(r,card),'p'));lh.append(row)});
+      if(sel==='#exl')host.prepend(card);else host.append(card);
+    });
   }
-  async function playSongRhythm(rec){
-    const host=$('#rt0');if(!host)return;const prev=$('#song-rhythm-player');if(prev)prev.remove();const panel=document.createElement('div');panel.id='song-rhythm-player';panel.className='card';panel.style.cssText='margin:12px 0;border:2px solid var(--ac)';panel.innerHTML=`<h3>${escx(rec.name)}</h3><div class="mu">${rec.bpm} BPM · ${rec.meter}/4</div><audio id="sr-audio" controls style="width:100%"></audio><div class="row"><button id="sr-begin" class="p">▶ EMPEZAR Y MARCAR</button><button id="sr-stop">DETENER</button><button id="sr-close">CERRAR</button></div><div id="sr-timeline" style="height:60px;position:relative;background:var(--cd);border-radius:10px;overflow:hidden"></div><div id="sr-result" class="mu"></div><div class="mu">Durante la reproducción mantené la barra espaciadora o tocá el recuadro para marcar los pulsos.</div><div id="sr-hitbox" style="height:85px;border:2px dashed var(--ac);border-radius:12px;display:grid;place-items:center;touch-action:none;user-select:none">TOCÁ / MANTENÉ PARA MARCAR</div>`;host.append(panel);panel.scrollIntoView({behavior:'smooth',block:'center'});
-    let blob=await getAudio(rec.id);if(!blob){panel.querySelector('#sr-result').textContent='No se encontró el audio. La profesora debe sincronizarlo nuevamente.';return}const audio=panel.querySelector('#sr-audio'),url=URL.createObjectURL(blob);audio.src=url;audio.currentTime=rec.start||0;let expected=[],hits=[],active=false,t0=0,raf=0,down=null;const timeline=panel.querySelector('#sr-timeline'),hitbox=panel.querySelector('#sr-hitbox'),result=panel.querySelector('#sr-result');
-    const clean=()=>{active=false;cancelAnimationFrame(raf);document.removeEventListener('keydown',kd);document.removeEventListener('keyup',ku);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);audio.pause();};
-    const paint=()=>{if(!active)return;const now=performance.now()-t0;timeline.innerHTML='';const dur=(rec.end-rec.start)*1000;expected.forEach((t,i)=>{const x=document.createElement('i');x.style.cssText=`position:absolute;left:${Math.max(0,Math.min(99,t/dur*100))}%;top:8px;height:42px;width:3px;background:#ef4444`;timeline.append(x)});hits.forEach(t=>{const x=document.createElement('i');x.style.cssText=`position:absolute;left:${Math.max(0,Math.min(99,t/dur*100))}%;top:30px;height:22px;width:5px;background:#16a34a`;timeline.append(x)});if(now>=dur){finish();return}raf=requestAnimationFrame(paint)};
-    const mark=()=>{if(active)hits.push(performance.now()-t0)};const kd=e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();mark()}};const ku=e=>{if(e.code==='Space')e.preventDefault()};const pd=e=>{e.preventDefault();mark()};const up=()=>{};
-    const finish=()=>{if(!active)return;clean();const tol=150,free=hits.slice();let miss=0;expected.forEach(t=>{let bi=-1,bd=1e9;free.forEach((h,i)=>{const d=Math.abs(h-t);if(d<bd){bd=d;bi=i}});if(bi<0||bd>tol)miss++;else free.splice(bi,1)});const errors=miss+free.length*.7,score=Math.max(1,Math.round((1-errors/Math.max(1,expected.length))*100)/10);result.innerHTML=`<div class="rhy-score">${score.toFixed(1)} / 10</div><b>${score<7?'OOPS! INTENTALO DE NUEVO':'BIEN!!! QUE BUEN RITMO!!!'}</b><div class="mu">Pulsos acertados: ${expected.length-miss}/${expected.length} · Marcas sobrantes: ${free.length}</div>`;const st=store();st.songRhythmAttempts=st.songRhythmAttempts||{};(st.songRhythmAttempts[sid()]=st.songRhythmAttempts[sid()]||[]).push({id:rec.id,name:rec.name,score,at:Date.now(),hits:hits.length,expected:expected.length});save(st);};
-    panel.querySelector('#sr-begin').onclick=async()=>{clean();hits=[];const beat=60000/rec.bpm,dur=(rec.end-rec.start)*1000;expected=[];for(let t=0;t<dur-30;t+=beat)expected.push(t);t0=performance.now()+Math.max(0,rec.meter*beat);active=true;audio.currentTime=rec.start;audio.playbackRate=1;document.addEventListener('keydown',kd);document.addEventListener('keyup',ku);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);hitbox.onpointerdown=pd;const AC=window.AudioContext||window.webkitAudioContext;try{const cx=new AC();for(let i=0;i<rec.meter;i++){const o=cx.createOscillator(),g=cx.createGain(),at=cx.currentTime+i*beat/1000;o.frequency.value=i===0?1100:760;g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(.13,at+.008);g.gain.exponentialRampToValueAtTime(.0001,at+.09);o.connect(g);g.connect(cx.destination);o.start(at);o.stop(at+.1)}setTimeout(()=>cx.close().catch(()=>{}),rec.meter*beat+500)}catch(_){}audio.volume=0;await audio.play().catch(()=>{});const delay=t0-performance.now();if(delay>0)await new Promise(r=>setTimeout(r,delay));if(!active)return;audio.currentTime=rec.start;audio.volume=1;audio.ontimeupdate=()=>{if(audio.currentTime>=rec.end)finish()};paint()};
-    panel.querySelector('#sr-stop').onclick=()=>{clean();result.textContent='Práctica detenida.'};panel.querySelector('#sr-close').onclick=()=>{clean();URL.revokeObjectURL(url);panel.remove()};
+  async function playSongRhythm(rec,card){
+    const host=card.parentElement;if(!host)return;
+    document.querySelectorAll('#song-rhythm-player').forEach(x=>x.remove());
+    const panel=document.createElement('div');panel.id='song-rhythm-player';panel.className='card';panel.style.cssText='margin:12px 0;border:2px solid var(--ac)';
+    panel.innerHTML=`<h3>${escx(rec.name)}</h3><div class="mu">${rec.bpm} BPM · ${rec.meter}/4</div><audio id="sr-audio" controls style="width:100%"></audio><div class="row"><button id="sr-begin" class="p">▶ EMPEZAR Y MARCAR</button><button id="sr-stop">DETENER</button><button id="sr-close">CERRAR</button></div><div id="sr-timeline" style="height:60px;position:relative;background:var(--cd);border-radius:10px;overflow:hidden"></div><div id="sr-result" class="mu"></div><div class="mu">Durante la reproducción mantené la barra espaciadora o tocá el recuadro para marcar los pulsos.</div><div id="sr-hitbox" style="height:85px;border:2px dashed var(--ac);border-radius:12px;display:grid;place-items:center;touch-action:none;user-select:none">TOCÁ / MANTENÉ PARA MARCAR</div>`;
+    card.after(panel);panel.scrollIntoView({behavior:'smooth',block:'center'});
+    const result=panel.querySelector('#sr-result');
+    result.textContent='Cargando el audio…';
+    const blob=await getAudio(rec.id);
+    if(!blob){result.textContent='No pude cargar el audio de este ejercicio. Revisá tu conexión y volvé a abrirlo; si sigue igual, avisale a tu profe.';return}
+    result.textContent='';
+    const audio=panel.querySelector('#sr-audio'),url=URL.createObjectURL(blob);audio.src=url;audio.currentTime=rec.start||0;
+    let expected=[],hits=[],active=false,t0=0,raf=0;
+    const timeline=panel.querySelector('#sr-timeline'),hitbox=panel.querySelector('#sr-hitbox');
+    const clean=()=>{active=false;cancelAnimationFrame(raf);document.removeEventListener('keydown',kd);document.removeEventListener('keyup',ku);audio.pause();};
+    const paint=()=>{if(!active)return;const now=performance.now()-t0;timeline.innerHTML='';const dur=(rec.end-rec.start)*1000;expected.forEach(t=>{const x=document.createElement('i');x.style.cssText=`position:absolute;left:${Math.max(0,Math.min(99,t/dur*100))}%;top:8px;height:42px;width:3px;background:#ef4444`;timeline.append(x)});hits.forEach(t=>{const x=document.createElement('i');x.style.cssText=`position:absolute;left:${Math.max(0,Math.min(99,t/dur*100))}%;top:30px;height:22px;width:5px;background:#16a34a`;timeline.append(x)});if(now>=dur){finish();return}raf=requestAnimationFrame(paint)};
+    const mark=()=>{if(active)hits.push(performance.now()-t0)};
+    const kd=e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();mark()}};const ku=e=>{if(e.code==='Space')e.preventDefault()};
+    const finish=()=>{if(!active)return;clean();const tol=150,free=hits.slice();let miss=0;expected.forEach(t=>{let bi=-1,bd=1e9;free.forEach((h,i)=>{const d=Math.abs(h-t);if(d<bd){bd=d;bi=i}});if(bi<0||bd>tol)miss++;else free.splice(bi,1)});const errors=miss+free.length*.7,score=Math.max(1,Math.round((1-errors/Math.max(1,expected.length))*100)/10);result.innerHTML=`<div class="rhy-score">${score.toFixed(1)} / 10</div><b>${score<7?'OOPS! INTENTALO DE NUEVO':'BIEN!!! QUE BUEN RITMO!!!'}</b><div class="mu">Pulsos acertados: ${expected.length-miss}/${expected.length} · Marcas sobrantes: ${free.length}</div>`;if(score>=7)panel.dataset.pass='1';const st=store();st.songRhythmAttempts=st.songRhythmAttempts||{};(st.songRhythmAttempts[sid()]=st.songRhythmAttempts[sid()]||[]).push({id:rec.id,name:rec.name,score,at:Date.now(),hits:hits.length,expected:expected.length});setLocalStore(st);};
+    panel.querySelector('#sr-begin').onclick=async()=>{clean();hits=[];const beat=60000/rec.bpm,dur=(rec.end-rec.start)*1000;expected=[];for(let t=0;t<dur-30;t+=beat)expected.push(t);t0=performance.now()+Math.max(0,rec.meter*beat);active=true;audio.currentTime=rec.start;audio.playbackRate=1;document.addEventListener('keydown',kd);document.addEventListener('keyup',ku);hitbox.onpointerdown=e=>{e.preventDefault();mark()};const AC=window.AudioContext||window.webkitAudioContext;try{const cx=new AC();for(let i=0;i<rec.meter;i++){const o=cx.createOscillator(),g=cx.createGain(),at=cx.currentTime+i*beat/1000;o.frequency.value=i===0?1100:760;g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(.13,at+.008);g.gain.exponentialRampToValueAtTime(.0001,at+.09);o.connect(g);g.connect(cx.destination);o.start(at);o.stop(at+.1)}setTimeout(()=>cx.close().catch(()=>{}),rec.meter*beat+500)}catch(_){}audio.volume=0;await audio.play().catch(()=>{});const delay=t0-performance.now();if(delay>0)await new Promise(r=>setTimeout(r,delay));if(!active)return;audio.currentTime=rec.start;audio.volume=1;audio.ontimeupdate=()=>{if(audio.currentTime>=rec.end)finish()};paint()};
+    panel.querySelector('#sr-stop').onclick=()=>{clean();result.textContent='Práctica detenida.'};
+    panel.querySelector('#sr-close').onclick=()=>{
+      const pass=panel.dataset.pass==='1';clean();URL.revokeObjectURL(url);panel.remove();
+      /* al cerrar, si salió bien, se tildan en la hoja del día las categorías del ejercicio que el alumno tiene */
+      if(pass&&typeof sectionDone==='function'){try{const secs=SECS();let did=false;(rec.cats||[]).forEach(c=>{if(secs.includes(c)&&!dd().includes(c)){sectionDone(c);did=true}});if(!did)mountStudentSongRhythms()}catch(_){}}
+    };
   }
-  function mountCoachDay(){
-    if(!isCoach())return;const sec=$('#t-gym')||$('#t-alum');if(!sec||$('#coach-day-sheet'))return;const box=document.createElement('div');box.id='coach-day-sheet';box.className='card';box.style.cssText='margin:14px 0;background:var(--a2)';box.innerHTML='<h2>MI ENTRENAMIENTO · PROFESORA</h2><p class="mu">Hoja independiente de la de los alumnos. Se guarda por separado y no modifica sus rachas ni sus porcentajes.</p><div class="row"><input id="cd-new" placeholder="Agregar tarea de entrenamiento"><button id="cd-add" class="p">＋ AGREGAR</button></div><div id="cd-list"></div><div class="big" id="cd-pct">0%</div><label>Notas de práctica<textarea id="cd-notes" rows="3" placeholder="Registro personal de técnica, repertorio o estudio"></textarea></label><button id="cd-save" class="p">GUARDAR NOTAS</button>';
-    sec.append(box);const dayKey=new Date().toISOString().slice(0,10);let data=(store().coachDaySheets||{})[sid()]||{date:dayKey,tasks:[],notes:''};if(data.date!==dayKey)data={date:dayKey,tasks:[],notes:''};
-    const draw=()=>{const h=box.querySelector('#cd-list');h.innerHTML='';data.tasks.forEach((t,i)=>{const l=document.createElement('label');l.className='ex';l.innerHTML=`<span><input type="checkbox" ${t.done?'checked':''} data-i="${i}"> ${escx(t.text)}</span>`;const del=mk('button','×',()=>{data.tasks.splice(i,1);persist();draw()});l.append(del);h.append(l)});h.querySelectorAll('input').forEach(c=>c.onchange=()=>{data.tasks[+c.dataset.i].done=c.checked;persist();draw()});const n=data.tasks.length?Math.round(data.tasks.filter(t=>t.done).length/data.tasks.length*100):0;box.querySelector('#cd-pct').textContent='Progreso: '+n+'%';box.querySelector('#cd-notes').value=data.notes||''};
-    const persist=()=>{const st=store();st.coachDaySheets=st.coachDaySheets||{};st.coachDaySheets[sid()]=data;save(st)};box.querySelector('#cd-add').onclick=()=>{const v=box.querySelector('#cd-new').value.trim();if(!v)return;data.tasks.push({text:v,done:false});box.querySelector('#cd-new').value='';persist();draw()};box.querySelector('#cd-save').onclick=()=>{data.notes=box.querySelector('#cd-notes').value;persist();toast('Hoja personal guardada.')};draw();
+
+  /* ---------- HOJA DE RUTA DE LA PROFE (independiente de la de los alumnos) ---------- */
+  const dayKey=()=>new Date().toISOString().slice(0,10);
+  function coachSheet(){
+    const st=store();st.coachDaySheets=st.coachDaySheets||{};
+    const d=Object.assign({tasks:[],notes:'',pick:null,cats:[],streak:0,days:0,last:'',date:''},st.coachDaySheets[sid()]||{});
+    if(d.date!==dayKey()){d.tasks=(d.tasks||[]).map(t=>({text:t.text,done:false}));d.cats=[];d.date=dayKey()}
+    return d;
   }
+  function coachSave(d){const st=store();st.coachDaySheets=st.coachDaySheets||{};st.coachDaySheets[sid()]=d;setLocalStore(st)}
+  const coachCats=()=>{const all=[...new Set((typeof ALL==='function'?ALL():[]).map(x=>x.cat).filter(Boolean))];return all};
+  window.__coachDone=cat=>{if(!cat)return;const d=coachSheet();if(!d.cats.includes(cat)){d.cats.push(cat);coachSave(d)}};
+  function coachPct(d){
+    const cats=(d.pick||coachCats()).filter(c=>coachCats().includes(c));
+    const total=cats.length+d.tasks.length;if(!total)return 0;
+    return Math.round((cats.filter(c=>d.cats.includes(c)).length+d.tasks.filter(t=>t.done).length)/total*100);
+  }
+  function coachTick(d){
+    if(coachPct(d)>=90&&d.last!==dayKey()){
+      const y=new Date(Date.now()-86400000).toISOString().slice(0,10);
+      d.streak=(d.last===y)?(d.streak||0)+1:1;d.last=dayKey();d.days=(d.days||0)+1;
+      toast('🔥 ¡90% alcanzado! Sumaste el día en tu hoja de ruta.',5000);
+    }
+  }
+  function coachPicker(cat){
+    const list=(typeof ALL==='function'?ALL():[]).filter(x=>x.cat===cat).sort((a,b)=>(+a.lv||1)-(+b.lv||1));
+    if(!list.length){toast('Todavía no hay ejercicios en esta categoría.');return}
+    const ov=document.createElement('div');ov.className='gv-ov';const box=document.createElement('div');
+    const close=()=>ov.remove();
+    box.innerHTML='<h2 style="margin-top:0">'+escx(cat)+'</h2><p class="mu">Elegí qué ejercicio querés practicar:</p>';
+    list.forEach(x=>{const r=document.createElement('div');r.className='ex';r.innerHTML='<div><b>'+escx(x.n)+'</b><div class="mu">Nivel '+escx(String(x.lv||1))+' · '+escx(x.d||'')+'</div></div>';r.append(mk('button','▶ Hacer',()=>{close();window.__fromMiRuta=true;startRun({...x})},'p'));box.append(r)});
+    const cb=mk('button','Cerrar',close);cb.style.marginTop='10px';box.append(cb);ov.append(box);ov.onclick=e=>{if(e.target===ov)close()};document.body.append(ov);
+  }
+  function mountMiRuta(){
+    if(!isCoach())return;const sec=$('#t-miruta');if(!sec)return;
+    const d=coachSheet();
+    const all=coachCats(),picked=(d.pick||all).filter(c=>all.includes(c));
+    const pct=coachPct(d);
+    sec.innerHTML=`<h2>🗺️ MI HOJA DE RUTA · PROFESORA</h2>
+      <p class="mu">Es tu propia hoja del día, igual a la de los alumnos pero <b>independiente</b>: se guarda aparte y no modifica las rachas ni los porcentajes de nadie. Completá al menos el 90% para sumar tu día.</p>
+      <div class="gym-prog"><b>Mi día: ${pct}%</b><div class="pb"><b style="width:${pct}%"></b></div><span class="mu">🔥 Racha: ${d.streak||0} días · Días sumados: ${d.days||0}</span></div>
+      <h3>Mis categorías de hoy</h3><div id="mr-cats"></div>
+      <details style="margin:8px 0"><summary>⚙️ Elegir qué categorías forman mi hoja</summary><div class="row" id="mr-pick" style="margin-top:6px"></div></details>
+      <h3>Mis tareas</h3><div class="row"><input id="mr-new" placeholder="Agregar tarea (técnica, repertorio, estudio…)" style="flex:1;min-width:160px"><button id="mr-add" class="p">＋ AGREGAR</button></div><div id="mr-tasks"></div>
+      <label>Notas de práctica<textarea id="mr-notes" rows="3" placeholder="Registro personal de técnica, repertorio o estudio"></textarea></label><button id="mr-save" class="p">GUARDAR NOTAS</button>`;
+    const q=s=>sec.querySelector(s);
+    const rerender=()=>{coachSave(d);coachTick(d);coachSave(d);mountMiRuta()};
+    const ch=q('#mr-cats');
+    if(!picked.length)ch.innerHTML='<p class="mu">No hay categorías con ejercicios para mostrar.</p>';
+    picked.forEach(c=>{
+      const ok=d.cats.includes(c),row=document.createElement('div');row.className='ex';
+      row.innerHTML=`<span>${ok?'✅':'⬜'} <b>${escx(c)}</b></span>`;
+      const bx=document.createElement('span');bx.style.cssText='display:flex;gap:6px';
+      bx.append(mk('button',ok?'Destildar':'Tildar',()=>{if(ok)d.cats=d.cats.filter(x=>x!==c);else d.cats.push(c);rerender()}));
+      bx.append(mk('button','Practicar',()=>coachPicker(c),'p'));row.append(bx);ch.append(row);
+    });
+    q('#mr-pick').innerHTML=all.map(c=>`<label class="rcl"><input type="checkbox" value="${escx(c)}"${picked.includes(c)?' checked':''}> ${escx(c)}</label>`).join('');
+    q('#mr-pick').onchange=()=>{d.pick=[...q('#mr-pick').querySelectorAll('input:checked')].map(x=>x.value);coachSave(d);mountMiRuta();const det=sec.querySelector('details');if(det)det.open=true};
+    const th=q('#mr-tasks');
+    d.tasks.forEach((t,i)=>{const l=document.createElement('label');l.className='ex';l.innerHTML=`<span><input type="checkbox" ${t.done?'checked':''}> ${escx(t.text)}</span>`;l.querySelector('input').onchange=e=>{t.done=e.target.checked;rerender()};l.append(mk('button','×',()=>{d.tasks.splice(i,1);rerender()}));th.append(l)});
+    q('#mr-add').onclick=()=>{const v=q('#mr-new').value.trim();if(!v)return;d.tasks.push({text:v,done:false});rerender()};
+    q('#mr-new').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();q('#mr-add').click()}};
+    q('#mr-notes').value=d.notes||'';
+    q('#mr-save').onclick=()=>{d.notes=q('#mr-notes').value;coachSave(d);toast('Notas guardadas.')};
+    coachSave(d);
+  }
+  window.mountMiRuta=mountMiRuta;
+
+  /* ---------- enganches ---------- */
   const oldTrain=window.renderTrain;if(typeof oldTrain==='function')window.renderTrain=function(){const r=oldTrain.apply(this,arguments);try{mountStudentSongRhythms()}catch(e){console.error(e)}return r};
-  const oldGym=window.renderGym;if(typeof oldGym==='function')window.renderGym=function(){const r=oldGym.apply(this,arguments);try{mountCoachDay()}catch(e){console.error(e)}return r};
-  const oldAl=window.renderAl;if(typeof oldAl==='function')window.renderAl=function(){const r=oldAl.apply(this,arguments);try{mountCoachDay()}catch(e){console.error(e)}return r};
+  const oldEx=window.renderEx;if(typeof oldEx==='function')window.renderEx=function(){const r=oldEx.apply(this,arguments);try{mountStudentSongRhythms()}catch(e){console.error(e)}return r};
   const oldNv=window.renderNuevaVoc;if(typeof oldNv==='function')window.renderNuevaVoc=function(){const r=oldNv.apply(this,arguments);try{mountTeacherSongRhythm()}catch(e){console.error(e)}return r};
-  const oldTab=window.tabInit;if(typeof oldTab==='function')window.tabInit=function(k){const r=oldTab.apply(this,arguments);try{if(k==='nuev')mountTeacherSongRhythm();if(k==='gym')mountCoachDay();if(k==='train'){if(typeof renderTrain==='function')renderTrain();mountStudentSongRhythms()}}catch(e){console.error(e)}return r};
-  document.addEventListener('DOMContentLoaded',()=>{try{if(isCoach()){mountCoachDay();setTimeout(mountTeacherSongRhythm,0)}else mountStudentSongRhythms()}catch(e){console.error(e)}});
+  const oldTab=window.tabInit;if(typeof oldTab==='function')window.tabInit=function(k){const r=oldTab.apply(this,arguments);try{
+    if(k!=='miruta'&&k!=='ejer')window.__fromMiRuta=false;
+    if(k==='nuev')mountTeacherSongRhythm();
+    if(k==='miruta')mountMiRuta();
+    if(k==='train'){if(typeof renderTrain==='function')renderTrain()}
+    if(k==='ejer'&&!isCoach())mountStudentSongRhythms();
+  }catch(e){console.error(e)}return r};
+  document.addEventListener('DOMContentLoaded',()=>{try{if(isCoach())setTimeout(mountTeacherSongRhythm,0);else mountStudentSongRhythms()}catch(e){console.error(e)}});
 })();
 
 </script>

@@ -6707,11 +6707,57 @@ function saveProSampleForEx(exId, dataUrl){
   st.proSamples[exId] = dataUrl;
   setLocalStore(st);
 }
+/* ===== FAMILIAS: el mismo ejercicio en varios niveles/categorías se ve UNA vez y se edita en todos a la vez ===== */
+function exFamKey(x){
+  if(!x)return "";
+  if(x.fid)return "f:"+x.fid;
+  if(x.k==="rhythm")return "r:"+(x.xid||String(x.id).split("~")[0]);
+  if(x.k==="songRhythm"||x.k==="relax")return "i:"+x.id;
+  const skip={id:1,lv:1,cat:1,cats:1,levels:1,students:1,allLevels:1,xid:1,fid:1};
+  const o={};Object.keys(x).sort().forEach(k=>{if(!skip[k])o[k]=x[k]});
+  try{return "s:"+JSON.stringify(o)}catch(_){return "i:"+x.id}
+}
+/* ids de las otras copias del mismo ejercicio (sameCatOnly: solo las de la misma categoría) */
+function exFamSiblings(exId,sameCatOnly){
+  let all;try{all=ALL()}catch(_){return[]}
+  const me=all.find(x=>x.id===exId);
+  if(!me||me.k==="rhythm"||me.k==="songRhythm"||me.k==="relax")return[];
+  const key=exFamKey(me);
+  return all.filter(x=>x.id!==exId&&x.k===me.k&&exFamKey(x)===key&&(!sameCatOnly||String(x.cat||"")===String(me.cat||""))).map(x=>x.id);
+}
+/* aplica a las otras copias todo lo que cambió, salvo lo propio de cada copia (nivel y categoría) */
+function exFamApply(sibIds,patch){
+  if(!sibIds||!sibIds.length)return;
+  const p=Object.assign({},patch);delete p.lv;delete p.cat;
+  if(!Object.keys(p).length)return;
+  const st=getLocalStore();st.exOvr=Object.assign({},st.exOvr||{});
+  sibIds.forEach(id=>{st.exOvr[id]=Object.assign({},st.exOvr[id]||{},p);OVR[id]=st.exOvr[id]});
+  setLocalStore(st);
+}
+function exFamNote(id){
+  try{
+    const sibs=exFamSiblings(id);if(!sibs.length)return "";
+    const all=ALL(),ids=[id,...sibs],items=ids.map(i=>all.find(x=>x.id===i)).filter(Boolean);
+    items.sort((a,b)=>((+a.lv||1)-(+b.lv||1))||String(a.cat).localeCompare(String(b.cat)));
+    return '<div class="mu" style="margin:6px 0;font-weight:700;background:#fff;border-radius:10px;padding:6px 10px">🔗 Este mismo ejercicio está en '+items.length+' lugares: '+items.map(x=>"Nivel "+(+x.lv||1)+" · "+esc(String(x.cat||""))).join(" | ")+'. Lo que cambies (nombre, notas, descripción…) se aplica en todos a la vez.</div>';
+  }catch(_){return ""}
+}
+/* borra una copia (de la lista de ejercicios, de las fichas de alumnos y su muestra) */
+function exDeleteOne(st,id){
+  if(String(id).startsWith('x'))st.exercises=(st.exercises||[]).filter(x=>'x'+x.id!==id);
+  else if((st.customExercises||[]).some(x=>x.id===id))st.customExercises=(st.customExercises||[]).filter(x=>x.id!==id);
+  else st.deletedExercises=Array.from(new Set([...(st.deletedExercises||[]),id]));
+  if(st.exOvr)delete st.exOvr[id];
+  if(st.proSamples)delete st.proSamples[id];
+  Object.values(st.roster||{}).forEach(r=>{if(Array.isArray(r.customExercises))r.customExercises=r.customExercises.filter(q=>q!==id)});
+}
 function persistExerciseOverride(exId, patch){
+  const _sibs=exFamSiblings(exId);
   OVR[exId] = Object.assign({}, OVR[exId] || {}, patch);
   const st = getLocalStore();
   st.exOvr = Object.assign({}, st.exOvr || {}, { [exId]: OVR[exId] });
   setLocalStore(st);
+  exFamApply(_sibs, patch);
 }
 /* Sube a la nube (ficha del alumno) la lista de ejercicios asignados, para que el alumno la vea desde su celular */
 function exCloudPushRoster(sids){
@@ -6766,6 +6812,9 @@ function openAssignExerciseModal(s){
   wrap.className = "card";
   wrap.style.cssText = "background:var(--a2);border:2px solid var(--ac);margin-bottom:12px;padding:12px";
   const stuOpts = Object.entries(RO).map(([sid, sv]) => `<option value="${esc(sid)}">${esc((sv.name||"Alumno") + " " + (sv.surname||""))}</option>`).join("");
+  const _famAll = ALL();
+  const _famItems = [s.id, ...exFamSiblings(s.id, true)].map(i => _famAll.find(x => x.id === i)).filter(Boolean).sort((a, b) => (+a.lv || 1) - (+b.lv || 1));
+  const famHtml = _famItems.length > 1 ? `<div class="card" style="background:var(--cd);border:2px solid var(--ac);margin:8px 0;padding:10px"><b>🔗 Este ejercicio está en ${_famItems.length} niveles</b><p class="mu" style="margin:4px 0 8px">Es el mismo ejercicio: lo editás una sola vez y el cambio vale para todos. Si querés sacarlo de un nivel:</p><div class="row">${_famItems.map(f => `<button type="button" class="pa-fam-rm" data-id="${esc(f.id)}">✕ Quitar del nivel ${+f.lv || 1}</button>`).join("")}</div></div>` : "";
   const multiHtml = `<div class="card" style="background:var(--cd);border:2px solid var(--ac);margin:8px 0;padding:10px">
       <b>🎯 Asignar a varios niveles y/o alumnos a la vez</b>
       <p class="mu" style="margin:4px 0 8px">Marcá todo lo que quieras y combinalo como necesites. El ejercicio original queda donde está: en cada nivel marcado se agrega una copia y los alumnos marcados lo reciben en su lista.</p>
@@ -6781,6 +6830,7 @@ function openAssignExerciseModal(s){
       <b>＋ Agregar "${esc(s.n)}" a...</b>
       <button id="pa-close" style="padding:4px 10px;min-height:30px">✕</button>
     </div>
+    ${famHtml}
     ${multiHtml}
     <div class="row" style="margin-top:8px">
       <label style="flex:1">Otro Nivel
@@ -6804,6 +6854,13 @@ function openAssignExerciseModal(s){
   const body = $("#exall-body");
   body.prepend(wrap);
   $("#pa-close").onclick = () => wrap.remove();
+  wrap.querySelectorAll(".pa-fam-rm").forEach(b => b.onclick = () => {
+    const f = _famItems.find(x => String(x.id) === b.dataset.id); if(!f) return;
+    if(!confirm(`¿Quitar “${f.n}” del nivel ${+f.lv || 1}? Se saca de ese nivel y de las fichas de los alumnos que lo tenían.`)) return;
+    const st = getLocalStore(); exDeleteOne(st, f.id); setLocalStore(st);
+    EX = st.exercises || []; CUSTOM_EX = st.customExercises || []; OVR = st.exOvr || {}; RO = st.roster || RO;
+    toast(`Quitado del nivel ${+f.lv || 1} ✅`); wrap.remove(); renderExall();
+  });
   $("#pa-new-cat").onclick = () => {
     const name = prompt("Nombre de la nueva categoría:"); if(!name || !name.trim()) return;
     const cat = name.trim().toUpperCase(), st0 = getLocalStore();
@@ -6914,6 +6971,7 @@ function openProExerciseEditor(s){
       <div>
         <div class="mu">${esc(s.cat)} · Nivel ${s.lv}</div>
         <h3 style="margin:2px 0">${esc(s.n)}</h3>
+        ${exFamNote(s.id)}
       </div>
       <div class="row" style="gap:6px;margin:0"><button id="pexe-delete" style="background:var(--no);color:#fff">🗑 Borrar ejercicio</button><button id="pexe-back">← Volver al listado</button></div>
     </div>
@@ -6959,14 +7017,10 @@ function openProExerciseEditor(s){
     renderExall();
   };
   $("#pexe-delete").onclick = () => {
-    if(!confirm(`¿Borrar definitivamente “${s.n}”? Se quitará de los niveles y de las fichas de alumnos.`))return;
+    const _ids=[s.id,...exFamSiblings(s.id,true)];
+    if(!confirm(`¿Borrar definitivamente “${s.n}”? Se quitará de los niveles y de las fichas de alumnos.`+(_ids.length>1?` Se borra en los ${_ids.length} niveles donde está.`:"")))return;
     const st=getLocalStore();
-    if(String(s.id).startsWith('x')) st.exercises=(st.exercises||[]).filter(x=>'x'+x.id!==s.id);
-    else if((st.customExercises||[]).some(x=>x.id===s.id)) st.customExercises=(st.customExercises||[]).filter(x=>x.id!==s.id);
-    else {st.deletedExercises=Array.from(new Set([...(st.deletedExercises||[]),s.id]));}
-    if(st.exOvr)delete st.exOvr[s.id];
-    if(st.proSamples)delete st.proSamples[s.id];
-    Object.values(st.roster||{}).forEach(r=>{if(Array.isArray(r.customExercises))r.customExercises=r.customExercises.filter(id=>id!==s.id)});
+    _ids.forEach(id=>exDeleteOne(st,id));
     setLocalStore(st);EX=st.exercises||[];CUSTOM_EX=st.customExercises||[];OVR=st.exOvr||{};RO=st.roster||RO;
     PRO_OPEN_EX_ID=null;toast('Ejercicio borrado.');renderExall();
   };
@@ -7585,10 +7639,29 @@ function renderExall(){
     setLocalStore(st);syncPushSoon();renderExall();
   };
 
-  const makeRow=(x,sub,lv,cat)=>{
+  /* mismo ejercicio en varios niveles = una sola fila (en las vistas por categoría y "todos") */
+  const FK=new Map(allItems.map(x=>[x.id,exFamKey(x)]));
+  const fkc=x=>(FK.get(x.id)||exFamKey(x))+"@@"+String(x.cat||"");
+  const famLvs=new Map();
+  allItems.forEach(x=>{const k=fkc(x);if(!famLvs.has(k))famLvs.set(k,new Set());famLvs.get(k).add(+x.lv||1)});
+  const collapse=list=>{
+    const groups=new Map(),out=[];
+    list.forEach(x=>{
+      const k=fkc(x),l=+x.lv||1,g=groups.get(k);
+      if(!g){const ng={primary:x,lvs:[l]};groups.set(k,ng);out.push(ng);return}
+      if(g.lvs.includes(l)){out.push({primary:x,lvs:[l]});return}
+      g.lvs.push(l);
+    });
+    out.forEach(g=>g.lvs.sort((a,b)=>a-b));
+    return out;
+  };
+  const famLvTxt=lvs=>lvs&&lvs.length>1?"Niveles "+lvs.join(", ")+" · "+lvs.map(n=>esc(LV[n-1]||"")).join(" / "):null;
+  const makeRow=(x,sub,lv,cat,merged)=>{
     const r=document.createElement("div");r.className="ex";r.draggable=true;
     const left=document.createElement("div");left.style.cssText="flex:1;cursor:pointer;min-width:90px";
-    left.innerHTML="<b>"+esc(x.n)+"</b>"+(sub?'<div class="mu">'+sub+'</div>':"");
+    const _others=merged?[]:[...(famLvs.get(fkc(x))||[])].filter(n=>n!==(+x.lv||1)).sort((a,b)=>a-b);
+    const _badge=_others.length?'<div class="mu">🔗 También en nivel '+_others.join(", ")+' (es el mismo ejercicio: se edita una sola vez)</div>':"";
+    left.innerHTML="<b>"+esc(x.n)+"</b>"+(sub?'<div class="mu">'+sub+'</div>':"")+_badge;
     left.onclick=()=>{PRO_OPEN_EX_ID=x.id;openProExerciseEditor(x)};
     const ordered=orderedExercises(allItems.filter(q=>(+q.lv||1)===(+lv||1)&&String(q.cat||"")===String(cat||"")),lv,cat);
     const pos=ordered.findIndex(q=>String(q.id)===String(x.id));
@@ -7631,14 +7704,15 @@ function renderExall(){
     cats0.sort((a,b)=>(pos0.has(a)?pos0.get(a):1e9)-(pos0.has(b)?pos0.get(b):1e9));
     const flat=cats0.flatMap(cat=>LV.flatMap((_,li)=>orderedExercises(allItems.filter(x=>(+x.lv||1)===li+1&&String(x.cat||"Sin categoría")===cat),li+1,cat)));
     const got=new Set(flat.map(x=>x.id));allItems.forEach(x=>{if(!got.has(x.id))flat.push(x)});
-    body.append(mk("p",flat.length+" ejercicios en total, ordenados por categoría.","","mu"));
-    flat.forEach(x=>{const lv=+x.lv||1,cat=String(x.cat||"Sin categoría");body.append(makeRow(x,`[${esc(cat)}] Nivel ${lv} · ${esc(LV[lv-1]||"")}`,lv,cat))});
+    const rowsAll=collapse(flat);
+    body.append(mk("p",rowsAll.length+" ejercicios en total, ordenados por categoría.","","mu"));
+    rowsAll.forEach(g=>{const x=g.primary,lv=+x.lv||1,cat=String(x.cat||"Sin categoría");body.append(makeRow(x,`[${esc(cat)}] `+(famLvTxt(g.lvs)||`Nivel ${lv} · ${esc(LV[lv-1]||"")}`),lv,cat,g.lvs.length>1))});
   }else if(EXALL_VIEW_MODE==="categories-levels"){
     const cats=globalCats.slice(),stored=getLocalStore().catOrder||[],pos=new Map(stored.map((c,i)=>[String(c),i]));
     cats.sort((a,b)=>(pos.has(a)?pos.get(a):1e9)-(pos.has(b)?pos.get(b):1e9));
     cats.forEach(cat=>{
       const d=document.createElement("details");d.open=false;
-      const total=allItems.filter(x=>String(x.cat||"Sin categoría")===cat).length;
+      const total=collapse(allItems.filter(x=>String(x.cat||"Sin categoría")===cat)).length;
       const sum=mk("summary","📁 "+cat+" ("+total+" ejercicios)");
       const rn=mk("button","✏️",ev=>{ev.preventDefault();ev.stopPropagation();renameCategory(cat)});rn.title="Cambiar el nombre de la categoría";rn.style.marginLeft="8px";sum.append(rn);
       d.append(sum);
@@ -7664,8 +7738,9 @@ function renderExall(){
     cats.forEach((cat,i)=>{
       const d=document.createElement("details");d.open=false;
       const list=LV.flatMap((_,li)=>orderedExercises(allItems.filter(x=>(+x.lv||1)===li+1&&String(x.cat||"Sin categoría")===cat),li+1,cat));
-      d.append(mk("summary","📁 "+cat+" ("+list.length+" ejercicios · todos los niveles)"));
-      list.forEach(x=>{const lv=+x.lv||1;d.append(makeRow(x,`Nivel ${lv} · ${esc(LV[lv-1]||"Nivel "+lv)}`,lv,cat))});body.append(d);
+      const rowsCat=collapse(list);
+      d.append(mk("summary","📁 "+cat+" ("+rowsCat.length+" ejercicios · todos los niveles)"));
+      rowsCat.forEach(g=>{const x=g.primary,lv=+x.lv||1;d.append(makeRow(x,famLvTxt(g.lvs)||`Nivel ${lv} · ${esc(LV[lv-1]||"Nivel "+lv)}`,lv,cat,g.lvs.length>1))});body.append(d);
     });
   }else{
     LV.forEach((name,i)=>{
@@ -13018,9 +13093,9 @@ function save(){
       yodelHint(E('cvm-edit-cat')?.value||meta.cat);
       const patch={n:nm,sm:sm(),dv:dvs(),gv:gvs(),lb:lbs()||null,fl:fls()||null,rs:rss()||null,tl:tls()||null,scoreSeq:M.notes.map(n=>({s:n.s,d:n.d,g:!!n.g,l:!!n.l,t:n.t||"",fl:!!n.fl,r:!!n.r})),vw:(E('cvm-staff-only')&&E('cvm-staff-only').checked)?'staff':((E('cvm-staff-on')&&E('cvm-staff-on').checked)?'both':null),tp:tpE,meter:M.meter||4,swing:!!E('cvm-swing')?.checked,cat:E('cvm-edit-cat')?.value.trim()||meta.cat,lv:+(E('cvm-edit-lv')?.value||meta.lv||1),d:E('cvm-edit-desc')?.value.trim()??meta.d};
       if(chd&&chd.length)patch.ch=chd.slice();else if(M.editCh)patch.ch=M.editCh;
-      const st=getLocalStore();st.exOvr=Object.assign({},st.exOvr||{});st.exOvr[M.editId]=Object.assign({},st.exOvr[M.editId]||{},patch);setLocalStore(st);Object.assign(OVR,{[M.editId]:st.exOvr[M.editId]});
+      const _famSibs=exFamSiblings(M.editId);const st=getLocalStore();st.exOvr=Object.assign({},st.exOvr||{});st.exOvr[M.editId]=Object.assign({},st.exOvr[M.editId]||{},patch);setLocalStore(st);Object.assign(OVR,{[M.editId]:st.exOvr[M.editId]});exFamApply(_famSibs,patch);
       try{if(+patch.lv!==+(meta.lv||0)){const _t=exAssignToLevelStudents([M.editId],patch.lv);setLocalStore(getLocalStore());exCloudPushRoster(_t)}}catch(_){}
-      if(sstE)sstE.textContent='✅ Ejercicio actualizado: ya se ve así en 🎤 EJERCICIOS.';toast('Vocalización actualizada en todas las vistas.');
+      if(sstE)sstE.textContent='✅ Ejercicio actualizado: ya se ve así en 🎤 EJERCICIOS.';toast(_famSibs.length?('Vocalización actualizada en '+(_famSibs.length+1)+' lugares (niveles/categorías) ✅'):'Vocalización actualizada en todas las vistas.');
       if(window.__gymVisualEditReturn){window.__gymVisualEditReturn=false;M.editId=null;M.editMeta=null;setTimeout(()=>{goTab('exall');renderExall()},250)}
       return;
     }
@@ -13244,13 +13319,13 @@ function wire(){
       const pc=E('cvm-pc')?.closest('.cv-step');if(pc)pc.hidden=true;
       const editSteps=E('cvm-ed')?.closest('.cv-step');if(editSteps)editSteps.querySelector('.cvt').textContent='EDITOR VISUAL · SECUENCIA DE NOTAS';
       let bar=E('cvm-editbar');if(!bar){bar=document.createElement('div');bar.id='cvm-editbar';bar.className='card';bar.style.cssText='background:#fff7d6;border:2px solid #f59e0b;margin-bottom:10px';E('cvm').prepend(bar)}
-      bar.innerHTML='<b>EDITOR VISUAL · '+esc(ex.n||ex.id)+'</b><div class="mu">Modificá la secuencia en la grilla y guardá para actualizar el ejercicio en todas las vistas.</div><div class="row" style="margin-top:8px"><label style="flex:1">Categoría<input id="cvm-edit-cat" value="'+esc(ex.cat||"")+'"></label><label style="width:120px">Nivel<select id="cvm-edit-lv">'+LV.map((n,i)=>'<option value="'+(i+1)+'"'+((+ex.lv===i+1)?' selected':'')+'>'+(i+1)+' · '+esc(n)+'</option>').join('')+'</select></label></div><label style="margin-top:6px">Descripción<textarea id="cvm-edit-desc" rows="2">'+esc(ex.d||"")+'</textarea></label><div class="row" style="margin-top:8px"><button type="button" id="cvm-edit-sample">🎙 GRABAR MUESTRA</button><button type="button" id="cvm-edit-delete" style="background:var(--no);color:#fff">🗑 BORRAR EJERCICIO</button></div><div id="cvm-edit-sample-player"></div>';
+      bar.innerHTML='<b>EDITOR VISUAL · '+esc(ex.n||ex.id)+'</b><div class="mu">Modificá la secuencia en la grilla y guardá para actualizar el ejercicio en todas las vistas.</div>'+exFamNote(ex.id)+'<div class="row" style="margin-top:8px"><label style="flex:1">Categoría<input id="cvm-edit-cat" value="'+esc(ex.cat||"")+'"></label><label style="width:120px">Nivel<select id="cvm-edit-lv">'+LV.map((n,i)=>'<option value="'+(i+1)+'"'+((+ex.lv===i+1)?' selected':'')+'>'+(i+1)+' · '+esc(n)+'</option>').join('')+'</select></label></div><label style="margin-top:6px">Descripción<textarea id="cvm-edit-desc" rows="2">'+esc(ex.d||"")+'</textarea></label><div class="row" style="margin-top:8px"><button type="button" id="cvm-edit-sample">🎙 GRABAR MUESTRA</button><button type="button" id="cvm-edit-delete" style="background:var(--no);color:#fff">🗑 BORRAR EJERCICIO</button></div><div id="cvm-edit-sample-player"></div>';
       const sampleBox=E('cvm-edit-sample-player');
       const renderEditSample=()=>{const u=getProSamplesStore()[ex.id];sampleBox.innerHTML=u?'<audio controls src="'+esc(u)+'" style="width:100%;margin-top:6px"></audio><button type="button" id="cvm-edit-del-sample">🗑 BORRAR MUESTRA</button>':'<div class="mu">Todavía no hay una muestra grabada.</div>';const db=E('cvm-edit-del-sample');if(db)db.onclick=()=>{if(!confirm('¿Borrar la muestra de este ejercicio?'))return;deleteProSampleForEx(ex.id);renderEditSample()}};
       renderEditSample();
       let editRec=null,editChunks=[];
       E('cvm-edit-sample').onclick=async()=>{const rb=E('cvm-edit-sample');if(editRec&&editRec.state==='recording'){editRec.stop();rb.textContent='🎙 GRABAR MUESTRA';return}try{const {stream:strm,rec,mt}=await makeRecorder();editChunks=[];editRec=rec;rec.ondataavailable=e=>{if(e.data.size)editChunks.push(e.data)};rec.onstop=()=>{strm.getTracks().forEach(t=>t.stop());const blob=new Blob(editChunks,{type:rec.mimeType||mt||'audio/webm'});const fr=new FileReader();fr.onload=()=>{saveProSampleForEx(ex.id,fr.result);renderEditSample();toast('Muestra vocal guardada.')};fr.readAsDataURL(blob)};rec.start();rb.textContent='⏹ DETENER MUESTRA'}catch(e){toast(micMsg(e),8000)}};
-      E('cvm-edit-delete').onclick=()=>{if(!confirm('¿Borrar definitivamente “'+(ex.n||ex.id)+'”?'))return;const st=getLocalStore();if(String(ex.id).startsWith('x'))st.exercises=(st.exercises||[]).filter(x=>'x'+x.id!==ex.id);else if((st.customExercises||[]).some(x=>x.id===ex.id))st.customExercises=(st.customExercises||[]).filter(x=>x.id!==ex.id);else st.deletedExercises=Array.from(new Set([...(st.deletedExercises||[]),ex.id]));if(st.exOvr)delete st.exOvr[ex.id];if(st.proSamples)delete st.proSamples[ex.id];Object.values(st.roster||{}).forEach(r=>{if(Array.isArray(r.customExercises))r.customExercises=r.customExercises.filter(id=>id!==ex.id)});setLocalStore(st);EX=st.exercises||[];CUSTOM_EX=st.customExercises||[];OVR=st.exOvr||{};M.editId=null;window.__gymVisualEditReturn=false;goTab('exall');renderExall();toast('Ejercicio borrado.')};
+      E('cvm-edit-delete').onclick=()=>{const _ids=[ex.id,...exFamSiblings(ex.id,true)];if(!confirm('¿Borrar definitivamente “'+(ex.n||ex.id)+'”?'+(_ids.length>1?' Se borra en los '+_ids.length+' niveles donde está.':'')))return;const st=getLocalStore();_ids.forEach(id=>exDeleteOne(st,id));setLocalStore(st);EX=st.exercises||[];CUSTOM_EX=st.customExercises||[];OVR=st.exOvr||{};RO=st.roster||RO;M.editId=null;window.__gymVisualEditReturn=false;goTab('exall');renderExall();toast('Ejercicio borrado.')};
       const x=document.createElement('button');x.textContent='✖ Salir de la edición';x.onclick=()=>{M.editId=null;window.__gymVisualEditReturn=false;bar.remove();const title=E('cvm').querySelector('h2');if(title)title.textContent='🎙 NUEVA VOCALIZACIÓN';const tabs=E('cvm').querySelector('.cv-tabs');if(tabs)tabs.hidden=false;const sourceStep=E('cvm-pv')?.closest('.cv-step');if(sourceStep)sourceStep.hidden=false;const pc=E('cvm-pc')?.closest('.cv-step');if(pc)pc.hidden=false;goTab('exall');renderExall()};bar.append(x);
       refresh();E('cvm').scrollIntoView({behavior:'smooth'});
     }catch(e){console.error(e)}

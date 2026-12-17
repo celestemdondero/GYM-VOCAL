@@ -7507,7 +7507,7 @@ async function startRhythmRun(ex,targetHost,onPreviewBack){
   q("rhy-listen").onclick=()=>{q("rhy-listen").blur();feedback.textContent="Escuchando la secuencia. Si querés, marcá encima para practicar (sin nota).";play("listen",.18,reset)};
   q("rhy-start").onclick=()=>{q("rhy-start").blur();feedback.textContent="Preparado… entrá después de las "+meter+" baquetas.";play("try",.8,finish)};
   q("rhy-stop").onclick=()=>{halt();feedback.textContent="Detenido."};
-  q("rhy-back").onclick=()=>{halt();host.innerHTML="";if(onPreviewBack){onPreviewBack();return}document.getElementById("exl").hidden=false;renderEx();keepAwake(false)};
+  q("rhy-back").onclick=()=>{halt();host.innerHTML="";if(onPreviewBack){onPreviewBack();return}document.getElementById("exl").hidden=false;renderEx();keepAwake(false);document.getElementById("exl").scrollIntoView({behavior:"smooth",block:"start"})};
   show(0);
 }
 
@@ -13861,11 +13861,13 @@ renderAuthScreen();
     });
   }
   async function playSongRhythm(rec,card){
-    const host=card.parentElement;if(!host)return;
+    const host=document.getElementById('stg2');if(!host)return;
+    const exerciseList=document.getElementById('exl');if(exerciseList)exerciseList.hidden=true;
+    host.innerHTML='';host.hidden=false;
     document.querySelectorAll('#song-rhythm-player').forEach(x=>x.remove());
     const panel=document.createElement('div');panel.id='song-rhythm-player';panel.className='card';panel.style.cssText='margin:12px 0;border:2px solid var(--ac)';
-    panel.innerHTML=`<h3>${escx(rec.name)}</h3><div class="mu">${rec.bpm} BPM · ${rec.meter}/4</div><audio id="sr-audio" controls style="width:100%"></audio><div class="row"><button id="sr-begin" class="p">▶ EMPEZAR Y MARCAR</button><button id="sr-stop">DETENER</button><button id="sr-close">CERRAR</button></div><div class="card" style="margin:10px 0;padding:12px;background:#f5f0ff;color:#24143b"><b>Cómo leer la pista</b><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:13px"><span><b style="color:#7c3aed">●</b> Pulso que tenés que marcar</span><span><b style="color:#15803d">✓</b> A tiempo</span><span><b style="color:#dc2626">!</b> Pulso perdido</span><span><b style="color:#ea580c">×</b> Marca fuera de tiempo</span></div></div><div id="sr-timeline" style="min-height:150px;position:relative;background:#fff;border:2px solid #c4b5fd;border-radius:14px;overflow-x:auto;overflow-y:hidden;padding:12px 10px;color:#1f2937"></div><div id="sr-live-feedback" role="status" aria-live="polite" style="margin:8px 0;padding:10px;border-radius:10px;background:#f3f4f6;color:#374151;font-weight:800;text-align:center">Cuando marques, acá vas a ver si coincidiste con el pulso.</div><div id="sr-result" class="mu"></div><div class="mu">Marcá una vez por pulso con la barra espaciadora o tocando el recuadro.</div><div id="sr-hitbox" style="height:90px;border:3px solid #7c3aed;border-radius:14px;display:grid;place-items:center;touch-action:none;user-select:none;font-weight:900;font-size:18px;background:#ede9fe;color:#4c1d95">TOCÁ / PRESIONÁ ESPACIO EN CADA PULSO</div>`;
-    card.after(panel);panel.scrollIntoView({behavior:'smooth',block:'center'});
+    panel.innerHTML=`<h3>${escx(rec.name)}</h3><div class="mu">${rec.bpm} BPM · ${rec.meter}/4</div><audio id="sr-audio" controls style="width:100%"></audio><div class="row"><button id="sr-begin" class="p">▶ EMPEZAR Y MARCAR</button><button id="sr-stop">DETENER</button><button id="sr-close">VOLVER A EJERCICIOS</button></div><div class="card" style="margin:10px 0;padding:12px;background:#f5f0ff;color:#24143b"><b>Cómo leer la pista</b><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:13px"><span><b style="color:#7c3aed">●</b> Pulso que tenés que marcar</span><span><b style="color:#15803d">✓</b> A tiempo</span><span><b style="color:#dc2626">!</b> Pulso perdido</span><span><b style="color:#ea580c">×</b> Marca fuera de tiempo</span></div></div><div id="sr-timeline" style="min-height:110px;position:relative;background:#fff;border:2px solid #c4b5fd;border-radius:14px;overflow:visible;padding:12px 10px;color:#1f2937"></div><div id="sr-live-feedback" role="status" aria-live="polite" style="margin:8px 0;padding:10px;border-radius:10px;background:#f3f4f6;color:#374151;font-weight:800;text-align:center">Cuando marques, acá vas a ver si coincidiste con el pulso.</div><div id="sr-result" class="mu"></div><div class="mu">Marcá una vez por pulso con la barra espaciadora o tocando el recuadro.</div><div id="sr-hitbox" style="height:90px;border:3px solid #7c3aed;border-radius:14px;display:grid;place-items:center;touch-action:none;user-select:none;font-weight:900;font-size:18px;background:#ede9fe;color:#4c1d95">TOCÁ / PRESIONÁ ESPACIO EN CADA PULSO</div>`;
+    host.append(panel);panel.scrollIntoView({behavior:'smooth',block:'start'});
     const result=panel.querySelector('#sr-result');
     result.textContent='Cargando el audio…';
     const blob=await getAudio(rec.id);
@@ -13876,20 +13878,14 @@ renderAuthScreen();
     const timeline=panel.querySelector('#sr-timeline'),hitbox=panel.querySelector('#sr-hitbox');
     const clean=()=>{active=false;cancelAnimationFrame(raf);document.removeEventListener('keydown',kd);document.removeEventListener('keyup',ku);audio.pause();};
     const paint=()=>{if(!active)return;const now=performance.now()-t0,dur=(rec.end-rec.start)*1000;timeline.innerHTML='';
-      const width=Math.max(timeline.clientWidth-24,expected.length*76,500);
-      const wrap=document.createElement('div');wrap.style.cssText=`width:${width}px;min-width:${width}px;position:relative`;
-      const label=(txt)=>{const e=document.createElement('div');e.textContent=txt;e.style.cssText='font-size:12px;font-weight:900;letter-spacing:.04em;margin:5px 0 8px;color:#374151';wrap.append(e)};
-      label('PULSOS QUE TENÉS QUE MARCAR');
-      const targets=document.createElement('div');targets.style.cssText=`height:48px;position:relative;display:grid;grid-template-columns:repeat(${Math.max(1,expected.length)},1fr);gap:8px;align-items:center`;wrap.append(targets);
-      const states=[];const used=new Set();
-      expected.forEach((t,i)=>{let best=-1,bd=1e9;hits.forEach((h,j)=>{if(used.has(j))return;const d=Math.abs(h-t);if(d<bd){bd=d;best=j}});const matched=best>=0&&bd<=150;if(matched)used.add(best);const missed=!matched&&now>t+180;states.push({matched,missed});
+      const wrap=document.createElement('div');wrap.style.cssText='width:100%;min-width:0;position:relative';
+      const label=document.createElement('div');label.textContent='PULSOS QUE TENÉS QUE MARCAR';label.style.cssText='font-size:12px;font-weight:900;letter-spacing:.04em;margin:4px 0 12px;color:#374151';wrap.append(label);
+      const targets=document.createElement('div');targets.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(34px,1fr));gap:8px 6px;align-items:center;width:100%';wrap.append(targets);
+      const used=new Set();
+      expected.forEach((t,i)=>{let best=-1,bd=1e9;hits.forEach((h,j)=>{if(used.has(j))return;const d=Math.abs(h-t);if(d<bd){bd=d;best=j}});const matched=best>=0&&bd<=150;if(matched)used.add(best);const missed=!matched&&now>t+180;
         const cell=document.createElement('div');cell.style.cssText='display:grid;place-items:center;min-width:0';
-        const dot=document.createElement('div');dot.textContent=matched?'✓':missed?'✕':String(i+1);dot.title=matched?'A tiempo':missed?'Pulso perdido':'Pendiente';dot.style.cssText=`width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:17px;font-weight:1000;color:white;background:${matched?'#15803d':missed?'#dc2626':'#6d28d9'};box-shadow:0 2px 0 ${matched?'#14532d':missed?'#991b1b':'#4c1d95'}`;cell.append(dot);targets.append(cell);
+        const dot=document.createElement('div');dot.textContent=matched?'':String(i+1);dot.title=matched?'Pulso marcado a tiempo':missed?'Pulso perdido':'Pulso pendiente';dot.style.cssText=`width:clamp(28px,5vw,42px);height:clamp(28px,5vw,42px);box-sizing:border-box;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:900;color:${matched?'#fff':missed?'#dc2626':'#6d28d9'};background:${matched?'#6d28d9':'transparent'};border:3px solid ${matched?'#6d28d9':missed?'#dc2626':'#7c3aed'};box-shadow:${matched?'0 0 0 3px #ddd6fe':'none'}`;cell.append(dot);targets.append(cell);
       });
-      label('TUS MARCAS');
-      const marks=document.createElement('div');marks.style.cssText=`height:42px;position:relative;display:grid;grid-template-columns:repeat(${Math.max(1,expected.length)},1fr);gap:8px;align-items:center`;wrap.append(marks);
-      expected.forEach((t,i)=>{const cell=document.createElement('div');cell.style.cssText='display:grid;place-items:center;min-width:0';const dot=document.createElement('div');dot.textContent=states[i]?.matched?'ACIERTO':states[i]?.missed?'SIN MARCA':'…';dot.style.cssText=`width:100%;max-width:66px;padding:7px 2px;border-radius:8px;text-align:center;font-size:9px;font-weight:900;color:${states[i]?.matched?'#166534':states[i]?.missed?'#991b1b':'#4b5563'};background:${states[i]?.matched?'#dcfce7':states[i]?.missed?'#fee2e2':'#f3f4f6'};border:1px solid ${states[i]?.matched?'#86efac':states[i]?.missed?'#fca5a5':'#d1d5db'}`;cell.append(dot);marks.append(cell)});
-      const extras=hits.filter((h,j)=>!used.has(j));if(extras.length){const note=document.createElement('div');note.style.cssText='margin-top:8px;padding:7px 10px;border-radius:8px;background:#ffedd5;color:#9a3412;font-size:12px;font-weight:800';note.textContent='MARCAS FUERA DE PULSO: '+extras.length;wrap.append(note)}
       timeline.append(wrap);
       if(now>=dur){finish();return}raf=requestAnimationFrame(paint)};
     const mark=()=>{
@@ -13901,14 +13897,16 @@ renderAuthScreen();
       let nearest=null,delta=Infinity;
       expected.forEach((t,i)=>{if(claimed.has(i))return;const d=Math.abs(at-t);if(d<delta){delta=d;nearest=i}});
       const ok=nearest!==null&&delta<=150;
-      hitbox.textContent=ok?'✓ ¡A TIEMPO!':'✕ FUERA DE TIEMPO';
+      const direction=nearest===null?'SIN PULSO DISPONIBLE':at<expected[nearest]?'ANTES':'DESPUÉS';
+      const deviation=nearest===null?'':Math.round(delta)+' ms';
+      hitbox.textContent=ok?'A TIEMPO · '+deviation:'FUERA DE TIEMPO · '+direction+' '+deviation;
       hitbox.style.background=ok?'#dcfce7':'#fee2e2';
       hitbox.style.borderColor=ok?'#16a34a':'#dc2626';
       hitbox.style.color=ok?'#166534':'#991b1b';
       hitbox.style.boxShadow=ok?'inset 0 0 0 3px #86efac':'inset 0 0 0 3px #fca5a5';
       hitbox.dataset.feedback=ok?'ok':'error';
       const count=panel.querySelector('#sr-live-feedback');
-      if(count)count.textContent=ok?'Correcto: tu marca cayó dentro del pulso.':'No coincidió con el pulso esperado. Escuchá el próximo tiempo.';
+      if(count)count.textContent=ok?'A tiempo: '+deviation+' de diferencia. El círculo correspondiente se rellena.':nearest===null?'No hay otro pulso pendiente para esta marca.':direction+' del pulso por '+deviation+'.';
     };
     const kd=e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();mark()}};const ku=e=>{if(e.code==='Space')e.preventDefault()};
     const finish=()=>{if(!active)return;clean();const tol=150,free=hits.slice();let miss=0;expected.forEach(t=>{let bi=-1,bd=1e9;free.forEach((h,i)=>{const d=Math.abs(h-t);if(d<bd){bd=d;bi=i}});if(bi<0||bd>tol)miss++;else free.splice(bi,1)});const errors=miss+free.length*.7,score=Math.max(1,Math.round((1-errors/Math.max(1,expected.length))*100)/10);result.innerHTML=`<div class="rhy-score">${score.toFixed(1)} / 10</div><b>${score<7?'OOPS! INTENTALO DE NUEVO':'BIEN!!! QUE BUEN RITMO!!!'}</b><div class="mu">Pulsos acertados: ${expected.length-miss}/${expected.length} · Marcas sobrantes: ${free.length}</div>`;if(score>=7)panel.dataset.pass='1';const st=store();st.songRhythmAttempts=st.songRhythmAttempts||{};(st.songRhythmAttempts[sid()]=st.songRhythmAttempts[sid()]||[]).push({id:rec.id,name:rec.name,score,at:Date.now(),hits:hits.length,expected:expected.length});setLocalStore(st);};
@@ -13916,6 +13914,7 @@ renderAuthScreen();
     panel.querySelector('#sr-stop').onclick=()=>{clean();result.textContent='Práctica detenida.'};
     panel.querySelector('#sr-close').onclick=()=>{
       const pass=panel.dataset.pass==='1';if(pass)markDailyExerciseDone('songrh_'+rec.id);clean();URL.revokeObjectURL(url);panel.remove();
+      host.innerHTML='';if(exerciseList){exerciseList.hidden=false;renderEx();exerciseList.scrollIntoView({behavior:'smooth',block:'start'})}keepAwake(false);
       /* al cerrar, si salió bien, se tildan en la hoja del día las categorías del ejercicio que el alumno tiene */
       if(pass&&typeof sectionDone==='function'){try{const secs=SECS();let did=false;(rec.cats||[]).forEach(c=>{if(secs.includes(c)&&!dd().includes(c)){sectionDone(c);did=true}});if(!did){}}catch(_){}}
     };

@@ -13870,6 +13870,208 @@ renderAuthScreen();
     return{get:()=>[...host.querySelectorAll('[data-c=list] input:checked')].map(x=>x.value)};
   }
 
+  /*SRGRID-BEGIN*/
+  /* ===== Cuadrícula de tiempo: forma de onda + pulsos, con detección de tempo y de primer pulso ===== */
+  function srAnalyze(chs,sr){
+    const PPS=200,hop=Math.max(1,Math.round(sr/PPS)),len=chs[0].length,n=Math.ceil(len/hop),nc=chs.length;
+    const pk=new Float32Array(n),er=new Float32Array(n),eh=new Float32Array(n);
+    let prev=0;
+    for(let i=0;i<n;i++){
+      const a=i*hop,b=Math.min(len,a+hop);let mx=0,e1=0,e2=0;
+      for(let j=a;j<b;j++){let v=0;for(let c=0;c<nc;c++)v+=chs[c][j];v/=nc;const ab=v<0?-v:v;if(ab>mx)mx=ab;e1+=v*v;const d=v-prev;e2+=d*d;prev=v}
+      const m=Math.max(1,b-a);pk[i]=mx;er[i]=Math.sqrt(e1/m);eh[i]=Math.sqrt(e2/m);
+    }
+    let pmax=1e-6;for(let i=0;i<n;i++)if(pk[i]>pmax)pmax=pk[i];
+    /* "novedad": cuánto sube la energía en cada instante (ataques). Banda completa (bombo, caja, bajo) pesa más que los agudos */
+    const w=Math.max(2,Math.round(0.2/(hop/sr)));
+    const mkNov=ev=>{
+      let emax=1e-9;for(let i=0;i<n;i++)if(ev[i]>emax)emax=ev[i];
+      const L=new Float32Array(n);for(let i=0;i<n;i++)L[i]=Math.log(1+300*ev[i]/emax);
+      const raw=new Float32Array(n);for(let i=1;i<n;i++){const d=L[i]-L[i-1];raw[i]=d>0?d:0}
+      const sm=new Float32Array(n);for(let i=0;i<n;i++)sm[i]=(2*raw[i]+(raw[i-1]||0)+(raw[i+1]||0))/4;
+      const cs=new Float64Array(n+1);for(let i=0;i<n;i++)cs[i+1]=cs[i]+sm[i];
+      const out=new Float32Array(n);let tot=0;
+      for(let i=0;i<n;i++){const a=Math.max(0,i-w),b=Math.min(n,i+w+1),m=(cs[b]-cs[a])/(b-a),v=sm[i]-m;out[i]=v>0?v:0;tot+=out[i]}
+      const mean=tot/Math.max(1,n)||1;for(let i=0;i<n;i++)out[i]/=mean;
+      return out;
+    };
+    const nr=mkNov(er),nh=mkNov(eh),nov=new Float32Array(n);
+    for(let i=0;i<n;i++)nov[i]=nr[i]+.3*nh[i];
+    return {pk,nov,hop:hop/sr,pmax};
+  }
+  function srDetectTempo(nov,hop,t0,t1){
+    const i0=Math.max(0,Math.floor(t0/hop)),i1=Math.min(nov.length,Math.ceil(t1/hop)),N=i1-i0;
+    if(N<Math.ceil(4/hop))return null;
+    const x=nov.subarray(i0,i1);
+    const Lmin=Math.max(2,Math.floor(60/(200*hop))),Lmax=Math.min(N-3,Math.ceil(60/(55*hop)));
+    if(Lmax<=Lmin+2)return null;
+    const ac=new Float32Array(Lmax+3);
+    for(let l=Lmin-1;l<=Lmax+1;l++){let s=0;for(let i=l;i<N;i++)s+=x[i]*x[i-l];ac[l]=s/(N-l)}
+    const prior=b=>Math.exp(-.5*Math.pow(Math.log2(b/105)/1,2));
+    const cands=[];
+    for(let l=Lmin;l<=Lmax;l++){if(ac[l]>ac[l-1]&&ac[l]>=ac[l+1]){const y0=ac[l-1],y1=ac[l],y2=ac[l+1],den=y0-2*y1+y2,off=den?.5*(y0-y2)/den:0,bpm=60/((l+off)*hop);cands.push({bpm,sc:y1*prior(bpm)})}}
+    if(!cands.length)return null;
+    cands.sort((a,b)=>b.sc-a.sc);
+    let mean=0;for(let i=0;i<N;i++)mean+=x[i];mean/=N;
+    const fit=bpm=>{
+      const beat=60/bpm/hop,P=Math.max(1,Math.floor(beat));let best=-1,bp=0;
+      for(let p=0;p<P;p++){let s=0,m=0;for(let pos=p;pos<N-1;pos+=beat){const k=Math.round(pos),v=Math.max(x[k-1]||0,x[k]||0,x[k+1]||0);s+=v;m++}if(m){s/=m;if(s>best){best=s;bp=p}}}
+      return {score:best,p:bp};
+    };
+    let top=null;const res=[];
+    for(const c of cands.slice(0,6)){
+      let bb=null;
+      for(let b=c.bpm-1.5;b<=c.bpm+1.5;b+=.05){if(b<40||b>240)continue;const f=fit(b),sc=f.score*prior(b);if(!bb||sc>bb.sc)bb={bpm:b,sc,f}}
+      if(bb){res.push(bb);if(!top||bb.sc>top.sc)top=bb}
+    }
+    if(!top)return null;
+    const ratio=mean>0?top.f.score/mean:0;
+    const alts=[];res.sort((a,b)=>b.sc-a.sc);
+    for(const r of res){if(Math.abs(r.bpm-top.bpm)<2)continue;if(alts.some(a=>Math.abs(a.bpm-r.bpm)<2))continue;alts.push({bpm:r.bpm,anchor:(i0+r.f.p)*hop});if(alts.length>=3)break}
+    return {bpm:top.bpm,anchor:(i0+top.f.p)*hop,conf:ratio>=3?'alta':ratio>=2?'media':'baja',alts};
+  }
+  /* host: contenedor; cfg: {audio:<audio>, inputs:{bpm,meter,start,end,phase}} (los inputs siguen siendo la fuente de verdad que se guarda) */
+  function srGridEditor(host,cfg){
+    const A=cfg.audio,I=cfg.inputs,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mod=(a,m)=>((a%m)+m)%m;
+    host.innerHTML=`<div class="srg">
+      <div class="row" style="align-items:center;gap:6px;flex-wrap:wrap"><b>📐 Cuadrícula de tiempo</b><span style="flex:1"></span><button type="button" data-g="zout" title="Alejar">−</button><button type="button" data-g="zin" title="Acercar">＋</button><button type="button" data-g="all">Ver todo</button><button type="button" data-g="tostart">Ir al fragmento</button></div>
+      <canvas data-g="cv" style="width:100%;height:160px;display:block;margin:6px 0 2px;border-radius:12px;border:1px solid #ddd6fe;background:#faf7ff;touch-action:none;cursor:ew-resize"></canvas>
+      <input type="range" data-g="pos" min="0" max="1000" value="0" style="width:100%">
+      <div class="mu" data-g="info" style="font-weight:700"></div>
+      <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px"><b style="align-self:center">BPM</b><button type="button" data-g="b-1">−1</button><button type="button" data-g="b-.1">−0,1</button><button type="button" data-g="b+.1">＋0,1</button><button type="button" data-g="b+1">＋1</button><button type="button" data-g="b/2">÷2</button><button type="button" data-g="bx2">×2</button></div>
+      <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px"><b style="align-self:center">Mover pulsos</b><button type="button" data-g="p-">◀ 5 ms</button><button type="button" data-g="p+">5 ms ▶</button><button type="button" data-g="detect" class="p">🔎 Detectar tempo y pulso</button></div>
+      <label class="rcl" style="display:flex;margin:6px 0"><input type="checkbox" data-g="click" checked> 🔔 Clic en cada pulso al reproducir</label>
+      <div class="mu" data-g="msg"></div><div class="row" data-g="alts" style="flex-wrap:wrap;gap:6px"></div>
+      <div class="mu">Las líneas rojas son los pulsos que el alumno debe marcar (la más gruesa es el tiempo 1 del compás). <b>Arrastrá sobre la onda</b> para mover la cuadrícula, o los marcadores <span style="color:#16a34a;font-weight:800">verde</span> (inicio) y <span style="color:#2563eb;font-weight:800">azul</span> (final). Tocá la onda para escuchar desde ese punto. Con los botones de BPM el primer pulso queda fijo y los demás se estiran: ajustalo hasta que también encajen los pulsos del final.</div></div>`;
+    const g=k=>host.querySelector('[data-g="'+k+'"]');
+    const cv=g('cv'),c2=cv.getContext('2d'),info=g('info'),pos=g('pos'),msgEl=g('msg');
+    let buf=null,viewStart=0,viewSpan=12,raf=0,fragPlay=false,lastK=-1,actx=null,drag=null;
+    const msg=t=>{msgEl.textContent=t||''};
+    const setI=(inp,v)=>{inp.value=v;inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}))};
+    const P=()=>{const bpm=clamp(+I.bpm.value||100,20,300),beat=60/bpm,start=Math.max(0,+I.start.value||0),dur=buf?buf.dur:0,end=+I.end.value||dur,ph=mod(+I.phase.value||0,beat);return {bpm,beat,start,end,ph,anchor:start+ph,meter:+I.meter.value||4,dur}};
+    const fmt=(t,st)=>st<1?t.toFixed(1)+' s':(t>=60?Math.floor(t/60)+':'+String(Math.round(t%60)).padStart(2,'0'):Math.round(t)+' s');
+    const draw=()=>{
+      const W=cv.clientWidth||300,H=cv.clientHeight||160,dpr=window.devicePixelRatio||1;
+      if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+      const c=c2;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);c.fillStyle='#faf7ff';c.fillRect(0,0,W,H);
+      if(!buf){c.fillStyle='#6b7280';c.font='13px sans-serif';c.fillText('Cargá un audio para ver la cuadrícula.',12,H/2);info.textContent='';return}
+      const p=P(),vs=viewStart,ve=viewStart+viewSpan,X=t=>(t-vs)/viewSpan*W,wh=H-18,mid=wh/2,amp=mid-4,hop=buf.hop;
+      for(let x=0;x<W;x++){
+        const ta=vs+x/W*viewSpan,tb=ta+viewSpan/W;let i0=Math.floor(ta/hop),i1=Math.max(i0,Math.floor(tb/hop));
+        if(i1<0||i0>=buf.pk.length)continue;i0=Math.max(0,i0);i1=Math.min(buf.pk.length-1,i1);
+        let m=0;for(let i=i0;i<=i1;i++)if(buf.pk[i]>m)m=buf.pk[i];
+        const v=Math.pow(m/buf.pmax,.7),h=Math.max(1,v*amp);
+        c.fillStyle=(ta>=p.start&&ta<=p.end)?'#8b5cf6':'#d4c8fb';c.fillRect(x,mid-h,1,h*2);
+      }
+      const pxBeat=p.beat/viewSpan*W,stepK=pxBeat<6?Math.ceil(6/pxBeat):1;
+      let k=Math.ceil((vs-p.anchor)/p.beat);k=Math.floor(k/stepK)*stepK;
+      for(;;k+=stepK){
+        const t=p.anchor+k*p.beat;if(t>ve)break;if(t<vs)continue;
+        const x=X(t),inside=t>=p.start-1e-4&&t<=p.end+1e-4,n=mod(k,p.meter),bar=n===0;
+        c.strokeStyle=inside?(bar?'#dc2626':'rgba(239,68,68,.78)'):(bar?'rgba(220,38,38,.28)':'rgba(239,68,68,.2)');c.lineWidth=(bar&&inside)?2.5:1.2;
+        c.beginPath();c.moveTo(x,0);c.lineTo(x,wh);c.stroke();
+        if(inside&&pxBeat>=26&&stepK===1){c.fillStyle='#7f1d1d';c.font='bold 11px sans-serif';c.fillText(String(n+1),x+3,11)}
+      }
+      const xs=X(p.start),xe=X(p.end);
+      c.fillStyle='rgba(31,41,55,.10)';if(xs>0)c.fillRect(0,0,Math.min(W,xs),wh);if(xe<W)c.fillRect(Math.max(0,xe),0,W-Math.max(0,xe),wh);
+      const mk=(x,col,dir)=>{if(x<-8||x>W+8)return;c.strokeStyle=col;c.fillStyle=col;c.lineWidth=2.5;c.beginPath();c.moveTo(x,0);c.lineTo(x,wh);c.stroke();c.beginPath();c.moveTo(x,wh);c.lineTo(x+dir*14,wh);c.lineTo(x,wh-14);c.closePath();c.fill()};
+      mk(xs,'#16a34a',1);mk(xe,'#2563eb',-1);
+      const steps=[.1,.2,.5,1,2,5,10,15,30,60,120],st=steps.find(s=>s>=viewSpan/W*70)||120;
+      c.fillStyle='#6b7280';c.font='10px sans-serif';c.strokeStyle='#9ca3af';c.lineWidth=1;
+      for(let t=Math.ceil(vs/st)*st;t<=ve;t+=st){const x=X(t);c.fillRect(x,wh,1,4);c.fillText(fmt(t,st),x+2,H-4)}
+      const ct=A.currentTime||0;if(ct>=vs&&ct<=ve){c.strokeStyle='#111827';c.lineWidth=2;c.beginPath();c.moveTo(X(ct),0);c.lineTo(X(ct),wh);c.stroke()}
+      const cnt=Math.max(0,Math.floor((p.end-p.anchor)/p.beat)+1);
+      info.textContent='BPM '+(Math.round(p.bpm*100)/100)+' · compás '+p.meter+'/4 · primer pulso en '+p.anchor.toFixed(2)+' s · '+cnt+' pulsos en el fragmento ('+Math.max(0,p.end-p.start).toFixed(1)+' s)';
+      pos.value=viewSpan>=buf.dur-1e-6?0:Math.round(viewStart/(buf.dur-viewSpan)*1000);
+    };
+    const setView=(vs,span)=>{if(!buf)return;span=clamp(span,Math.min(1.5,buf.dur),buf.dur);viewSpan=span;viewStart=clamp(vs,0,Math.max(0,buf.dur-span));draw()};
+    const zoom=f=>{if(!buf)return;const ctr=A.paused?viewStart+viewSpan/2:(A.currentTime||0),ns=viewSpan*f;setView(ctr-ns/2,ns)};
+    pos.oninput=()=>{if(!buf)return;viewStart=(+pos.value/1000)*Math.max(0,buf.dur-viewSpan);draw()};
+    const chBpm=f=>{const p=P(),nb=Math.round(clamp(f(p.bpm),40,240)*100)/100;setI(I.bpm,nb);setI(I.phase,mod(p.ph,60/nb).toFixed(3))};
+    const nudge=d=>{const p=P();setI(I.phase,mod(p.ph+d,p.beat).toFixed(3))};
+    const setStart=t=>{const p=P();t=clamp(t,0,Math.max(0,(p.end||t+1)-.2));setI(I.start,t.toFixed(2));setI(I.phase,mod(p.anchor-t,p.beat).toFixed(3))};
+    const detect=()=>{
+      if(!buf){toast('Cargá primero un audio.');return}
+      const p=P();let t0=p.start,t1=Math.min(p.end||buf.dur,p.start+120);if(t1-t0<8)t1=Math.min(buf.dur,t0+16);
+      msg('Analizando…');
+      setTimeout(()=>{
+        const r=srDetectTempo(buf.nov,buf.hop,t0,t1);
+        if(!r){msg('No pude estimar el tempo de este fragmento. Probá con un fragmento más largo o ajustalo a mano.');return}
+        const bpm=Math.round(r.bpm*100)/100;
+        setI(I.bpm,bpm);setI(I.phase,mod(r.anchor-p.start,60/bpm).toFixed(3));
+        msg('Tempo estimado: '+bpm+' BPM (seguridad '+r.conf+'). Es una estimación: mirá si los pulsos encajan con la música; si no, probá las otras opciones, arrastrá la cuadrícula o corregí el BPM.');
+        const altEl=g('alts');altEl.innerHTML='';
+        (r.alts||[]).forEach(a=>{const bt=document.createElement('button');bt.type='button';const ab=Math.round(a.bpm*100)/100;bt.textContent='Probar '+ab+' BPM';bt.onclick=()=>{setI(I.bpm,ab);setI(I.phase,mod(a.anchor-p.start,60/ab).toFixed(3))};altEl.append(bt)});
+      },20);
+    };
+    const playFragment=()=>{
+      if(!A.src){toast('El audio no está disponible en este dispositivo.');return}
+      const p=P();if(p.end<=p.start){toast('El final debe ser posterior al inicio.');return}
+      if(buf&&(p.start<viewStart||p.start>viewStart+viewSpan))setView(p.start-viewSpan*.1,viewSpan);
+      A.currentTime=p.start;fragPlay=true;A.play().catch(()=>{});
+    };
+    const beep=()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),gn=actx.createGain();o.frequency.value=1300;gn.gain.value=.25;o.connect(gn);gn.connect(actx.destination);o.start();o.stop(actx.currentTime+.04)}catch(_){}};
+    const resetK=()=>{const p=P();lastK=Math.floor((A.currentTime-p.anchor)/p.beat-1e-4)};
+    const loop=()=>{
+      raf=0;if(A.paused){draw();return}
+      const p=P(),t=A.currentTime;
+      if(fragPlay&&t>=p.end){A.pause();fragPlay=false;draw();return}
+      const k=Math.floor((t-p.anchor)/p.beat);
+      if(k>lastK){if(g('click').checked&&t>=p.start-.02&&t<=p.end)beep();lastK=k}
+      if(buf&&(t<viewStart||t>viewStart+viewSpan*.92))viewStart=clamp(t-viewSpan*.08,0,Math.max(0,buf.dur-viewSpan));
+      draw();raf=requestAnimationFrame(loop);
+    };
+    A.addEventListener('play',()=>{resetK();if(!raf)raf=requestAnimationFrame(loop)});
+    A.addEventListener('pause',()=>{fragPlay=false;draw()});
+    A.addEventListener('seeked',()=>{resetK();draw()});
+    host.addEventListener('click',e=>{
+      const b=e.target.closest('button[data-g]');if(!b||!host.contains(b))return;
+      switch(b.dataset.g){
+        case 'zin':zoom(1/1.6);break;case 'zout':zoom(1.6);break;
+        case 'all':if(buf)setView(0,buf.dur);break;
+        case 'tostart':{if(!buf)break;const p=P(),sp=clamp(p.beat*10,5,30);setView(p.start-sp*.1,sp);break}
+        case 'b-1':chBpm(b2=>b2-1);break;case 'b-.1':chBpm(b2=>b2-.1);break;case 'b+.1':chBpm(b2=>b2+.1);break;case 'b+1':chBpm(b2=>b2+1);break;
+        case 'b/2':chBpm(b2=>b2/2);break;case 'bx2':chBpm(b2=>b2*2);break;
+        case 'p-':nudge(-.005);break;case 'p+':nudge(.005);break;
+        case 'detect':detect();break;
+      }
+    });
+    cv.addEventListener('pointerdown',e=>{
+      if(!buf)return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,p=P(),X=t=>(t-viewStart)/viewSpan*r.width;
+      let mode='grid';if(Math.abs(x-X(p.start))<=14)mode='start';else if(Math.abs(x-X(p.end))<=14)mode='end';
+      drag={mode,x0:x,lx:x,t0:Date.now(),moved:false};try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();
+    });
+    cv.addEventListener('pointermove',e=>{
+      if(!drag||!buf)return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left;
+      if(Math.abs(x-drag.x0)>4)drag.moved=true;if(!drag.moved)return;
+      const dt=(x-drag.lx)/r.width*viewSpan;drag.lx=x;const p=P();
+      if(drag.mode==='grid')setI(I.phase,mod(p.ph+dt,p.beat).toFixed(3));
+      else if(drag.mode==='start'){const ns=clamp(p.start+dt,0,p.end-.2);setI(I.start,ns.toFixed(2));setI(I.phase,mod(p.anchor-ns,p.beat).toFixed(3))}
+      else setI(I.end,clamp(p.end+dt,p.start+.2,buf.dur).toFixed(2));
+    });
+    const up=e=>{
+      if(!drag)return;const d=drag;drag=null;
+      if(!d.moved&&Date.now()-d.t0<600&&buf&&A.src){const r=cv.getBoundingClientRect();A.currentTime=clamp(viewStart+(d.x0/r.width)*viewSpan,0,buf.dur);draw()}
+    };
+    cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',()=>{drag=null});
+    cv.addEventListener('wheel',e=>{if(!buf)return;e.preventDefault();const r=cv.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,tc=viewStart+fx*viewSpan,ns=viewSpan*(e.deltaY>0?1.25:.8);setView(tc-fx*ns,ns)},{passive:false});
+    [I.bpm,I.meter,I.start,I.end,I.phase].forEach(el=>{el.addEventListener('input',draw);el.addEventListener('change',draw)});
+    window.addEventListener('resize',draw);
+    const setBlob=async(blob,auto)=>{
+      msg('Analizando el audio…');
+      try{
+        const AC=window.AudioContext||window.webkitAudioContext,c=new AC(),ab=await c.decodeAudioData(await blob.arrayBuffer());try{c.close()}catch(_){}
+        const chs=[];for(let i=0;i<ab.numberOfChannels;i++)chs.push(ab.getChannelData(i));
+        buf=srAnalyze(chs,ab.sampleRate);buf.dur=ab.duration;
+        const p=P();setView(p.start-1,clamp(p.beat*10,5,30));
+        if(auto)detect();else{msg('');draw()}
+      }catch(e){buf=null;msg('No pude analizar el audio para la cuadrícula.');draw()}
+    };
+    draw();
+    return {setBlob,detect,draw,playFragment,setStart};
+  }
+  /*SRGRID-END*/
+
   /* ---------- para la pestaña EJERCICIOS (profe) ---------- */
   window.songRhWho=r=>whoText(r);
   window.songRhDelete=async id=>{putKey('songRhythms',rhythms().filter(x=>String(x.id)!==String(id)));try{await GYMDB.del('radio:songrh_'+id)}catch(_){}try{await pushKeys(['songRhythms'])}catch(_){}};
@@ -13903,60 +14105,44 @@ renderAuthScreen();
       <label style="display:block;margin-top:6px">Nombre del ejercicio<input data-f="name" value="${escx(r.name||'')}"></label>
       <audio data-f="audio" controls style="width:100%;margin:6px 0"></audio><div class="mu" data-f="ainfo">Cargando el audio…</div>
       <div class="row"><button type="button" data-f="ms">Marcar inicio desde el audio</button><button type="button" data-f="me">Marcar final desde el audio</button><button type="button" data-f="pv" class="p">▶ Previsualizar fragmento</button></div>
-      <label class="rcl" style="display:flex;margin:6px 0"><input type="checkbox" data-f="click" checked> 🔔 Escuchar un clic en cada pulso que tiene que marcar el alumno</label>
-      <div class="row"><label>BPM<input data-f="bpm" type="number" min="40" max="240" value="${+r.bpm||100}"></label><label>Compás<select data-f="meter"><option value="4">4/4</option><option value="3">3/4</option><option value="2">2/4</option></select></label></div>
+      <div data-f="grid" style="margin:8px 0"></div>
+      <div class="row"><label>BPM<input data-f="bpm" type="number" min="40" max="240" step="0.01" value="${+r.bpm||100}"></label><label>Compás<select data-f="meter"><option value="4">4/4</option><option value="3">3/4</option><option value="2">2/4</option></select></label></div>
       <div class="row"><label>Inicio (segundos)<input data-f="start" type="number" min="0" step="0.01" value="${n2(r.start)}"></label><label>Fin (segundos)<input data-f="end" type="number" min="0" step="0.01" value="${n2(r.end||r.duration)}"></label></div>
       <div class="row"><label>Desplazamiento del primer pulso (s desde el inicio del fragmento)<input data-f="phase" type="number" min="0" max="2" step="0.01" value="${n2(r.phase)}"></label><button type="button" data-f="cap">Capturar pulso actual</button></div>
       <div class="mu" data-f="phelp"></div>
-      <div class="mu" style="margin-top:6px">Si el clic cae corrido, reproducí el fragmento y tocá «Capturar pulso actual» justo cuando suene el tiempo que el alumno tiene que marcar, o ajustá el desplazamiento a mano y volvé a previsualizar. También podés corregir el BPM, el inicio y el final.</div>
       <hr><b>👥 A quién le llega</b><div data-f="aud" style="margin-top:6px"></div>
       <div class="mu" style="margin:8px 0"><b>Carpeta: RÍTMICOS</b></div>
       <div class="row"><button type="button" class="p" data-f="ok">GUARDAR CAMBIOS</button><button type="button" data-f="no">Cancelar</button><span class="mu" data-f="st"></span></div>`;
     hostRow.append(box);
     const f=k=>box.querySelector('[data-f="'+k+'"]');
     f('meter').value=String(r.meter||4);
-    const audio=f('audio');let url=null,raf=0,ctx=null,lastK=-1,duration=+r.duration||0;
+    const audio=f('audio');let url=null,duration=+r.duration||0;
+    const grid=srGridEditor(f('grid'),{audio,inputs:{bpm:f('bpm'),meter:f('meter'),start:f('start'),end:f('end'),phase:f('phase')}});
     const beatS=()=>60/Math.max(40,Math.min(240,+f('bpm').value||100));
     const helpTxt=()=>{const v=Math.max(0,+f('phase').value||0);f('phelp').textContent='El alumno marcará el primer pulso '+v.toFixed(2)+' s después del inicio del fragmento ('+(v/beatS()*100).toFixed(0)+'% de un pulso).'};
-    helpTxt();f('phase').oninput=helpTxt;f('bpm').onchange=helpTxt;
+    helpTxt();f('phase').addEventListener('input',helpTxt);f('bpm').addEventListener('change',helpTxt);
     getAudio(r.id).then(b=>{
-      if(!b){f('ainfo').textContent='No pude cargar el audio en este dispositivo. Podés corregir los números igual, pero no vas a poder escucharlo.';return}
+      if(!b){f('ainfo').textContent='No pude cargar el audio en este dispositivo. Podés corregir los números igual, pero no vas a poder escucharlo ni ver la cuadrícula.';return}
       url=URL.createObjectURL(b);audio.src=url;
       audio.onloadedmetadata=()=>{if(isFinite(audio.duration)&&audio.duration>0)duration=audio.duration;f('ainfo').textContent='Audio listo · '+duration.toFixed(1)+' s'};
+      grid.setBlob(b,false);
     }).catch(()=>{f('ainfo').textContent='No pude cargar el audio.'});
-    const beep=()=>{try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=1200;g.gain.value=.25;o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.04)}catch(_){}};
-    const tNow=()=>audio.currentTime-(+f('start').value||0)-(+f('phase').value||0);
-    const resetK=()=>{const t=tNow();lastK=t>=0?Math.floor(t/beatS()):-1};
-    const loop=()=>{
-      if(audio.paused){raf=0;return}
-      const end=+f('end').value||0;if(end&&audio.currentTime>=end){audio.pause();raf=0;return}
-      const t=tNow();
-      if(f('click').checked&&t>=0){const k=Math.floor(t/beatS());if(k>lastK){lastK=k;beep()}}
-      raf=requestAnimationFrame(loop);
-    };
-    audio.onplay=()=>{resetK();if(!raf)raf=requestAnimationFrame(loop)};
-    audio.onseeked=resetK;
-    f('ms').onclick=()=>{if(!audio.src)return;f('start').value=audio.currentTime.toFixed(2);f('phase').value='0.00';helpTxt()};
-    f('me').onclick=()=>{if(!audio.src)return;f('end').value=audio.currentTime.toFixed(2)};
-    f('pv').onclick=()=>{
-      if(!audio.src){toast('El audio no está disponible en este dispositivo.');return}
-      const a=Math.max(0,+f('start').value||0),b=+f('end').value||duration;
-      if(b<=a){toast('El final debe ser posterior al inicio.');return}
-      audio.currentTime=a;audio.play().catch(()=>{});
-    };
+    f('ms').onclick=()=>{if(audio.src)grid.setStart(audio.currentTime)};
+    f('me').onclick=()=>{if(!audio.src)return;f('end').value=audio.currentTime.toFixed(2);f('end').dispatchEvent(new Event('input',{bubbles:true}))};
+    f('pv').onclick=()=>grid.playFragment();
     f('cap').onclick=()=>{
       if(!audio.src){f('st').textContent='Cargá y reproducí el audio antes de calibrar.';return}
       const start=Math.max(0,+f('start').value||0),beat=beatS(),elapsed=Math.max(0,audio.currentTime-start);
       let ph=elapsed%beat;if(ph>beat*.75)ph=0;
-      f('phase').value=ph.toFixed(2);helpTxt();f('st').textContent='Pulso capturado. Previsualizá y verificá que el clic coincida con el tiempo fuerte.';
+      f('phase').value=ph.toFixed(3);f('phase').dispatchEvent(new Event('input',{bubbles:true}));f('st').textContent='Pulso capturado. Previsualizá y verificá que coincida con el tiempo fuerte.';
     };
     const a2=audienceUI(f('aud'),r);
-    const close=()=>{try{audio.pause()}catch(_){}if(raf)cancelAnimationFrame(raf);raf=0;if(url)URL.revokeObjectURL(url);try{ctx&&ctx.close()}catch(_){}box.remove()};
+    const close=()=>{try{audio.pause()}catch(_){}if(url)URL.revokeObjectURL(url);box.remove()};
     f('no').onclick=close;
     f('ok').onclick=async()=>{
       const st2=f('st'),name=f('name').value.trim();
       if(!name){st2.textContent='Escribí el nombre del ejercicio.';return}
-      const bpm=Math.max(40,Math.min(240,+f('bpm').value||100)),beat=60/bpm;
+      const bpm=Math.round(Math.max(40,Math.min(240,+f('bpm').value||100))*100)/100,beat=60/bpm;
       const start=Math.max(0,+f('start').value||0);let end=+f('end').value||duration||r.end||0;
       if(duration&&end>duration)end=duration;
       if(end<=start){st2.textContent='El final debe ser posterior al inicio.';return}
@@ -13978,7 +14164,8 @@ renderAuthScreen();
     card.innerHTML=`<h2>RITMO EN CANCIONES</h2><p class="mu">Subí una canción, definí el fragmento y el pulso que el alumno debe marcar. El audio queda asociado al ejercicio; con Firebase activo se sincroniza para otros dispositivos.</p>
       <label>Nombre del ejercicio<input id="sr-name" placeholder="Ej.: Marcar el pulso del estribillo"></label>
       <label>Archivo de audio<input id="sr-file" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg"></label><div id="sr-file-info" class="mu">Todavía no hay audio.</div><audio id="sr-preview" controls style="width:100%;margin:6px 0"></audio><div class="row"><button type="button" id="sr-mark-start">Marcar inicio desde el audio</button><button type="button" id="sr-mark-end">Marcar final desde el audio</button><button type="button" id="sr-preview-range">▶ Previsualizar fragmento</button></div>
-      <div class="row"><label>BPM<input id="sr-bpm" type="number" min="40" max="240" value="100"></label><label>Compás<select id="sr-meter"><option value="4">4/4</option><option value="3">3/4</option><option value="2">2/4</option></select></label><button type="button" id="sr-detect">Detectar BPM aproximado</button></div>
+      <div id="sr-grid" style="margin:8px 0"></div>
+      <div class="row"><label>BPM<input id="sr-bpm" type="number" min="40" max="240" step="0.01" value="100"></label><label>Compás<select id="sr-meter"><option value="4">4/4</option><option value="3">3/4</option><option value="2">2/4</option></select></label><button type="button" id="sr-detect">🔎 Detectar tempo y pulso</button></div>
       <div class="row"><label>Inicio (segundos)<input id="sr-start" type="number" min="0" step="0.01" value="0"></label><label>Fin (segundos)<input id="sr-end" type="number" min="0" step="0.01" placeholder="Duración completa"></label></div>
       <div class="teo-block" style="margin-top:8px"><b>Calibrar el pulso que tiene que marcar el alumno</b><p class="mu">La detección de BPM no sabe por sí sola dónde cae el primer tiempo: puede quedar corrida medio pulso y tomar el contratiempo. Reproducí el fragmento y, justo cuando suene el pulso que querés que el alumno marque, tocá «Capturar pulso». Después podés corregir el desplazamiento manualmente.</p><div class="row"><label>Desplazamiento del primer pulso (segundos desde el inicio del fragmento)<input id="sr-phase" type="number" min="0" max="2" step="0.01" value="0"></label><button type="button" id="sr-capture-phase">Capturar pulso actual</button></div><div class="mu" id="sr-phase-help">Primer pulso en 0,00 s. Si el pulso correcto cae en el contratiempo, ajustalo escuchando y previsualizando.</div></div>
       <div class="teo-block"><b>Asignación</b><div class="mu">Elegí a quién le llega: a todos, a uno o varios niveles, a un grupo que armes vos o a alumnos puntuales. Podés combinar todo.</div><div id="sr-aud"></div>
@@ -13989,16 +14176,17 @@ renderAuthScreen();
     const q=s=>card.querySelector(s);
     const file=q('#sr-file'),info=q('#sr-file-info'),preview=q('#sr-preview'),status=q('#sr-status');
     const aud=audienceUI(q('#sr-aud'),{all:true});
-    file.onchange=async()=>{selectedFile=file.files&&file.files[0]||null;if(!selectedFile)return;if(selectedFile.size>12*1024*1024){info.textContent='El archivo supera 12 MB. Comprimilo o exportalo como MP3.';selectedFile=null;file.value='';return}try{const AC=window.AudioContext||window.webkitAudioContext,c=new AC(),b=await c.decodeAudioData(await selectedFile.arrayBuffer());duration=b.duration;q('#sr-end').value=duration.toFixed(2);info.textContent=selectedFile.name+' · '+duration.toFixed(1)+' s · '+(selectedFile.size/1048576).toFixed(1)+' MB';if(previewURL)URL.revokeObjectURL(previewURL);previewURL=URL.createObjectURL(selectedFile);preview.src=previewURL;await c.close()}catch(e){info.textContent='No pude leer el audio. Probá MP3 o WAV.';selectedFile=null}};
+    const grid=srGridEditor(q('#sr-grid'),{audio:q('#sr-preview'),inputs:{bpm:q('#sr-bpm'),meter:q('#sr-meter'),start:q('#sr-start'),end:q('#sr-end'),phase:q('#sr-phase')}});
+    file.onchange=async()=>{selectedFile=file.files&&file.files[0]||null;if(!selectedFile)return;if(selectedFile.size>12*1024*1024){info.textContent='El archivo supera 12 MB. Comprimilo o exportalo como MP3.';selectedFile=null;file.value='';return}try{const AC=window.AudioContext||window.webkitAudioContext,c=new AC(),b=await c.decodeAudioData(await selectedFile.arrayBuffer());duration=b.duration;q('#sr-end').value=duration.toFixed(2);info.textContent=selectedFile.name+' · '+duration.toFixed(1)+' s · '+(selectedFile.size/1048576).toFixed(1)+' MB';if(previewURL)URL.revokeObjectURL(previewURL);previewURL=URL.createObjectURL(selectedFile);preview.src=previewURL;await c.close();grid.setBlob(selectedFile,true)}catch(e){info.textContent='No pude leer el audio. Probá MP3 o WAV.';selectedFile=null}};
     const phaseInput=q('#sr-phase'),phaseHelp=q('#sr-phase-help');
     const beatSeconds=()=>60/Math.max(40,Math.min(240,+q('#sr-bpm').value||100));
     const updatePhaseHelp=()=>{const v=Math.max(0,+phaseInput.value||0);phaseHelp.textContent='El alumno marcará el primer pulso '+v.toFixed(2)+' s después del inicio del fragmento ('+(v/beatSeconds()*100).toFixed(0)+'% de un pulso).';};
     phaseInput.oninput=updatePhaseHelp;q('#sr-bpm').onchange=updatePhaseHelp;
-    q('#sr-mark-start').onclick=()=>{if(!preview.src)return;q('#sr-start').value=preview.currentTime.toFixed(2);phaseInput.value='0';updatePhaseHelp()};
+    q('#sr-mark-start').onclick=()=>{if(!preview.src)return;grid.setStart(preview.currentTime);updatePhaseHelp()};
     q('#sr-mark-end').onclick=()=>{if(!preview.src)return;q('#sr-end').value=preview.currentTime.toFixed(2)};
     q('#sr-capture-phase').onclick=()=>{if(!preview.src){status.textContent='Cargá y reproducí el audio antes de calibrar.';return}const start=Math.max(0,+q('#sr-start').value||0),beat=beatSeconds(),elapsed=Math.max(0,preview.currentTime-start);let phase=elapsed%beat;if(phase>beat*.75)phase=0;phaseInput.value=phase.toFixed(2);updatePhaseHelp();status.textContent='Pulso capturado. Escuchá el fragmento y verificá que coincida con el tiempo fuerte.'};
     q('#sr-preview-range').onclick=()=>{if(!preview.src)return;const a=Math.max(0,+q('#sr-start').value||0),b=Math.min(duration,+q('#sr-end').value||duration);if(b<=a){toast('El final debe ser posterior al inicio.');return}preview.currentTime=a;preview.play().catch(()=>{});preview.ontimeupdate=()=>{if(preview.currentTime>=b){preview.pause();preview.ontimeupdate=null}}};
-    q('#sr-detect').onclick=async()=>{if(!selectedFile){toast('Cargá primero un audio.');return}const AC=window.AudioContext||window.webkitAudioContext,c=new AC();try{const b=await c.decodeAudioData(await selectedFile.arrayBuffer()),a=b.getChannelData(0),sr=b.sampleRate,hop=Math.max(256,Math.floor(sr*.01)),env=[];for(let i=0;i<a.length;i+=hop){let e=0;for(let j=i;j<Math.min(a.length,i+hop);j++)e+=a[j]*a[j];env.push(Math.sqrt(e/Math.min(hop,a.length-i)))}const d=env.map((v,i)=>Math.max(0,v-(env[i-1]||0))),min=Math.floor(60/(240*.01)),max=Math.floor(60/(40*.01));let best=0,lagBest=0;for(let lag=min;lag<=max;lag++){let score=0;for(let i=lag;i<d.length;i++)score+=d[i]*d[i-lag];if(score>best){best=score;lagBest=lag}}if(lagBest){let bpm=Math.round(6000/(lagBest*1));while(bpm<65)bpm*=2;while(bpm>190)bpm/=2;q('#sr-bpm').value=Math.round(bpm);status.textContent='BPM estimado: '+Math.round(bpm)+'. Verificalo escuchando; la detección es aproximada.'}else status.textContent='No pude estimar el BPM; ingresalo manualmente.'}catch(e){status.textContent='Error al analizar el audio.'}finally{c.close()}};
+    q('#sr-detect').onclick=()=>grid.detect();q('#sr-preview-range').onclick=()=>grid.playFragment();
 
     /* ----- lista de ejercicios guardados (con cambio de asignación) ----- */
     const drawList=()=>{
@@ -14048,7 +14236,7 @@ renderAuthScreen();
       if(!aud.valid()){status.textContent='Elegí a quién se lo asignás: todos los alumnos, uno o varios niveles, un grupo o alumnos individuales.';return}
       const cs=['RÍTMICOS'];
       const v=aud.get(),id='sr'+Date.now().toString(36);
-      const bpm=Math.max(40,Math.min(240,+q('#sr-bpm').value||100)),beatSeconds=60/bpm;
+      const bpm=Math.round(Math.max(40,Math.min(240,+q('#sr-bpm').value||100))*100)/100,beatSeconds=60/bpm;
       const phase=Math.max(0,Math.min(beatSeconds*.999,+q('#sr-phase').value||0));
       const rec={id,name,bpm,meter:+q('#sr-meter').value,start,end,duration,phase,all:v.all,students:v.students,levels:v.levels,groups:v.groups,cats:cs,created:Date.now(),owner:sid()};
       const btn=q('#sr-save'),old=btn.textContent;saving=true;btn.disabled=true;btn.textContent='Guardando…';

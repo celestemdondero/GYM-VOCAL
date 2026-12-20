@@ -3305,7 +3305,15 @@ function songRhythmExerciseEntries(){
     if((r.students||[]).map(String).includes(me))return true;
     if((r.levels||[]).some(x=>levels.has(+x)))return true;
     return (r.groups||[]).some(gid=>{const g=groups.find(x=>x.id===gid);return g&&(g.students||[]).map(String).includes(me)});
-  }).map(r=>({id:'songrh_'+r.id,cat:'RÍTMICOS',n:r.name||'Ritmo en canciones',lv:(()=>{try{return lvl()+1}catch(_){return 1}})(),k:'songRhythm',songRhythmId:r.id,d:'Marcá el pulso del fragmento de la canción.'}));
+  }).map(r=>{
+    /* La ruta de carpeta elegida por la profe debe formar parte de la categoría
+       que recibe el árbol de carpetas del alumno. */
+    const raw=String(r.songCategory||'').trim();
+    const cat=raw.startsWith('RÍTMICOS')
+      ? raw
+      : (raw && raw!=='General' ? 'RÍTMICOS / '+raw : 'RÍTMICOS / General');
+    return {id:'songrh_'+r.id,cat,n:r.name||'Ritmo en canciones',lv:(()=>{try{return lvl()+1}catch(_){return 1}})(),k:'songRhythm',songRhythmId:r.id,d:'Marcá el pulso del fragmento de la canción.'};
+  });
 }
 function ALL(){
   const deleted=new Set(getLocalStore().deletedExercises||[]);

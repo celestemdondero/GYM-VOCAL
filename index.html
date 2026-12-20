@@ -14163,6 +14163,8 @@ renderAuthScreen();
     const card=document.createElement('div');card.id='song-rhythm-teacher';card.className='card';card.style.cssText='margin:14px 0;background:var(--a2)';
     card.innerHTML=`<h2>RITMO EN CANCIONES</h2><p class="mu">Subí una canción, definí el fragmento y el pulso que el alumno debe marcar. El audio queda asociado al ejercicio; con Firebase activo se sincroniza para otros dispositivos.</p>
       <label>Nombre del ejercicio<input id="sr-name" placeholder="Ej.: Marcar el pulso del estribillo"></label>
+      <label>Subcategoría de RÍTMICOS<select id="sr-category"></select></label>
+      <details class="teo-block" style="margin:8px 0"><summary>🗂️ Administrar subcategorías de ritmo en canciones</summary><p class="mu">Estas carpetas son exclusivas de los ejercicios «Marcar el pulso sobre una canción». Podés crear todas las que necesites, renombrarlas o eliminarlas.</p><div class="row"><input id="sr-new-category" type="text" placeholder="Nombre de la subcategoría"><button type="button" id="sr-add-category" class="p">＋ Crear</button></div><div id="sr-category-list"></div></details>
       <label>Archivo de audio<input id="sr-file" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg"></label><div id="sr-file-info" class="mu">Todavía no hay audio.</div><audio id="sr-preview" controls style="width:100%;margin:6px 0"></audio><div class="row"><button type="button" id="sr-mark-start">Marcar inicio desde el audio</button><button type="button" id="sr-mark-end">Marcar final desde el audio</button><button type="button" id="sr-preview-range">▶ Previsualizar fragmento</button></div>
       <div id="sr-grid" style="margin:8px 0"></div>
       <div class="row"><label>BPM<input id="sr-bpm" type="number" min="40" max="240" step="0.01" value="100"></label><label>Compás<select id="sr-meter"><option value="4">4/4</option><option value="3">3/4</option><option value="2">2/4</option></select></label><button type="button" id="sr-detect">🔎 Detectar tempo y pulso</button></div>
@@ -14174,6 +14176,10 @@ renderAuthScreen();
     sec.append(card);
     let selectedFile=null,duration=0,previewURL=null;
     const q=s=>card.querySelector(s);
+    const songCats=()=>{const st=store();return [...new Set(['General',...(Array.isArray(st.songRhythmCategories)?st.songRhythmCategories:[])])]};
+    const refreshSongCats=(selected)=>{const sel=q('#sr-category'),cats=songCats();sel.innerHTML=cats.map(c=>'<option value="'+escx(c)+'">'+escx(c)+'</option>').join('');sel.value=selected&&cats.includes(selected)?selected:(cats.includes('General')?'General':cats[0]);const list=q('#sr-category-list');if(list){list.innerHTML='';cats.filter(c=>c!=='General').forEach(c=>{const row=document.createElement('div');row.className='ex';row.append(mk('span',c));row.append(mk('button','✏️ Renombrar',()=>{const n=prompt('Nuevo nombre de la subcategoría:',c);if(n===null)return;const nn=n.trim();if(!nn)return;if(songCats().some(x=>x.toLowerCase()===nn.toLowerCase()&&x!==c)){toast('Ya existe esa subcategoría.');return}const st=store();st.songRhythmCategories=songCats().map(x=>x===c?nn:x);st.songRhythms=rhythms().map(r=>r.songCategory===c?{...r,songCategory:nn}:r);setLocalStore(st);refreshSongCats(nn);pushKeys(['songRhythmCategories','songRhythms']);drawList() }));row.append(mk('button','Eliminar',()=>{if(!confirm('¿Eliminar la subcategoría «'+c+'»? Los ejercicios pasarán a General.'))return;const st=store();st.songRhythmCategories=songCats().filter(x=>x!==c);st.songRhythms=rhythms().map(r=>r.songCategory===c?{...r,songCategory:'General'}:r);setLocalStore(st);refreshSongCats('General');pushKeys(['songRhythmCategories','songRhythms']);drawList()}));list.append(row)})}};
+    q('#sr-add-category').onclick=()=>{const inp=q('#sr-new-category'),name=String(inp.value||'').trim();if(!name)return;const st=store();st.songRhythmCategories=[...new Set([...songCats(),name])];setLocalStore(st);inp.value='';refreshSongCats(name);pushKeys(['songRhythmCategories']);};
+    refreshSongCats();
     const file=q('#sr-file'),info=q('#sr-file-info'),preview=q('#sr-preview'),status=q('#sr-status');
     const aud=audienceUI(q('#sr-aud'),{all:true});
     const grid=srGridEditor(q('#sr-grid'),{audio:q('#sr-preview'),inputs:{bpm:q('#sr-bpm'),meter:q('#sr-meter'),start:q('#sr-start'),end:q('#sr-end'),phase:q('#sr-phase')}});
@@ -14191,17 +14197,17 @@ renderAuthScreen();
     /* ----- lista de ejercicios guardados (con cambio de asignación) ----- */
     const drawList=()=>{
       const host=q('#sr-list');host.innerHTML='';
-      const list=rhythms().filter(r=>r.audio==='local');
+      const list=rhythms();
       if(!list.length){host.innerHTML='<p class="mu">📁 Los ejercicios de ritmo en canciones ya guardados están en la pestaña <b>EJERCICIOS</b>, dentro de <b>RÍTMICOS</b>: ahí los buscás, cambiás a quién les llega o los eliminás.</p>';return}
       list.forEach(r=>{
         const row=document.createElement('div');row.className='ex';row.style.cssText='display:block';
-        row.innerHTML=`<div><b>${escx(r.name)}</b><div class="mu">${r.bpm} BPM · ${r.meter}/4 · ${r.duration&&r.duration.toFixed?r.duration.toFixed(1):'?'} s</div><div class="mu">👥 ${escx(whoText(r))}</div><div class="mu">📁 RÍTMICOS</div>${r.audio==='local'?'<div class="mu" style="color:#b91c1c;font-weight:800">⚠ El audio no llegó a la nube: los alumnos todavía no ven este ejercicio.</div>':''}</div>`;
+        row.innerHTML=`<div><b>${escx(r.name)}</b><div class="mu">${r.bpm} BPM · ${r.meter}/4 · ${r.duration&&r.duration.toFixed?r.duration.toFixed(1):'?'} s</div><div class="mu">👥 ${escx(whoText(r))}</div><div class="mu">📁 RÍTMICOS → ${escx(r.songCategory||'General')}</div>${r.audio==='local'?'<div class="mu" style="color:#b91c1c;font-weight:800">⚠ El audio no llegó a la nube: los alumnos todavía no ven este ejercicio.</div>':''}</div>`;
         const bx=document.createElement('div');bx.className='row';bx.style.marginTop='6px';
         if(r.audio==='local'){const b=mk('button','☁️ Reintentar subida del audio',async()=>{b.disabled=true;b.textContent='Subiendo…';let blob=null;try{const x=await GYMDB.get('radio:songrh_'+r.id);blob=x&&x.blob}catch(_){}if(!blob){toast('No encuentro el audio en este dispositivo. Eliminá el ejercicio y volvé a cargarlo.',6000);drawList();return}try{await cloudPut(r.id,blob,(a,n)=>{b.textContent='Subiendo… '+Math.round(a/n*100)+'%'});putKey('songRhythms',rhythms().map(x=>x.id===r.id?(delete x.audio,x):x));const res=await pushKeys(['songRhythms']);status.textContent=res.ok?'✅ Audio subido: el ejercicio ya les llega a los alumnos.':'Audio subido. Pendiente de sincronizar la lista: '+res.reason}catch(e){toast('Sigue sin subirse: '+((e&&e.message)||'error de red'),6000)}drawList()},'p');bx.append(b)}
         const edit=mk('button','👥 Cambiar asignación / categorías',()=>{
           if(row.querySelector('.sr-edit')){row.querySelector('.sr-edit').remove();return}
           const box=document.createElement('div');box.className='card sr-edit';box.style.cssText='margin-top:8px;background:var(--cd)';
-          box.innerHTML='<div id="ed-aud"></div><div class="mu" style="margin:8px 0"><b>Carpeta: RÍTMICOS</b></div><div class="row"><button type="button" class="p" id="ed-ok">GUARDAR CAMBIOS</button><button type="button" id="ed-no">Cancelar</button><span class="mu" id="ed-st"></span></div>';
+          box.innerHTML='<div id="ed-aud"></div><label>Subcategoría<select id="ed-category">'+songCats().map(c=>'<option value="'+escx(c)+'"'+((r.songCategory||'General')===c?' selected':'')+'>'+escx(c)+'</option>').join('')+'</select></label><div class="mu" style="margin:8px 0"><b>Carpeta principal: EJERCICIOS → RÍTMICOS → Ritmo en canciones</b></div><div class="row"><button type="button" class="p" id="ed-ok">GUARDAR CAMBIOS</button><button type="button" id="ed-no">Cancelar</button><span class="mu" id="ed-st"></span></div>';
           row.append(box);
           const a2=audienceUI(box.querySelector('#ed-aud'),r);
           box.querySelector('#ed-no').onclick=()=>box.remove();
@@ -14209,10 +14215,10 @@ renderAuthScreen();
             const st2=box.querySelector('#ed-st');
             if(!a2.valid()){st2.textContent='Elegí a quién le llega.';return}
             const cs=['RÍTMICOS'];
-            const v=a2.get();
-            putKey('songRhythms',rhythms().map(x=>x.id===r.id?{...x,all:v.all,levels:v.levels,students:v.students,groups:v.groups,cats:cs}:x));
+            const v=a2.get(),songCategory=box.querySelector('#ed-category').value;
+            putKey('songRhythms',rhythms().map(x=>x.id===r.id?{...x,all:v.all,levels:v.levels,students:v.students,groups:v.groups,cats:cs,songCategory}:x));
             st2.textContent='Guardando…';
-            const res=await pushKeys(['songRhythms','studentGroups','exerciseCategories']);
+            const res=await pushKeys(['songRhythms','studentGroups','exerciseCategories','songRhythmCategories']);
             status.textContent=res.ok?'✅ Asignación actualizada y sincronizada.':'Asignación guardada en este dispositivo. No pude sincronizar con la nube: '+res.reason;
             drawList();
           };
@@ -14278,8 +14284,8 @@ renderAuthScreen();
       const list=rhythms().filter(assigned);if(!list.length)return;
       const card=document.createElement('div');card.className='card sr-student-card';card.style.cssText='margin:12px 0;background:var(--a2)';
       card.innerHTML='<h3>RITMO EN CANCIONES</h3><p class="mu">Escuchá el fragmento y marcá cada pulso con barra espaciadora, mouse o dedo.</p>';
-      const lh=document.createElement('div');card.append(lh);
-      list.forEach(r=>{const row=document.createElement('div');row.className='ex';const sp=document.createElement('span');sp.innerHTML='<b>'+escx(r.name)+'</b><div class="mu">'+escx((r.cats||[]).join(' · '))+'</div>';row.append(sp);row.append(mk('button','EMPEZAR',()=>playSongRhythm(r,card),'p'));lh.append(row)});
+      const grouped={};list.forEach(r=>{const c=r.songCategory||'General';(grouped[c]||(grouped[c]=[])).push(r)});
+      Object.entries(grouped).forEach(([cat,items])=>{const fold=document.createElement('details');fold.style.cssText='margin:8px 0';const sum=document.createElement('summary');sum.textContent=cat+' · '+items.length+' ejercicio(s)';fold.append(sum);items.forEach(r=>{const row=document.createElement('div');row.className='ex';const sp=document.createElement('span');sp.innerHTML='<b>'+escx(r.name)+'</b>';row.append(sp);row.append(mk('button','EMPEZAR',()=>playSongRhythm(r,card),'p'));fold.append(row)});card.append(fold)});
       if(sel==='#exl')host.prepend(card);else host.append(card);
     });
   }

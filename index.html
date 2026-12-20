@@ -956,7 +956,36 @@ function setLocalStore(obj){
   _LS_OBJ=obj;
   try{_lsRaw(obj)}catch(e){try{toast("⚠️ Guardando directo en la nube...",4000)}catch(_){}}
   try{if(typeof syncPushSoon==="function")syncPushSoon()}catch(_){}
-}const GEMINI_KEY_FIXED="";let CLOUD_GEM="";let CLOUD_YTSVC="";
+}
+/* Categorías jerárquicas: se guardan como rutas para conservar compatibilidad con ejercicios anteriores. */
+function gvCategoryPaths(){
+  const st=getLocalStore(),base=["RELAJACIÓN","SEMIOCLUIDOS","AFINACIÓN","APERTURA DE MANDÍBULA","MATICES","ATAQUES","INTERVALOS","VELOCIDAD","ARTICULACIÓN","YODEL","TWANG","CIRCUITOS COMPLEJOS","DISTORSIONES","RÍTMICOS"];
+  return [...new Set([...base,...(st.exerciseCategories||[]).map(String),...(typeof ALL==='function'?ALL().map(x=>String(x.cat||'')):[])].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+}
+function gvCategoryLabel(path){return String(path).split(' / ').map((x,i)=>i?'　↳ '+x:x).join(' / ')}
+function gvCreateSubcategory(parent,name){
+  parent=String(parent||'').trim();name=String(name||'').trim();if(!parent||!name)return '';
+  const path=parent+' / '+name;
+  const st=getLocalStore();st.exerciseCategories=[...new Set([...(st.exerciseCategories||[]),parent,path])];
+  st.hiddenExerciseCategories=(st.hiddenExerciseCategories||[]).filter(x=>x!==path);
+  setLocalStore(st);try{syncPushSoon()}catch(_){};return path;
+}
+function gvAskCreateSubcategory(current){
+  const paths=gvCategoryPaths();if(!paths.length){toast('Primero creá una categoría principal.');return ''}
+  const menu=paths.map((x,i)=>(i+1)+'. '+x).join('\n');
+  const raw=prompt('¿Dentro de qué categoría querés crearla? Escribí el número:\n'+menu,String(Math.max(1,paths.indexOf(current)+1)));
+  if(raw===null)return '';const parent=paths[parseInt(raw,10)-1];if(!parent){toast('Número de categoría no válido.');return ''}
+  const name=prompt('Nombre de la subcategoría dentro de «'+parent+'»:');if(!name||!name.trim())return '';
+  const path=gvCreateSubcategory(parent,name);toast('Subcategoría creada: '+path);return path;
+}
+function gvRenderCategoryTree(host,items,renderItems){
+  const root={children:new Map(),items:[]};
+  (items||[]).forEach(item=>{const parts=String(item.cat||'Sin categoría').split(' / ');let node=root;parts.forEach(part=>{if(!node.children.has(part))node.children.set(part,{children:new Map(),items:[]});node=node.children.get(part)});node.items.push(item)});
+  const draw=(node,depth)=>{const wrap=document.createElement('div');node.children.forEach((child,name)=>{const d=document.createElement('details');d.open=false;const count=(function n(x){return x.items.length+[...x.children.values()].reduce((a,b)=>a+n(b),0)})(child);d.innerHTML='<summary>📁 '+esc(name)+' <span class="mu">('+count+')</span></summary>';const body=document.createElement('div');body.style.cssText='padding:6px 4px 6px '+(depth*10)+'px';if(child.items.length)renderItems(body,child.items);if(child.children.size)body.append(draw(child,depth+1));d.append(body);wrap.append(d)});if(node.items.length)renderItems(wrap,node.items);return wrap};
+  host.append(draw(root,0));
+}
+
+const GEMINI_KEY_FIXED="";let CLOUD_GEM="";let CLOUD_YTSVC="";
 (function(){
   const show=m=>{try{let b=document.getElementById("gym-err");if(!b){b=document.createElement("div");b.id="gym-err";b.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:100000;background:#7f1d1d;color:#fff;padding:10px 12px;border-radius:12px;font:600 12px/1.3 sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.4)";document.body.append(b)}b.textContent="⚠️ Error: "+m+"  (tocá para cerrar)";b.onclick=()=>b.remove()}catch(_){}};
   window.addEventListener("error",e=>{if(e&&e.target&&e.target!==window)return;show(((e&&e.message)||"desconocido")+(e&&e.lineno?" · línea "+e.lineno:""))});
@@ -5370,8 +5399,8 @@ function renderNuevaVoc(){
       <label style="flex:1">Asignar a Nivel<select id="nv-level"><option value="1">1 · Peso Pluma</option><option value="2">2 · En Forma</option><option value="3">3 · Gym Rat</option><option value="4">4 · Atleta</option><option value="5">5 · Bestia Vocal</option></select></label>
       <label style="flex:1">O Alumno Particular<select id="nv-student"><option value="">-- Todo el nivel --</option>${Object.entries(RO).map(([sid,sv])=>`<option value="${sid}">${esc(sv.name)} ${esc(sv.surname||"")}</option>`).join("")}</select></label>
     </div>
-    <label style="margin-top:8px">Asignar a Categorías (podés elegir varias)<select id="nv-category" multiple size="5" style="width:100%">${[...new Set(["RELAJACIÓN","SEMIOCLUIDOS","AFINACIÓN","APERTURA DE MANDÍBULA","MATICES","ATAQUES","INTERVALOS","ARTICULACIÓN","YODEL","TWANG","CIRCUITOS COMPLEJOS","DISTORSIONES","RÍTMICOS",...(getLocalStore().exerciseCategories||[])])].map(c=>`<option>${esc(c)}</option>`).join("")}</select></label>
-     <div class="row" style="margin-top:6px"><button type="button" id="nv-cat-all">Todas</button><button type="button" id="nv-cat-none">Ninguna</button><button type="button" id="nv-add-category">＋ Crear categoría</button></div>
+    <label style="margin-top:8px">Asignar a Categorías (podés elegir varias)<select id="nv-category" multiple size="5" style="width:100%">${gvCategoryPaths().map(c=>`<option value="${esc(c)}">${esc(gvCategoryLabel(c))}</option>`).join("")}</select></label>
+     <div class="row" style="margin-top:6px"><button type="button" id="nv-cat-all">Todas</button><button type="button" id="nv-cat-none">Ninguna</button><button type="button" id="nv-add-category">＋ Crear categoría</button><button type="button" id="nv-add-subcategory">＋ Crear subcategoría</button></div>
      <div class="card" style="background:var(--a2);margin-top:10px;padding:10px"><b>Asignación</b><p class="mu">Podés asignar a varios niveles y/o alumnos.</p><div class="row" id="nv-levels">${LV.map((n,i)=>`<label class="rcl"><input type="checkbox" value="${i+1}" ${i===0?"checked":""}> Nivel ${i+1}</label>`).join("")}</div><div class="row" id="nv-students">${Object.entries(RO).map(([sid,v])=>`<label class="rcl"><input type="checkbox" value="${esc(sid)}"> ${esc((v.name||"Alumno")+" "+(v.surname||""))}</label>`).join("")}</div></div>
     
     <div id="nv-voc-actions" class="row" style="margin-top:12px">
@@ -5445,6 +5474,7 @@ function renderNuevaVoc(){
   $("#nv-cat-all").onclick=()=>[...$("#nv-category").options].forEach(o=>o.selected=true);
   $("#nv-cat-none").onclick=()=>[...$("#nv-category").options].forEach(o=>o.selected=false);
   $("#nv-add-category").onclick=()=>{const name=prompt("Nombre de la nueva categoría:");if(!name||!name.trim())return;const cat=name.trim().toUpperCase(),st=getLocalStore();st.exerciseCategories=[...new Set([...(st.exerciseCategories||[]),cat])];setLocalStore(st);const sel=$("#nv-category");if(![...sel.options].some(o=>o.value===cat))sel.add(opt(cat,cat));sel.value=cat;toast("Categoría creada.")};
+  $("#nv-add-subcategory").onclick=()=>{const selected=[...$("#nv-category").selectedOptions].map(o=>o.value);const path=gvAskCreateSubcategory(selected[0]||'');if(!path)return;const sel=$("#nv-category");if(![...sel.options].some(o=>o.value===path))sel.add(opt(path,gvCategoryLabel(path)));[...sel.options].forEach(o=>o.selected=o.value===path)};
   $("#nv-generate").onclick=async()=>{
     if($("#nv-type").value!=="voc")return;
     const linkVal=($("#nv-link")?.value||"").trim();
@@ -6188,12 +6218,8 @@ function renderEx(){
         ld.append(lb);host.append(ld);
       });
     }else{
-      [...new Set(all.map(x=>x.cat))].forEach((cat,idx)=>{
-        const group=LV.flatMap((_,li)=>orderedExercises(all.filter(x=>(+x.lv||1)===li+1&&x.cat===cat),li+1,cat)),d=document.createElement("details");
-        d.open=false;
-        d.innerHTML=`<summary><span>📁 ${esc(cat)}</span> <span class="mu">(${group.length} ejercicios)</span></summary>`;
-        const body=document.createElement("div");body.style.padding="8px 4px";addExercises(body,group);d.append(body);host.append(d);
-      });
+      const treeItems=all.slice().sort((a,b)=>(+a.lv||1)-(+b.lv||1));
+      gvRenderCategoryTree(host,treeItems,(target,items)=>addExercises(target,items));
     }
   };
   /* vista inicial: por categorías (desplegables); si el alumno elige otra vista, se recuerda */
@@ -7670,6 +7696,15 @@ function renderExall(){
     st.hiddenExerciseCategories=(st.hiddenExerciseCategories||[]).filter(x=>x!==cat);
     setLocalStore(st);syncPushSoon();renderExall();
   };
+  const subBtn=document.createElement('button');subBtn.type='button';subBtn.className='p';subBtn.textContent='＋ Crear subcategoría';subBtn.style.marginTop='8px';subBtn.onclick=()=>{const path=gvAskCreateSubcategory('');if(path)renderExall()};catManager.append(subBtn);
+  const folderManager=document.createElement('div');folderManager.style.marginTop='8px';folderManager.innerHTML='<b>SUBCATEGORÍAS CREADAS</b><div class="mu">Renombrar conserva los ejercicios. Eliminar una subcategoría mueve sus ejercicios a la carpeta superior.</div>';
+  const folderList=document.createElement('div');folderManager.append(folderList);catManager.append(folderManager);
+  (getLocalStore().exerciseCategories||[]).filter(x=>String(x).includes(' / ')).forEach(path=>{
+    const row=document.createElement('div');row.className='ex';row.append(mk('span',path));
+    row.append(mk('button','✏️ Renombrar',()=>{const name=prompt('Nuevo nombre para «'+path+'» (solo el nombre de esta carpeta):',path.split(' / ').pop());if(name===null||!name.trim())return;const parent=path.split(' / ').slice(0,-1).join(' / '),next=parent+' / '+name.trim();if(gvCategoryPaths().includes(next)){toast('Ya existe esa subcategoría.');return}const st=getLocalStore(),move=v=>String(v||'').startsWith(path)?next+String(v).slice(path.length):v;st.exerciseCategories=[...new Set((st.exerciseCategories||[]).map(move))];(st.exercises||[]).forEach(x=>{x.cat=move(x.cat);if(Array.isArray(x.cats))x.cats=x.cats.map(move)});(st.customExercises||[]).forEach(x=>{x.cat=move(x.cat);if(Array.isArray(x.cats))x.cats=x.cats.map(move)});Object.values(st.exOvr||{}).forEach(x=>{if(x&&x.cat)x.cat=move(x.cat)});setLocalStore(st);try{pushKeys(['exerciseCategories','exercises','customExercises','exOvr'])}catch(_){}renderExall()}));
+    row.append(mk('button','Eliminar',()=>{if(!confirm('¿Eliminar «'+path+'»? Los ejercicios pasarán a la carpeta superior.'))return;const parent=path.split(' / ').slice(0,-1).join(' / '),st=getLocalStore(),move=v=>String(v||'')===path||String(v||'').startsWith(path+' / ')?parent:v;st.exerciseCategories=(st.exerciseCategories||[]).filter(x=>!String(x).startsWith(path));(st.exercises||[]).forEach(x=>{x.cat=move(x.cat);if(Array.isArray(x.cats))x.cats=x.cats.map(move)});(st.customExercises||[]).forEach(x=>{x.cat=move(x.cat);if(Array.isArray(x.cats))x.cats=x.cats.map(move)});Object.values(st.exOvr||{}).forEach(x=>{if(x&&x.cat)x.cat=move(x.cat)});setLocalStore(st);try{pushKeys(['exerciseCategories','exercises','customExercises','exOvr'])}catch(_){}renderExall()}));folderList.append(row);
+  });
+
 
   /* mismo ejercicio en varios niveles = una sola fila (en las vistas por categoría y "todos") */
   const FK=new Map(allItems.map(x=>[x.id,exFamKey(x)]));
@@ -13189,11 +13224,11 @@ function wire(){
   E('cvm-stu').innerHTML='<option value="">Rango estándar</option>'+Object.entries(RO).map(([id,v])=>'<option value="'+id+'">'+(v.name||'')+' '+(v.surname||'')+'</option>').join('');
   ddInit('cvm-lvs','NIVELES',LV.map((n,i)=>({v:i+1,t:(i+1)+' · '+n})));
   const cvmCatsInit=(nuevaCat)=>{
-    let extra=[],hidden=[];try{extra=(getLocalStore().exerciseCategories||[]).map(x=>String(x).toUpperCase());hidden=getLocalStore().hiddenExerciseCategories||[]}catch(_){}
+    let extra=[],hidden=[];try{extra=gvCategoryPaths();hidden=getLocalStore().hiddenExerciseCategories||[]}catch(_){}
     const all=[...new Set([...CATS,...extra])].filter(c=>!hidden.includes(c));
     const keep=new Set([...E('cvm-cats').querySelectorAll('input:checked')].map(i=>i.value));
     if(nuevaCat)keep.add(nuevaCat);
-    ddInit('cvm-cats','CATEGORÍAS',all.map(c=>({v:c,t:c})));
+    ddInit('cvm-cats','CATEGORÍAS',all.map(c=>({v:c,t:gvCategoryLabel(c)})));
     const d=E('cvm-cats');
     d.querySelectorAll('input').forEach(i=>{if(keep.has(i.value))i.checked=true});
     const f1=d.querySelector('input');if(f1)f1.dispatchEvent(new Event('change'));
@@ -13205,6 +13240,7 @@ function wire(){
       cvmCatsInit(cat);toast('Categoría “'+cat+'” creada y marcada ✅');
     };
     d.querySelector('.row').append(nb);
+    const sub=document.createElement('button');sub.type='button';sub.textContent='＋ SUBCATEGORÍA';sub.onclick=()=>{const chosen=[...d.querySelectorAll('input:checked')].map(i=>i.value);const path=gvAskCreateSubcategory(chosen[0]||'');if(path)cvmCatsInit(path)};d.querySelector('.row').append(sub);
   };
   cvmCatsInit();
   ddInit('cvm-students','ALUMNOS PARTICULARES',Object.entries(RO).map(([id,v])=>({v:id,t:(v.name||'Alumno')+' '+(v.surname||'')})));
@@ -13857,7 +13893,7 @@ renderAuthScreen();
     const base=()=>[...new Set(['RÍTMICOS',...(store().exerciseCategories||[]),...((typeof ALL==='function'?ALL():[]).map(x=>x.cat)),...(init||[])].filter(Boolean))];
     const draw=()=>{const keep=new Set([...host.querySelectorAll('[data-c=list] input:checked')].map(x=>x.value));
       host.querySelector('[data-c=list]').innerHTML=base().map(c=>`<label class="rcl"><input type="checkbox" value="${escx(c)}"${(keep.has(c)||(!keep.size&&(init||[]).includes(c)))?' checked':''}> ${escx(c)}</label>`).join('')};
-    host.innerHTML='<div class="row" data-c="list"></div><div class="row"><input data-c="new" placeholder="Nueva categoría (se crea y se tilda)" style="flex:1;min-width:150px"><button type="button" data-c="add">＋ Agregar categoría</button></div>';
+    host.innerHTML='<div class="row" data-c="list"></div><div class="row"><input data-c="new" placeholder="Nueva categoría (se crea y se tilda)" style="flex:1;min-width:150px"><button type="button" data-c="add">＋ Agregar categoría</button><button type="button" data-c="sub">＋ Crear subcategoría</button></div>';
     draw();
     host.querySelector('[data-c=add]').onclick=()=>{
       const inp=host.querySelector('[data-c=new]'),name=inp.value.trim().toUpperCase();if(!name)return;
@@ -13866,6 +13902,11 @@ renderAuthScreen();
       const had=[...host.querySelectorAll('[data-c=list] input')].find(x=>x.value===name);
       if(had)had.checked=true;else{draw();[...host.querySelectorAll('[data-c=list] input')].forEach(x=>{if(x.value===name)x.checked=true})}
       inp.value='';
+    };
+    host.querySelector('[data-c=sub]').onclick=()=>{
+      const selected=[...host.querySelectorAll('[data-c=list] input:checked')].map(i=>i.value);
+      const path=gvAskCreateSubcategory(selected[0]||'');if(!path)return;
+      init=[...(init||[]),path];draw();host.querySelectorAll('[data-c=list] input').forEach(i=>{if(i.value===path)i.checked=true});
     };
     return{get:()=>[...host.querySelectorAll('[data-c=list] input:checked')].map(x=>x.value)};
   }

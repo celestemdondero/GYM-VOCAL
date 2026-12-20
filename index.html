@@ -7740,7 +7740,13 @@ function renderExall(){
     const plus=mk("button","＋",ev=>{ev.preventDefault();ev.stopPropagation();if(isSR){window.songRhEditBox(x.songRhythmId,r,()=>renderExall());return}openAssignExerciseModal(x)});plus.title="Agregar a nivel, alumno o categoría";
     const edit=mk("button","✏️",ev=>{ev.preventDefault();ev.stopPropagation();if(isSR){window.songRhEditBox(x.songRhythmId,r,()=>renderExall());return}if(x.k==="rhythm"){goTab("nuev");setTimeout(()=>{const h=document.getElementById("cvm-rhythm-editor");if(h){rhythmEditor(x,h);h.scrollIntoView({behavior:"smooth",block:"start"})}},80)}else{PRO_OPEN_EX_ID=x.id;openProExerciseEditor(x)}});edit.title="Editar ejercicio";
     const play=mk("button","▶ Probar",ev=>{ev.preventDefault();ev.stopPropagation();if(isSR)goTab("ejer");startRun(x)},"p");
-    r.append(left,...(noArrows?[]:[up,dn]),plus,edit,play);
+    const folder=document.createElement("select");folder.title="Mover a una categoría o subcategoría";folder.style.cssText="max-width:155px;min-width:92px;font-size:12px;padding:6px 4px;border-radius:9px;border:1px solid var(--bd);background:var(--cd);color:var(--tx)";
+    const folderPaths=isSR?[...new Set(["RÍTMICOS",...gvCategoryPaths().filter(path=>path.startsWith("RÍTMICOS / ")),...(getLocalStore().songRhythmCategories||[]).map(name=>"RÍTMICOS / "+name)])]:gvCategoryPaths();
+    const currentPath=isSR?(x.songCategory&&String(x.songCategory).startsWith("RÍTMICOS")?x.songCategory:(x.songCategory&&x.songCategory!=="General"?"RÍTMICOS / "+x.songCategory:"RÍTMICOS")):String(x.cat||cat||"");
+    folder.innerHTML=folderPaths.map(path=>'<option value="'+esc(path)+'">'+esc(gvCategoryLabel(path))+'</option>').join("");
+    if(folderPaths.includes(currentPath))folder.value=currentPath;else if(folderPaths.includes(String(x.cat||cat||"")))folder.value=String(x.cat||cat||"");
+    folder.onchange=async ev=>{ev.preventDefault();ev.stopPropagation();const path=folder.value;if(!path)return;folder.disabled=true;try{const st=getLocalStore();if(isSR){const sub=path==="RÍTMICOS"?"General":path;st.songRhythms=(st.songRhythms||[]).map(z=>String(z.id)===String(x.songRhythmId)?{...z,songCategory:sub,cats:["RÍTMICOS"]}:z);setLocalStore(st);const res=await pushKeys(["songRhythms"]);toast(res.ok?"Ejercicio movido a "+path:"Cambio guardado en este dispositivo; no se sincronizó: "+res.reason,5000);}else{const rawId=String(x.xid||String(x.id||"").replace(/^x/,""));let found=false;(st.exercises||[]).forEach(z=>{if(String(z.id)===rawId||String(z.id)===String(x.id)){const oldCat=z.cat;z.cat=path;z.cats=Array.isArray(z.cats)&&z.cats.length?z.cats.map(c=>String(c)===String(oldCat)?path:c):[path];found=true}});(st.customExercises||[]).forEach(z=>{if(String(z.id)===String(x.id)||String(z.id)===rawId){const oldCat=z.cat;z.cat=path;z.cats=Array.isArray(z.cats)&&z.cats.length?z.cats.map(c=>String(c)===String(oldCat)?path:c):[path];found=true}});if(st.exOvr&&st.exOvr[x.id])st.exOvr[x.id]={...st.exOvr[x.id],cat:path};st.exerciseCategories=[...new Set([...(st.exerciseCategories||[]),...path.split(" / ").map((_,i,a)=>a.slice(0,i+1).join(" / "))])];setLocalStore(st);try{await pushKeys(["exercises","customExercises","exOvr","exerciseCategories"])}catch(_){}EX=st.exercises||EX;CUSTOM_EX=st.customExercises||CUSTOM_EX;toast(found?"Ejercicio movido a "+path:"Categoría actualizada: "+path,4500);}renderExall();}catch(err){folder.disabled=false;toast("No se pudo mover: "+(err&&err.message||err),5000)}};
+    r.append(left,...(noArrows?[]:[up,dn]),plus,edit,folder,play);
     if(x.k==="rhythm"){const del=mk("button","🗑",ev=>{ev.preventDefault();ev.stopPropagation();if(!confirm("¿Eliminar este ejercicio rítmico?"))return;const st=getLocalStore();st.exercises=(st.exercises||[]).filter(z=>String(z.id)!==String(x.xid||String(x.id).replace(/^x/,"")));setLocalStore(st);EX=st.exercises;syncPushSoon();renderExall()});del.title="Eliminar ejercicio";r.append(del)}if(isSR){const del=mk("button","🗑",ev=>{ev.preventDefault();ev.stopPropagation();if(!confirm("¿Eliminar este ejercicio de ritmo en canciones? Los alumnos dejan de verlo."))return;window.songRhDelete(x.songRhythmId).then(()=>renderExall())});del.title="Eliminar ejercicio";r.append(del)}
     r.ondragstart=e=>e.dataTransfer.setData("text/plain",String(x.id));return r;
   };
@@ -14152,11 +14158,13 @@ renderAuthScreen();
       <div class="row"><label>Desplazamiento del primer pulso (s desde el inicio del fragmento)<input data-f="phase" type="number" min="0" max="2" step="0.01" value="${n2(r.phase)}"></label><button type="button" data-f="cap">Capturar pulso actual</button></div>
       <div class="mu" data-f="phelp"></div>
       <hr><b>👥 A quién le llega</b><div data-f="aud" style="margin-top:6px"></div>
-      <div class="mu" style="margin:8px 0"><b>Carpeta: RÍTMICOS</b></div>
+      <label style="display:block;margin:8px 0">Categoría / subcategoría<select data-f="category" style="width:100%">${gvCategoryPaths().filter(p=>p==="RÍTMICOS"||p.startsWith("RÍTMICOS / ")).map(p=>'<option value="'+escx(p)+'">'+escx(gvCategoryLabel(p))+'</option>').join('')}</select></label>
       <div class="row"><button type="button" class="p" data-f="ok">GUARDAR CAMBIOS</button><button type="button" data-f="no">Cancelar</button><span class="mu" data-f="st"></span></div>`;
     hostRow.append(box);
     const f=k=>box.querySelector('[data-f="'+k+'"]');
     f('meter').value=String(r.meter||4);
+    const initialSongPath=r.songCategory&&String(r.songCategory).startsWith('RÍTMICOS')?r.songCategory:(r.songCategory&&r.songCategory!=='General'?'RÍTMICOS / '+r.songCategory:'RÍTMICOS');
+    if([...f('category').options].some(o=>o.value===initialSongPath))f('category').value=initialSongPath;
     const audio=f('audio');let url=null,duration=+r.duration||0;
     const grid=srGridEditor(f('grid'),{audio,inputs:{bpm:f('bpm'),meter:f('meter'),start:f('start'),end:f('end'),phase:f('phase')}});
     const beatS=()=>60/Math.max(40,Math.min(240,+f('bpm').value||100));
@@ -14190,11 +14198,15 @@ renderAuthScreen();
       const phase=Math.max(0,Math.min(beat*.999,+f('phase').value||0));
       if(!a2.valid()){st2.textContent='Elegí a quién le llega.';return}
       const v=a2.get();
-      putKey('songRhythms',rhythms().map(x=>x.id===r.id?{...x,name,bpm,meter:+f('meter').value||4,start,end,phase,all:v.all,levels:v.levels,students:v.students,groups:v.groups,cats:['RÍTMICOS']}:x));
-      st2.textContent='Guardando…';
-      let res={ok:false,reason:'error'};try{res=await pushKeys(['songRhythms','studentGroups','exerciseCategories'])}catch(_){}
-      toast(res.ok?'✅ Cambios guardados y sincronizados.':'Cambios guardados en este dispositivo. No pude sincronizar con la nube: '+res.reason,6000);
-      close();if(typeof done==='function')done();
+      const latest=store();
+      const updated=(latest.songRhythms||[]).map(x=>String(x.id)===String(r.id)?{...x,name,bpm,meter:+f('meter').value||4,start,end,phase,songCategory:f('category').value==='RÍTMICOS'?'General':f('category').value,all:v.all,levels:v.levels,students:v.students,groups:v.groups,cats:['RÍTMICOS']}:x);
+      if(!updated.some(x=>String(x.id)===String(r.id))){st2.textContent='No encontré el ejercicio original para actualizarlo. No se guardaron los cambios.';return}
+      latest.songRhythms=updated;setLocalStore(latest);st2.textContent='Guardando y verificando…';
+      let res={ok:false,reason:'error'};try{res=await pushKeys(['songRhythms','studentGroups','exerciseCategories','songRhythmCategories'])}catch(e){res={ok:false,reason:(e&&e.message)||String(e)}}
+      const saved=(store().songRhythms||[]).find(x=>String(x.id)===String(r.id));
+      const verified=!!saved&&saved.name===name&&Math.abs((+saved.bpm||0)-bpm)<.001&&Math.abs((+saved.start||0)-start)<.011&&Math.abs((+saved.end||0)-end)<.011&&Math.abs((+saved.phase||0)-phase)<.011&&(+saved.meter||4)===(+f('meter').value||4);
+      if(!verified){st2.textContent='No pude verificar los cambios en el ejercicio. El editor permanece abierto.';return}
+      toast(res.ok?'✅ Cambios guardados, verificados y sincronizados.':'Cambios guardados y verificados en este dispositivo. No pude sincronizar con la nube: '+res.reason,6500);close();if(typeof done==='function')done();
     };
   };
 
@@ -14325,7 +14337,7 @@ renderAuthScreen();
       const list=rhythms().filter(assigned);if(!list.length)return;
       const card=document.createElement('div');card.className='card sr-student-card';card.style.cssText='margin:12px 0;background:var(--a2)';
       card.innerHTML='<h3>RITMO EN CANCIONES</h3><p class="mu">Escuchá el fragmento y marcá cada pulso con barra espaciadora, mouse o dedo.</p>';
-      const grouped={};list.forEach(r=>{const c=r.songCategory||'General';(grouped[c]||(grouped[c]=[])).push(r)});
+      const grouped={};list.forEach(r=>{const c=r.songCategory&&String(r.songCategory).startsWith('RÍTMICOS')?r.songCategory:(r.songCategory&&r.songCategory!=='General'?'RÍTMICOS / '+r.songCategory:'RÍTMICOS / General');(grouped[c]||(grouped[c]=[])).push(r)});
       Object.entries(grouped).forEach(([cat,items])=>{const fold=document.createElement('details');fold.style.cssText='margin:8px 0';const sum=document.createElement('summary');sum.textContent=cat+' · '+items.length+' ejercicio(s)';fold.append(sum);items.forEach(r=>{const row=document.createElement('div');row.className='ex';const sp=document.createElement('span');sp.innerHTML='<b>'+escx(r.name)+'</b>';row.append(sp);row.append(mk('button','EMPEZAR',()=>playSongRhythm(r,card),'p'));fold.append(row)});card.append(fold)});
       if(sel==='#exl')host.prepend(card);else host.append(card);
     });

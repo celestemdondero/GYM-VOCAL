@@ -4729,6 +4729,49 @@ async function startAttackRun(ex){
   go.onclick=begin;
   q("close").onclick=()=>{cleanup();state="idle";host.innerHTML="";const l=document.getElementById("exl");if(l)l.hidden=false;try{keepAwake(false)}catch(_){}};
 }
+/* Editor visible en NUEVA VOC: crear un ejercicio "Ver el sonido" y asignarlo a niveles, categoría y alumnos */
+function attackEditor(host){
+  if(!host)return;
+  const lvNames=(typeof LV!=="undefined"&&LV.length)?LV:["Nivel 1","Nivel 2","Nivel 3","Nivel 4","Nivel 5"];
+  const roster=Object.entries(RO||{});
+  const chk=(cls,v,label)=>'<label class="rcl '+cls+'" style="display:flex"><input type="checkbox" value="'+esc(v)+'"> '+esc(label)+'</label>';
+  host.innerHTML='<div class="teo-block"><h3>🔊 NUEVO EJERCICIO · VER EL SONIDO</h3>'
+   +'<p class="mu">El alumno canta una vocal y la app dibuja el sonido que genera y mide en cuánto tiempo sube el volumen: si sube de golpe avisa que fue un comienzo duro (tipo golpe de glotis); si sube de a poco, que fue suave.</p>'
+   +'<label>Nombre del ejercicio<input data-k="name" placeholder="Ej: Ataque suave con vocal A" style="width:100%"></label>'
+   +'<label style="display:block;margin-top:8px">Consigna para el alumno<textarea data-k="desc" rows="4" style="width:100%"></textarea></label>'
+   +'<div class="row" style="margin-top:8px"><label style="flex:1">Duro si tarda menos de (ms)<input data-k="hard" type="number" min="5" max="500" value="35"></label><label style="flex:1">Suave desde (ms)<input data-k="soft" type="number" min="5" max="800" value="60"></label><label style="flex:1">Muy lento desde (ms)<input data-k="slow" type="number" min="50" max="2000" value="250"></label></div>'
+   +'<p class="mu">Son valores de arranque: probalo con tu voz (un comienzo duro y uno suave) y ajustalos. Los podés cambiar después editando el ejercicio en la pestaña EJERCICIOS.</p>'
+   +'<hr><b>📁 Categoría</b><div data-k="cat" style="margin:6px 0"></div>'
+   +'<b>Niveles</b> <button type="button" data-k="alllv" style="margin-left:6px">Todos</button><div class="row" data-k="lvs" style="margin:6px 0">'+lvNames.map((n,i)=>chk("atk-lv",i+1,(i+1)+" · "+n)).join("")+'</div>'
+   +'<b>Alumnos individuales (opcional)</b><div class="row" style="margin:6px 0"><input type="search" data-k="q" placeholder="🔍 Buscar alumno…" style="flex:1;min-width:140px"></div>'
+   +'<div data-k="stus" style="max-height:190px;overflow:auto;border:1px solid var(--bd);border-radius:12px;padding:6px 8px">'+(roster.map(([sid,r])=>chk("atk-st",sid,((r.name||"Alumno")+" "+(r.surname||"")).trim())).join("")||'<span class="mu">Todavía no hay alumnos cargados.</span>')+'</div>'
+   +'<div class="row" style="margin-top:12px"><button type="button" class="p" data-k="save">💾 GUARDAR EJERCICIO</button><button type="button" data-k="cancel">Cancelar</button></div><div class="mu" data-k="st" style="margin-top:6px"></div></div>';
+  const q=k=>host.querySelector('[data-k="'+k+'"]');
+  q("desc").value=ATK_DEFAULT_TEXT;
+  const cp=exCatSelect(q("cat"),"ATAQUES");
+  q("alllv").onclick=()=>host.querySelectorAll(".atk-lv input").forEach(c=>c.checked=true);
+  q("q").oninput=()=>{const t=q("q").value.trim().toLowerCase();q("stus").querySelectorAll("label").forEach(l=>l.style.display=l.textContent.toLowerCase().includes(t)?"flex":"none")};
+  q("cancel").onclick=()=>{host.innerHTML=""};
+  q("save").onclick=()=>{
+    const st0=q("st"),name=q("name").value.trim();
+    if(!name){st0.textContent="Escribí el nombre del ejercicio.";return}
+    const lvs=[...host.querySelectorAll(".atk-lv input:checked")].map(c=>+c.value),sids=[...host.querySelectorAll(".atk-st input:checked")].map(c=>c.value);
+    if(!lvs.length){st0.textContent="Elegí al menos un nivel.";return}
+    const cat=(cp.get()||"ATAQUES").trim(),num=(k,d,a,b)=>Math.max(a,Math.min(b,+q(k).value||d));
+    const hardMs=num("hard",35,5,500),softMs=Math.max(hardMs+1,num("soft",60,5,800)),slowMs=Math.max(softMs+1,num("slow",250,50,2000)),desc=q("desc").value.trim()||ATK_DEFAULT_TEXT;
+    exEnsureCat(cat);
+    const base=Date.now(),made=lvs.map((lv,i)=>({id:"atk_"+base+"_"+i,cat,lv,k:"attack",n:name,d:desc,hardMs,softMs,slowMs}));
+    const st=getLocalStore();st.customExercises=(st.customExercises||[]).concat(made);st.roster=st.roster||RO;
+    const touched=[];
+    sids.forEach(sid=>{const r=st.roster[sid];if(!r)return;if(!Array.isArray(r.customExercises))r.customExercises=ALL().filter(x=>x.lv<=((r.lv||0)+1)).map(x=>x.id);const L=(r.lv||0)+1,pick=made.find(m=>m.lv===L)||made[0];if(!r.customExercises.includes(pick.id))r.customExercises.push(pick.id);touched.push(sid)});
+    made.forEach(m=>exAssignToLevelStudents([m.id],m.lv,st).forEach(s=>touched.push(s)));
+    setLocalStore(st);CUSTOM_EX=st.customExercises;RO=st.roster||RO;
+    try{exCloudPushRoster(touched)}catch(_){}
+    try{renderExall()}catch(_){}
+    toast("Ejercicio guardado en “"+cat+"” ✅ Lo ves en la pestaña EJERCICIOS.",6000);
+    host.innerHTML='<div class="mu" style="margin:8px 0">✅ Guardado “'+esc(name)+'” en la categoría “'+esc(cat)+'”'+(sids.length?' · asignado también a '+sids.length+' alumno(s)':'')+'. Ya lo ves en la pestaña EJERCICIOS.</div>';
+  };
+}
 /*ATK-END*/
 async function startRun(s){
   if(s&&s.k==="attack"){goTab("ejer");keepAwake(true);$("#exl").hidden=true;$("#stg2").scrollIntoView({behavior:"smooth"});startAttackRun(s);return}
@@ -5656,7 +5699,7 @@ function renderNuevaVoc(){
       const nx={id:"atk_"+Date.now()+"_"+Math.random().toString(36).slice(2,7),cat,lv,k:"attack",n:title,d:desc,hardMs,softMs,slowMs};
       CUSTOM_EX.push(nx);made.push(nx);
     }));
-    students.forEach(sid=>{const r=st.roster[sid];if(!r)return;r.customExercises=Array.isArray(r.customExercises)?r.customExercises:[];made.forEach(nx=>{if(!r.customExercises.includes(nx.id))r.customExercises.push(nx.id)})});
+    students.forEach(sid=>{const r=st.roster[sid];if(!r)return;if(!Array.isArray(r.customExercises))r.customExercises=ALL().filter(x=>x.lv<=((r.lv||0)+1)).map(x=>x.id);made.forEach(nx=>{if(!r.customExercises.includes(nx.id))r.customExercises.push(nx.id)})});
     RO=st.roster;st.customExercises=CUSTOM_EX;st.exerciseCategories=[...new Set([...(st.exerciseCategories||[]),...selectedCats])];
     setLocalStore(st);
     toast("Ejercicio guardado en "+selectedCats.join(", ")+" ✅ Lo ves en la pestaña EJERCICIOS.",6000);
@@ -7021,8 +7064,8 @@ function exDeleteOne(st,id){
   if(st.proSamples)delete st.proSamples[id];
   Object.values(st.roster||{}).forEach(r=>{if(Array.isArray(r.customExercises))r.customExercises=r.customExercises.filter(q=>q!==id)});
 }
-function persistExerciseOverride(exId, patch){
-  const _sibs=exFamSiblings(exId);
+function persistExerciseOverride(exId, patch, preSibs){
+  const _sibs=preSibs||exFamSiblings(exId);
   OVR[exId] = Object.assign({}, OVR[exId] || {}, patch);
   const st = getLocalStore();
   st.exOvr = Object.assign({}, st.exOvr || {}, { [exId]: OVR[exId] });
@@ -7376,8 +7419,9 @@ function openProExerciseEditor(s){
       if(!cl.length){toast("La rutina necesita al menos un paso con texto o imagen.");return}
       patch.steps=cl;
     }
+    const _sibsBefore=exFamSiblings(s.id);
     Object.assign(s, patch);
-    try{persistExerciseOverride(s.id, patch)}catch(e){toast("No hay espacio para guardar tantas imágenes. Probá con imágenes más livianas o menos pasos con imagen.",8000);return}
+    try{persistExerciseOverride(s.id, patch, _sibsBefore)}catch(e){toast("No hay espacio para guardar tantas imágenes. Probá con imágenes más livianas o menos pasos con imagen.",8000);return}
     const h3=box.querySelector("h3");if(h3)h3.textContent=newTitle;
     toast("Cambios guardados ✅ (se aplican en todo: listas, fichas y ejercicios)");
   };
@@ -12779,6 +12823,7 @@ document.head.appendChild(css);
 const HTML=`
 <h2>🎙 NUEVA VOCALIZACIÓN</h2>
 <div class="cv-tabs"><button class="tab p" id="cvm-tv">🎬 CON REFERENCIAS</button><button class="tab" id="cvm-tc">✏️ CREA TU VOCALIZACIÓN</button></div>
+<div class="row" style="margin:8px 0"><button type="button" id="cvm-go-attack">🔊 Ir a: VER EL SONIDO (ataque suave / golpe de glotis)</button></div>
 
 <div class="cv-step">
   <div class="cvt" id="cvm-s1t">1 · ARMÁ LA SECUENCIA CON REFERENCIAS (archivo, partitura, link o tu voz)</div>
@@ -12915,6 +12960,12 @@ const HTML=`
   <p class="mu">Esta sección está al final de NUEVA VOC. La profesora puede crear, previsualizar y probar el ejercicio antes de guardarlo. Puede asignarlo a una o varias categorías, niveles/grupos y alumnos individuales.</p>
   <div id="cvm-rhythm-editor"></div>
   <button type="button" class="p" id="cvm-rhythm-new">＋ CREAR EJERCICIO RÍTMICO</button>
+</div>
+<div class="cv-step" id="cvm-attack-section" style="margin-top:22px">
+  <div class="cvt">6 · VER EL SONIDO (ATAQUE SUAVE / GOLPE DE GLOTIS)</div>
+  <p class="mu">Ejercicio donde el alumno canta una vocal y ve en pantalla la forma del sonido que genera, con una medida de qué tan suave o duro fue el comienzo. Elegís el nombre, la categoría (existente o nueva), los niveles y los alumnos.</p>
+  <div id="cvm-attack-editor"></div>
+  <button type="button" class="p" id="cvm-attack-new">＋ CREAR EJERCICIO “VER EL SONIDO”</button>
 </div>`;
 
 /* ---------- utilidades ---------- */
@@ -13899,6 +13950,8 @@ function mount(){
   wire();
   const melismaBtn=E('cvm-melisma-go');if(melismaBtn)melismaBtn.onclick=()=>cvmMakeMelisma();
   const melismaAi=E('cvm-melisma-ai');if(melismaAi)melismaAi.onclick=cvmMakeMelismaAI;
+  const atkNew=E('cvm-attack-new');if(atkNew)atkNew.onclick=()=>{const h=E('cvm-attack-editor');attackEditor(h);h.scrollIntoView({behavior:'smooth',block:'start'})};
+  const atkGo=E('cvm-go-attack');if(atkGo)atkGo.onclick=()=>{const s=E('cvm-attack-section');if(s)s.scrollIntoView({behavior:'smooth',block:'start'})};
   const rhythmBtn=E('cvm-rhythm-new');
   if(rhythmBtn)rhythmBtn.onclick=()=>{
     const rh=E('cvm-rhythm-editor');

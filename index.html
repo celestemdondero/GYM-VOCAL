@@ -13221,14 +13221,18 @@ const HTML=`
   <p class="mu">Esta actividad reúne el video y la partitura de la segunda voz en un mismo espacio. Editá alturas, figuras, duraciones, ligaduras y escribí letras, palabras o sílabas directamente sobre cada nota. El alumno deberá usar auriculares.</p>
   <label>Video propio (MP4, MOV o WEBM; se guarda en Firebase Storage y queda asociado al ejercicio)<input type="file" id="cvm-harmony-file" accept="video/mp4,video/quicktime,video/webm,video/*" style="width:100%"></label>
   <div class="mu" id="cvm-harmony-file-status">No hay archivo adjunto.</div>
-  <video id="cvm-harmony-preview" controls playsinline hidden style="width:100%;max-height:260px;background:#000;border-radius:12px;margin-top:8px"></video>
+  <video id="cvm-harmony-preview" controls playsinline hidden style="display:block;width:auto;height:auto;max-width:100%;max-height:75vh;object-fit:contain;background:#000;border-radius:12px;margin:10px auto"></video>
+  <div id="cvm-harmony-embed" style="width:100%;display:none;margin:10px auto"></div>
+  <div class="row" id="cvm-harmony-sync" style="align-items:end;margin-top:10px"><label>Desfase de la melodía respecto del video (segundos)<input type="number" id="cvm-harmony-offset" value="0" step="0.1"></label><button type="button" class="p" id="cvm-harmony-play">▶ ESCUCHAR VIDEO + MELODÍA</button><button type="button" id="cvm-harmony-stop">⏹ DETENER</button></div>
+  <div class="mu" id="cvm-harmony-play-status">La melodía se reproducirá junto con el video para que puedas ajustar la sincronización.</div>
   <label>O enlace de video de redes sociales / YouTube<input type="url" id="cvm-harmony-link" placeholder="https://..." style="width:100%"></label>
   <label>Subcategoría (existente o nueva)<input type="text" id="cvm-harmony-subcat" list="cvm-harmony-subcats" placeholder="Ej: Segundas voces · Pop · Dúos"><datalist id="cvm-harmony-subcats"></datalist></label>
   <label class="rcl"><input type="checkbox" id="cvm-harmony-enable"> Guardar como ejercicio ARMONIZAR CON VIDEO</label>
   <p class="mu">La categoría se elige en «¿A quién le llega y dónde se guarda?» dentro del editor. Podés marcar varias categorías, niveles, grupos y alumnos en simultáneo, y crear una categoría nueva ahí mismo.</p>
   <p class="mu">Para sincronización precisa, lo más confiable es subir el archivo de video. Los enlaces de Instagram y TikTok pueden limitar la reproducción y el control del tiempo desde otras páginas.</p>
  </div>
- <div class="row"><button type="button" class="p" id="cvm-harmony-open-editor">✏️ ABRIR EDITOR DE NOTAS, LETRAS Y ASIGNACIONES</button></div>
+ <div id="cvm-harmony-editor-host" style="margin-top:12px"></div>
+
 </div></details>`;
 
 /* ---------- utilidades ---------- */
@@ -13751,7 +13755,7 @@ async function save(){
   const base=Date.now();let k=0;
   targetLevels.forEach(lv=>cats.forEach(cat=>{
     const id='vc'+base+'_'+(k++);
-    entries.push({id,name,cat,lv,tp,meter:M.meter||4,swing:!!E('cvm-swing')?.checked,...(isHarmony?{k:'harmonyVideo',harmonyVideoUrl,harmonyVideoName,harmonyVideoLink,harmonySubcat:harmonySubcatValue}:{}),offsets:off.slice(),dv:dvs(),gv:gvs(),...(lbs()?{lb:lbs()}:{}),...(fls()?{fl:fls()}:{}),...(rss()?{rs:rss()}:{}),...(tls()?{tl:tls()}:{}),scoreSeq:M.notes.map(n=>({s:n.s,d:n.d,g:!!n.g,l:!!n.l,t:n.t||"",fl:!!n.fl,r:!!n.r})),...((E('cvm-staff-only')&&E('cvm-staff-only').checked)?{vw:'staff'}:((E('cvm-staff-on')&&E('cvm-staff-on').checked)?{vw:'both'}:{})),desc:'Creada por la profe en NUEVA VOC. Patrón: '+M.notes.map(n=>grado(n.s)+(n.d!==1?'('+n.d+')':'')+(n.g?' 〰':'')).join(' ')});
+    entries.push({id,name,cat,lv,tp,meter:M.meter||4,swing:!!E('cvm-swing')?.checked,...(isHarmony?{k:'harmonyVideo',harmonyVideoUrl,harmonyVideoName,harmonyVideoLink,harmonySubcat:harmonySubcatValue,harmonyMelodyOffset:+(E('cvm-harmony-offset')?.value||0)}:{}),offsets:off.slice(),dv:dvs(),gv:gvs(),...(lbs()?{lb:lbs()}:{}),...(fls()?{fl:fls()}:{}),...(rss()?{rs:rss()}:{}),...(tls()?{tl:tls()}:{}),scoreSeq:M.notes.map(n=>({s:n.s,d:n.d,g:!!n.g,l:!!n.l,t:n.t||"",fl:!!n.fl,r:!!n.r})),...((E('cvm-staff-only')&&E('cvm-staff-only').checked)?{vw:'staff'}:((E('cvm-staff-on')&&E('cvm-staff-on').checked)?{vw:'both'}:{})),desc:'Creada por la profe en NUEVA VOC. Patrón: '+M.notes.map(n=>grado(n.s)+(n.d!==1?'('+n.d+')':'')+(n.g?' 〰':'')).join(' ')});
     ovr['x'+id]={ch:ch.slice()};
   }));
   const st=getLocalStore();st.exercises=(st.exercises||[]).concat(entries);st.exOvr=Object.assign({},st.exOvr||{},ovr);st.roster=st.roster||RO;
@@ -14226,21 +14230,27 @@ function mount(){
     if(h)h.open=true;
     const en=E('cvm-harmony-enable');if(en)en.checked=true;
     if(editor&&box){
-      editor.style.display='block';editor.style.marginTop='12px';
+      editor.style.display='block';editor.style.marginTop='14px';
       const tabs=editor.querySelector('.cv-tabs');if(tabs)tabs.hidden=true;
       const source=E('cvm-pv')?.closest('.cv-step');if(source)source.hidden=true;
       const pc=E('cvm-pc')?.closest('.cv-step');if(pc)pc.hidden=true;
-      const title=editor.querySelector('h2');if(title)title.textContent='🎧 ARMONIZAR CON VIDEO · PARTITURA Y LETRAS';
-      box.appendChild(editor);
-      const go=E('cvm-harmony-open-editor');if(go)go.hidden=true;
+      const title=editor.querySelector('h2');if(title)title.textContent='PARTITURA, LETRAS Y ASIGNACIONES · SINCRONIZADAS CON EL VIDEO';
+      const anchor=E('cvm-harmony-editor-host');if(anchor&&!anchor.contains(editor))anchor.appendChild(editor);
     }
     if(a)a.open=false;
-    if(box)box.scrollIntoView({behavior:'smooth',block:'start'});
   };
-  const goEd=E('cvm-go-editor');if(goEd)goEd.onclick=openHarmonyEditor;
-  const harmonyGo=E('cvm-harmony-open-editor');if(harmonyGo)harmonyGo.onclick=openHarmonyEditor;
-  const hFile=E('cvm-harmony-file'),hPrev=E('cvm-harmony-preview');
-  if(hFile)hFile.onchange=()=>{const f=hFile.files&&hFile.files[0];if(!f)return;if(hPrev){if(hPrev.src&&hPrev.src.startsWith('blob:'))URL.revokeObjectURL(hPrev.src);hPrev.src=URL.createObjectURL(f);hPrev.hidden=false;hPrev.load()}const st=E('cvm-harmony-file-status');if(st)st.textContent='Video seleccionado: '+f.name+' ('+(f.size/1024/1024).toFixed(1)+' MB). Se subirá a Firebase Storage al guardar.'};
+  const harmonyHost=E('cvm-harmony-editor-host');
+  if(harmonyHost)openHarmonyEditor();
+  const hFile=E('cvm-harmony-file'),hPrev=E('cvm-harmony-preview'),hLink=E('cvm-harmony-link'),hEmbed=E('cvm-harmony-embed');
+  const adaptHarmonyVideo=()=>{if(!hPrev||!hPrev.videoWidth||!hPrev.videoHeight)return;const ratio=hPrev.videoWidth/hPrev.videoHeight;hPrev.style.aspectRatio=ratio.toFixed(5);hPrev.style.width=ratio>=1?'100%':'auto';hPrev.style.height=ratio>=1?'auto':'min(75vh, 720px)';hPrev.style.maxWidth='100%';hPrev.style.maxHeight='75vh'};
+  if(hPrev)hPrev.addEventListener('loadedmetadata',adaptHarmonyVideo);
+  if(hFile)hFile.onchange=()=>{const f=hFile.files&&hFile.files[0];if(!f)return;if(hEmbed){hEmbed.style.display='none';hEmbed.innerHTML=''}if(hPrev){if(hPrev.src&&hPrev.src.startsWith('blob:'))URL.revokeObjectURL(hPrev.src);hPrev.src=URL.createObjectURL(f);hPrev.hidden=false;hPrev.load()}const st=E('cvm-harmony-file-status');if(st)st.textContent='Video seleccionado: '+f.name+' ('+(f.size/1024/1024).toFixed(1)+' MB). Se subirá a Firebase Storage al guardar.'};
+  const previewHarmonyLink=()=>{const u=(hLink?.value||'').trim();if(!u||!hEmbed)return; if(hPrev){hPrev.pause();hPrev.hidden=true}hEmbed.innerHTML='';hEmbed.style.display='block';let id='',embed='',vertical=false;try{const x=new URL(u);if(x.hostname.includes('youtu.be'))id=x.pathname.slice(1);else if(x.hostname.includes('youtube.com')){id=x.searchParams.get('v')||((x.pathname.match(/\/(?:shorts|embed)\/([^/?]+)/)||[])[1]||'');vertical=x.pathname.includes('/shorts/')}if(id){embed='https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id)+'?enablejsapi=1&playsinline=1';vertical=vertical||false}}catch(_){}if(embed){hEmbed.style.maxWidth=vertical?'420px':'100%';hEmbed.style.aspectRatio=vertical?'9 / 16':'16 / 9';hEmbed.innerHTML='<iframe id="cvm-harmony-iframe" src="'+embed+'" title="Video de referencia" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen style="width:100%;height:100%;border:0;border-radius:12px;background:#000"></iframe>'}else{hEmbed.style.maxWidth='420px';hEmbed.style.aspectRatio='9 / 16';hEmbed.innerHTML='<iframe src="'+u.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'" title="Video de referencia" allowfullscreen style="width:100%;height:100%;border:0;border-radius:12px;background:#000"></iframe>'}};
+  if(hLink)hLink.addEventListener('change',previewHarmonyLink);
+  let harmonyTimers=[],harmonyAudioCtx=null;
+  const stopHarmonyPlayback=()=>{harmonyTimers.forEach(clearTimeout);harmonyTimers=[];try{hPrev?.pause()}catch(_){}try{const fr=E('cvm-harmony-iframe');fr?.contentWindow?.postMessage('{"event":"command","func":"pauseVideo","args":[]}','*')}catch(_){}const st=E('cvm-harmony-play-status');if(st)st.textContent='Reproducción detenida.'};
+  const playHarmonyTogether=async()=>{stopHarmonyPlayback();const notes=(M.notes||[]).filter(n=>!n.r);if(!notes.length){toast('Agregá notas a la melodía.');return}const offset=Number(E('cvm-harmony-offset')?.value||0),bpm=Math.max(40,Math.min(220,+E('cvm-bpm')?.value||85)),beat=60000/bpm;try{if(hPrev&&!hPrev.hidden){hPrev.currentTime=0;await hPrev.play()}else{const fr=E('cvm-harmony-iframe');fr?.contentWindow?.postMessage('{"event":"command","func":"seekTo","args":[0,true]}','*');fr?.contentWindow?.postMessage('{"event":"command","func":"playVideo","args":[]}','*')}}catch(e){const st=E('cvm-harmony-play-status');if(st)st.textContent='El navegador bloqueó la reproducción automática del video. Tocá reproducir en el video y luego ESCUCHAR VIDEO + MELODÍA.'}const start=Math.max(0,offset)*1000;let t=start;notes.forEach((n)=>{const at=t;harmonyTimers.push(setTimeout(()=>{try{tone(60+n.s,Math.max(.12,(n.d||1)*beat/1000*.9),0,.22)}catch(_){}},at));t+=(Math.max(.0625,+n.d||1))*beat});const st=E('cvm-harmony-play-status');if(st)st.textContent='Reproduciendo video y melodía · '+bpm+' BPM · desfase '+offset+' s.';harmonyTimers.push(setTimeout(()=>{if(st)st.textContent='Reproducción conjunta finalizada.'},t+100))};
+  E('cvm-harmony-play')?.addEventListener('click',playHarmonyTogether);E('cvm-harmony-stop')?.addEventListener('click',stopHarmonyPlayback);
   const rhythmBtn=E('cvm-rhythm-new');
   if(rhythmBtn)rhythmBtn.onclick=()=>{
     const rh=E('cvm-rhythm-editor');

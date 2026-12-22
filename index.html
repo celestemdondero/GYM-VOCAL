@@ -3401,7 +3401,7 @@ function songRhythmExerciseEntries(){
 }
 function ALL(){
   const deleted=new Set(getLocalStore().deletedExercises||[]);
-  let arr=[...BASE_STEPS,...CUSTOM_EX,...EX.map(e=>({id:"x"+e.id,cat:e.cat||"De mi profe",n:e.name||e.n,lv:e.lv||1,k:e.k||"voc",tp:e.tp||600,meter:e.meter||4,sm:e.offsets,dv:e.dv,gv:e.gv,lb:e.lb,vw:e.vw,fl:e.fl,rs:e.rs,swing:!!e.swing,...exSeqFix(e),rhythm:e.rhythm||null,seqs:e.seqs||null,bpm:e.bpm,drumOn:e.drumOn,drumStyle:e.drumStyle,scoreSeq:e.scoreSeq||null,harmonyVideoUrl:e.harmonyVideoUrl||null,harmonyVideoName:e.harmonyVideoName||null,harmonyVideoLink:e.harmonyVideoLink||null,harmonySubcat:e.harmonySubcat||null,harmonyMelodyOffset:+e.harmonyMelodyOffset||0,allLevels:!!e.allLevels,all:!!e.all,cats:e.cats||null,levels:e.levels||null,students:e.students||null,groups:e.groups||null,d:e.desc||"Ejercicio.",xid:e.id})).flatMap(rhyExpand)].filter(s=>!deleted.has(s.id)).map(s=>OVR[s.id]?{...s,...OVR[s.id]}:s);
+  let arr=[...BASE_STEPS,...CUSTOM_EX,...EX.map(e=>({id:"x"+e.id,cat:e.cat||"De mi profe",n:e.name||e.n,lv:e.lv||1,k:e.k||"voc",tp:e.tp||600,meter:e.meter||4,sm:e.offsets,dv:e.dv,gv:e.gv,lb:e.lb,vw:e.vw,fl:e.fl,rs:e.rs,swing:!!e.swing,...exSeqFix(e),rhythm:e.rhythm||null,seqs:e.seqs||null,bpm:e.bpm,drumOn:e.drumOn,drumStyle:e.drumStyle,scoreSeq:e.scoreSeq||null,harmonyVideoUrl:e.harmonyVideoUrl||null,harmonyVideoName:e.harmonyVideoName||null,hv:e.hv||null,harmonyVideoLink:e.harmonyVideoLink||null,harmonySubcat:e.harmonySubcat||null,harmonyMelodyOffset:+e.harmonyMelodyOffset||0,allLevels:!!e.allLevels,all:!!e.all,cats:e.cats||null,levels:e.levels||null,students:e.students||null,groups:e.groups||null,d:e.desc||"Ejercicio.",xid:e.id})).flatMap(rhyExpand)].filter(s=>!deleted.has(s.id)).map(s=>OVR[s.id]?{...s,...OVR[s.id]}:s);
   const CN=getLocalStore().catNames||{};
   if(Object.keys(CN).length)arr=arr.map(s=>CN[s.cat]?{...s,cat:CN[s.cat]}:s);
   const CO=getLocalStore().catOrder;
@@ -14243,7 +14243,7 @@ function mount(){
     if(a)a.open=false;
   };
   const harmonyHost=E('cvm-harmony-editor-host');
-  if(harmonyHost)openHarmonyEditor();
+  /* el editor general ya no se mueve a Armonizar con video */
   const hFile=E('cvm-harmony-file'),hPrev=E('cvm-harmony-preview'),hLink=E('cvm-harmony-link'),hEmbed=E('cvm-harmony-embed');
   const adaptHarmonyVideo=()=>{if(!hPrev||!hPrev.videoWidth||!hPrev.videoHeight)return;const ratio=hPrev.videoWidth/hPrev.videoHeight;hPrev.style.aspectRatio=ratio.toFixed(5);hPrev.style.width=ratio>=1?'100%':'auto';hPrev.style.height=ratio>=1?'auto':'min(75vh, 720px)';hPrev.style.maxWidth='100%';hPrev.style.maxHeight='75vh'};
   if(hPrev)hPrev.addEventListener('loadedmetadata',adaptHarmonyVideo);
@@ -15067,5 +15067,213 @@ renderAuthScreen();
 
 </script>
 
+<script>
+/* ===== ARMONIZAR CON VIDEO: editor y práctica propios, con el video como reloj ===== */
+(function(){
+const NN=['Do','Do#','Re','Re#','Mi','Fa','Fa#','Sol','Sol#','La','La#','Si'],nom=m=>NN[m%12]+(Math.floor(m/12)-1);
+const h=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const css=document.createElement('style');
+css.textContent='.hv video,.hv iframe{display:block;width:100%!important;height:100%!important;max-height:none!important;border:0;background:#000;object-fit:contain}.hv .hv-frame{margin:10px auto;border-radius:12px;overflow:hidden}.hv canvas{width:100%;height:340px;display:block;border-radius:10px;touch-action:none;margin-top:8px}.hv input[type=range]{width:100%}.hv .hv-box{max-height:180px;overflow:auto}';
+document.head.appendChild(css);
+
+/* Reproductor + grilla. data={url,link,fmt,notes:[{s,d,m,t}]} (s y d en segundos del video) */
+function player(root,data,edit){
+  root.innerHTML=`<div class="hv-frame" hidden></div><div class="mu hv-info"></div>
+  <p class="mu">🎧 <b>Usá auriculares</b> para que el micrófono tome solo tu voz.</p>
+  <div class="row"><button type="button" class="p" data-a="play">▶ REPRODUCIR / PAUSA</button><button type="button" data-a="zero">⏮ DESDE EL INICIO</button><button type="button" data-a="mic">🎤 ACTIVAR MICRÓFONO</button></div>
+  <div class="row"><label style="flex:1">Volumen del video<input type="range" data-v="video" min="0" max="1" step=".05" value=".8"></label><label style="flex:1">Volumen de las notas guía<input type="range" data-v="guide" min="0" max=".5" step=".02" value=".22"></label></div>
+  <canvas></canvas><input type="range" class="hv-scroll" min="0" step=".1" value="0" aria-label="Recorrer el tiempo">
+  <div class="row"><button type="button" data-a="up">▲ Más agudo</button><button type="button" data-a="down">▼ Más grave</button><button type="button" data-a="zin">🔍＋</button><button type="button" data-a="zout">🔍－</button></div>
+  ${edit?`<p class="mu">Tocá la grilla para crear una nota. Arrastrala para moverla; arrastrá su borde derecho para alargarla.</p>
+  <label>Letra / palabra / sílaba de la nota elegida<input type="text" class="hv-text" maxlength="40"></label>
+  <div class="row"><button type="button" data-a="dup">⧉ Repetir nota</button><button type="button" data-a="del">🗑 Borrar nota</button><button type="button" data-a="undo">↶ Deshacer</button><button type="button" data-a="early">⏪ Todas 0,1 s antes</button><button type="button" data-a="late">⏩ Todas 0,1 s después</button></div>`:''}
+  <div class="mu hv-st" style="font-weight:800"></div>`;
+  const q=s=>root.querySelector(s),frame=q('.hv-frame'),cv=q('canvas'),g=cv.getContext('2d'),scroll=q('.hv-scroll'),st=q('.hv-st'),info=q('.hv-info');
+  let video=null,iframe=null,kind='',ext={t:0,at:0,on:false,dur:0},manual={t:0,at:0,on:false};
+  let sel=-1,drag=null,view=0,pps=70,lo=48,last=0,raf=0,mic=null,ac=null,an=null,trace=[],hit=0,tot=0,undo=[];
+  const N=()=>data.notes,vol=k=>+q(`[data-v=${k}]`).value;
+  if(N().length)lo=Math.max(24,Math.min(...N().map(n=>n.m))-6);
+  const playing=()=>video?!video.paused&&!video.ended:iframe&&kind!=='man'?ext.on:manual.on;
+  const now=()=>video?video.currentTime:kind&&kind!=='man'?ext.t+(ext.on?(performance.now()-ext.at)/1000:0):manual.t+(manual.on?(performance.now()-manual.at)/1000:0);
+  const length=()=>Math.max(10,video?.duration||ext.dur||0,...N().map(n=>n.s+n.d+5));
+  function shape(r){frame.hidden=false;frame.style.aspectRatio=r;frame.style.width=`min(100%, calc(75vh * ${r}))`}
+  function send(cmd,val){
+    const w=iframe?.contentWindow;if(!w)return;
+    if(kind==='yt')w.postMessage(JSON.stringify({event:'command',func:{play:'playVideo',pause:'pauseVideo',seek:'seekTo',vol:'setVolume'}[cmd],args:cmd==='seek'?[val,true]:cmd==='vol'?[val*100]:[]}),'*');
+    if(kind==='tt')w.postMessage({type:cmd==='seek'?'seekTo':cmd,value:val,'x-tiktok-player':true},'*');
+  }
+  const onMsg=e=>{
+    if(!iframe||e.source!==iframe.contentWindow)return;let d=e.data;try{if(typeof d==='string')d=JSON.parse(d)}catch(_){return}
+    const set=(t,on)=>{if(t!=null){ext.t=t;ext.at=performance.now()}if(on!=null){ext.t=now();ext.at=performance.now();ext.on=on}};
+    if(kind==='yt'&&d?.info){if(d.info.duration)ext.dur=d.info.duration;if(d.info.playerState!=null)set(null,d.info.playerState===1);set(d.info.currentTime)}
+    if(kind==='tt'&&d?.type==='onCurrentTime'){ext.dur=d.value.duration;set(d.value.currentTime)}
+    if(kind==='tt'&&d?.type==='onStateChange')set(null,d.value===1);
+  };
+  addEventListener('message',onMsg);
+  function load(){
+    pause();frame.innerHTML='';frame.hidden=true;video=iframe=null;kind='';info.textContent='';ext={t:0,at:0,on:false,dur:0};manual={t:0,at:0,on:false};
+    if(data.url){
+      video=document.createElement('video');video.controls=true;video.playsInline=true;video.preload='metadata';
+      video.onloadedmetadata=()=>{if(video.videoWidth)shape(video.videoWidth/video.videoHeight);else shape(16/9)};
+      video.src=data.url;frame.append(video);shape(16/9);return;
+    }
+    const u=String(data.link||'').trim();if(!u)return;
+    const yt=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/),tt=u.match(/tiktok\.com\/.*\/video\/(\d+)/),ig=u.match(/instagram\.com\/(?:[\w.]+\/)?(reel|reels|p|tv)\/([\w-]+)/);
+    let src='';
+    if(yt){kind='yt';src='https://www.youtube.com/embed/'+yt[1]+'?enablejsapi=1&playsinline=1'}
+    else if(tt){kind='tt';src='https://www.tiktok.com/player/v1/'+tt[1]}
+    else if(ig){kind='man';src='https://www.instagram.com/'+(ig[1]==='p'?'p':'reel')+'/'+ig[2]+'/embed';info.textContent='Instagram no deja controlar su reproductor. Tocá play en el video y al mismo tiempo REPRODUCIR. Para que quede exacto, descargá el video y adjuntalo como archivo.'}
+    else{info.textContent='No reconozco ese link. Usá el link completo de YouTube, TikTok o Instagram, o adjuntá el archivo.';return}
+    iframe=document.createElement('iframe');iframe.allow='autoplay; encrypted-media; fullscreen';iframe.src=src;
+    iframe.onload=()=>{if(kind==='yt')iframe.contentWindow.postMessage('{"event":"listening","id":1}','*')};
+    frame.append(iframe);
+    const vertical=data.fmt?data.fmt==='v':(!yt||u.includes('/shorts/'));shape(data.fmt==='c'?1:vertical?9/16:16/9);
+  }
+  function play(){ac?.resume();try{tone(60,.01,0,.0002)}catch(_){}
+    if(video)video.play();else if(kind&&kind!=='man')send('play');else{manual.at=performance.now();manual.on=true}}
+  function pause(){if(video)video.pause();else if(kind&&kind!=='man'){send('pause');ext.t=now();ext.on=false}else{manual.t=now();manual.on=false}}
+  function seek(t){if(video)video.currentTime=t;else if(kind&&kind!=='man'){send('seek',t);ext.t=t;ext.at=performance.now()}else{manual.t=t;manual.at=performance.now()}last=t;view=Math.max(0,t-1);trace=[];hit=tot=0}
+  const W=()=>cv.clientWidth||320,H=340,rh=H/25,L=40,X=t=>L+(t-view)*pps,Y=m=>H-(m-lo+1)*rh;
+  function draw(){
+    const dpr=devicePixelRatio||1,w=W();if(cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=H*dpr}
+    g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#0f0a1e';g.fillRect(0,0,w,H);g.font='11px sans-serif';
+    for(let s=Math.floor(view);X(s)<w;s++){g.fillStyle=s%5?'#241b3d':'#6d5a9e';g.fillRect(X(s),0,1,H);if(!(s%2)){g.fillStyle='#8b7bb8';g.fillText(s+'s',X(s)+2,10)}}
+    N().forEach((n,i)=>{g.fillStyle=i===sel?'#f43f5e':'#dc2626';g.fillRect(X(n.s),Y(n.m),Math.max(3,n.d*pps-1),rh-1);if(n.t){g.fillStyle='#fde68a';g.font='bold 13px sans-serif';g.fillText(n.t,X(n.s),Y(n.m)-3);g.font='11px sans-serif'}});
+    g.strokeStyle='#38bdf8';g.lineWidth=3;g.beginPath();let prev=null;
+    trace.forEach(p=>{if(prev&&p.t-prev.t<.2&&p.t>=prev.t)g.lineTo(X(p.t),Y(p.m)+rh/2);else g.moveTo(X(p.t),Y(p.m)+rh/2);prev=p});g.stroke();
+    g.fillStyle='#fff';g.fillRect(X(now()),0,2,H);
+    g.fillStyle='#161029';g.fillRect(0,0,L,H);g.fillStyle='#c4b5fd';for(let m=lo;m<lo+25;m++)if(!NN[m%12].includes('#'))g.fillText(nom(m),3,Y(m)+rh-3);
+  }
+  function loop(){
+    raf=requestAnimationFrame(loop);
+    if(!root.isConnected||!root.offsetParent){if(playing())pause();if(mic)micOff();if(!root.isConnected){cancelAnimationFrame(raf);removeEventListener('message',onMsg)}return}
+    const t=now(),on=playing();
+    if(video)video.volume=vol('video');
+    if(on){
+      if(t<last-.2||t>last+1){last=t-.05;trace=trace.filter(p=>p.t<t);if(t<1){hit=tot=0}}
+      N().forEach(n=>{if(n.s>last&&n.s<=t)try{tone(n.m,Math.max(.1,n.d*.9),0,vol('guide'))}catch(_){}});
+      last=t;view=Math.max(0,t-(W()-L)*.3/pps);
+    }else last=t-.05;
+    scroll.max=length();if(on)scroll.value=view;
+    const target=N().find(n=>t>=n.s&&t<n.s+n.d);
+    let msg=target?'Cantá: '+nom(target.m)+(target.t?' · “'+target.t+'”':''):'';
+    if(an){const b=new Float32Array(an.fftSize);an.getFloatTimeDomainData(b);const f=detectPitch(b,ac.sampleRate),m=f>0?69+12*Math.log2(f/440):null;
+      if(m){trace.push({t,m});if(trace.length>3000)trace.shift()}
+      if(on&&target){tot++;if(m&&Math.abs(m-target.m)<=.5)hit++}
+      if(m&&target){const c=Math.round((m-target.m)*100);msg+=Math.abs(c)<=50?' · ✅ Afinado':c>0?' · 🔻 Estás alto':' · 🔺 Estás bajo'}
+      if(tot)msg+=' · Afinación: '+Math.round(hit/tot*100)+'%';
+    }
+    st.textContent=msg;draw();
+  }
+  function micOff(){mic?.getTracks().forEach(t=>t.stop());ac?.close();mic=ac=an=null;q('[data-a=mic]').textContent='🎤 ACTIVAR MICRÓFONO'}
+  async function micToggle(){
+    if(mic)return micOff();
+    try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});ac=new(window.AudioContext||window.webkitAudioContext)();await ac.resume();an=ac.createAnalyser();an.fftSize=4096;ac.createMediaStreamSource(mic).connect(an);q('[data-a=mic]').textContent='⏹ APAGAR MICRÓFONO'}catch(e){micOff();info.textContent='No pude abrir el micrófono. Revisá el permiso del navegador.'}
+  }
+  const keep=()=>{undo.push(JSON.stringify(N()));if(undo.length>50)undo.shift()};
+  const pick=i=>{sel=i;const x=q('.hv-text');if(x)x.value=N()[i]?.t||''};
+  root.onclick=e=>{const a=e.target.dataset?.a;if(!a)return;const n=N()[sel];
+    if(a==='play')playing()?pause():play();
+    if(a==='zero')seek(0);
+    if(a==='mic')micToggle();
+    if(a==='up')lo=Math.min(72,lo+4);if(a==='down')lo=Math.max(24,lo-4);
+    if(a==='zin')pps=Math.min(220,pps*1.4);if(a==='zout')pps=Math.max(25,pps/1.4);
+    if(a==='dup'&&n){keep();N().push({...n,s:n.s+n.d,t:''});pick(N().length-1)}
+    if(a==='del'&&n){keep();N().splice(sel,1);pick(-1)}
+    if(a==='undo'&&undo.length){data.notes=JSON.parse(undo.pop());pick(-1)}
+    if(a==='early'||a==='late'){keep();N().forEach(x=>x.s=Math.max(0,x.s+(a==='late'?.1:-.1)))}
+  };
+  q('[data-v=video]').oninput=e=>send('vol',+e.target.value);
+  scroll.oninput=()=>{view=+scroll.value;if(playing())seek(view+1)};
+  if(edit){
+    q('.hv-text').oninput=e=>{if(N()[sel])N()[sel].t=e.target.value};
+    const pos=e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;return{x,t:Math.max(0,view+(x-L)/pps),m:lo+Math.floor((H-y)/rh)}};
+    cv.onpointerdown=e=>{const p=pos(e);if(p.x<L)return;cv.setPointerCapture(e.pointerId);keep();
+      let i=N().findIndex(n=>n.m===p.m&&p.t>=n.s&&p.t<=n.s+n.d);
+      if(i<0){N().push({s:Math.round(p.t*20)/20,d:.5,m:p.m,t:''});i=N().length-1}
+      pick(i);const n=N()[i];try{tone(n.m,.4,0,.22)}catch(_){}
+      drag={off:p.t-n.s,size:X(n.s+n.d)-p.x<12}};
+    cv.onpointermove=e=>{const n=N()[sel];if(!drag||!n)return;const p=pos(e);if(drag.size)n.d=Math.max(.1,p.t-n.s);else{n.s=Math.max(0,p.t-drag.off);if(n.m!==p.m){n.m=p.m;try{tone(n.m,.2,0,.2)}catch(_){}}}};
+    cv.onpointerup=cv.onpointercancel=()=>drag=null;
+  }
+  load();loop();
+  return{load,pause,get data(){return data},stop(){pause();micOff()}};
+}
+
+/* ---- Alumno ---- */
+KIND.harmonyVideo=s=>new Promise(done=>{
+  const host=$('#sm');host.innerHTML='';const box=document.createElement('div');box.className='hv';
+  const end=document.createElement('button');end.type='button';end.className='p';end.textContent='✅ TERMINÉ';
+  host.append(box,end);
+  const d=s.hv||{url:s.harmonyVideoUrl,link:s.harmonyVideoLink,notes:[]};
+  const pl=player(box,JSON.parse(JSON.stringify(d)),false);
+  end.onclick=()=>{pl.stop();done(true)};
+});
+
+/* ---- Profe ---- */
+function mountTeacher(){
+  const box=document.getElementById('cvm-harmony-host');if(!box||box.dataset.hv)return;box.dataset.hv=1;
+  box.innerHTML=`<label>Editar un ejercicio guardado<select id="hv-old"></select></label>
+  <label>Adjuntar video (MP4, MOV o WEBM)<input type="file" id="hv-file" accept="video/*"></label>
+  <div class="row" style="align-items:end"><label style="flex:2">O pegar link de YouTube, TikTok o Instagram<input type="url" id="hv-link" placeholder="https://..."></label><label style="flex:1">Formato del link<select id="hv-fmt"><option value="">Automático</option><option value="v">Vertical</option><option value="h">Horizontal</option><option value="c">Cuadrado</option></select></label><button type="button" class="p" id="hv-load">CARGAR VIDEO</button></div>
+  <div class="hv" id="hv-player"></div>
+  <label>Nombre del ejercicio<input type="text" id="hv-name"></label>
+  <details class="nv-assign"><summary>👥 ¿A QUIÉN LE LLEGA Y DÓNDE SE GUARDA?</summary><div id="hv-assign"></div>
+  <label>Subcategoría (existente o nueva)<input type="text" id="hv-sub" list="hv-subs"><datalist id="hv-subs"></datalist></label></details>
+  <button type="button" class="p" id="hv-save">💾 GUARDAR EJERCICIO</button><div class="mu" id="hv-sst"></div>`;
+  const E=id=>box.querySelector('#'+id),say=t=>E('hv-sst').textContent=t;
+  let file=null,editing=null,extra=[];
+  const pl=player(E('hv-player'),{url:'',link:'',fmt:'',notes:[]},true);
+  const checked=k=>[...box.querySelectorAll(`[data-k=${k}]:checked`)].map(x=>x.value);
+  function assign(on={lv:[],cat:[],stu:[],grp:[]}){
+    const S=getLocalStore(),cats=[...new Set([...[...document.querySelectorAll('#cvm-cats input')].map(i=>i.value),...(S.exerciseCategories||[]),...extra])].filter(Boolean);
+    const list=(k,title,arr)=>`<details class="cv-dd"><summary>${title}</summary><div class="hv-box">${arr.map(([v,n])=>`<label class="rcl"><input type="checkbox" data-k="${k}" value="${h(v)}" ${on[k].map(String).includes(String(v))?'checked':''}> ${h(n)}</label>`).join('')||'<span class="mu">Sin opciones todavía</span>'}</div></details>`;
+    E('hv-assign').innerHTML=list('lv','Niveles',LV.map((n,i)=>[i+1,n]))+list('cat','Categorías',cats.map(c=>[c,c]))+'<button type="button" id="hv-newcat">＋ Nueva categoría</button>'+list('stu','Alumnos',Object.entries(RO).map(([i,v])=>[i,(v.name||'Alumno')+' '+(v.surname||'')]))+list('grp','Grupos',(S.studentGroups||[]).map(x=>[x.id,x.name||x.n||x.id]));
+    E('hv-subs').innerHTML=[...new Set(Object.values(S.exerciseSubcategories||{}).flat())].map(x=>`<option value="${h(x)}">`).join('');
+    E('hv-newcat').onclick=()=>{const n=(prompt('Nombre de la nueva categoría:')||'').trim().toUpperCase();if(!n)return;extra.push(n);const S2=getLocalStore();S2.exerciseCategories=[...new Set([...(S2.exerciseCategories||[]),n])];setLocalStore(S2);assign({lv:checked('lv'),cat:[...checked('cat'),n],stu:checked('stu'),grp:checked('grp')})};
+  }
+  const saved=()=>(getLocalStore().exercises||[]).filter(x=>x.k==='harmonyVideo'&&x.hv);
+  function listOld(){E('hv-old').innerHTML='<option value="">— Nuevo ejercicio —</option>'+[...new Map(saved().map(x=>[x.hvGroup,x])).values()].map(x=>`<option value="${h(x.hvGroup)}">${h(x.name)}</option>`).join('')}
+  E('hv-old').onchange=()=>{
+    const all=saved().filter(x=>x.hvGroup===E('hv-old').value),x=all[0];editing=x?.hvGroup||null;file=null;E('hv-file').value='';
+    const d=x?JSON.parse(JSON.stringify(x.hv)):{url:'',link:'',fmt:'',notes:[]};Object.assign(pl.data,d);
+    E('hv-link').value=d.link;E('hv-fmt').value=d.fmt;E('hv-name').value=x?.name||'';E('hv-sub').value=x?.harmonySubcat||'';
+    assign({lv:x?.hvAud.lv||[],cat:x?.hvAud.cat||[],stu:x?.hvAud.stu||[],grp:x?.hvAud.grp||[]});pl.load();
+  };
+  E('hv-file').onchange=()=>{file=E('hv-file').files[0]||null;if(!file)return;Object.assign(pl.data,{url:URL.createObjectURL(file),link:''});E('hv-link').value='';pl.load()};
+  E('hv-load').onclick=()=>{file=null;E('hv-file').value='';Object.assign(pl.data,{url:'',link:E('hv-link').value.trim(),fmt:E('hv-fmt').value});pl.load()};
+  E('hv-fmt').onchange=()=>{pl.data.fmt=E('hv-fmt').value;pl.load()};
+  E('hv-save').onclick=async()=>{
+    const d=pl.data,aud={lv:checked('lv').map(Number),cat:checked('cat'),stu:checked('stu'),grp:checked('grp')},S0=getLocalStore();
+    const students=[...new Set([...aud.stu,...aud.grp.flatMap(g=>(S0.studentGroups||[]).find(x=>String(x.id)===g)?.students||[])].map(String))];
+    const levels=aud.lv.length?aud.lv:[...new Set(students.map(i=>+(RO[i]?.lv||1)))];
+    if(!d.url&&!d.link)return say('Falta el video o el link.');
+    if(!d.notes.length)return say('Falta anotar al menos una nota.');
+    if(!levels.length||!aud.cat.length)return say('Elegí al menos un destinatario y una categoría.');
+    const btn=E('hv-save');btn.disabled=true;
+    try{
+      if(file){if(!FB_STORAGE)throw new Error('Firebase Storage no está disponible.');say('Subiendo video…');const snap=await FB_STORAGE.ref().child('harmony-videos/'+Date.now()+'_'+file.name.replace(/[^\w.-]/g,'_')).put(file,{contentType:file.type||'video/mp4'});d.url=await snap.ref.getDownloadURL();file=null;pl.load()}
+      const group=editing||'hv'+Date.now(),base=Date.now(),sub=E('hv-sub').value.trim(),notes=[...d.notes].sort((a,b)=>a.s-b.s),name=E('hv-name').value.trim()||'Armonizar con video',min=Math.min(...notes.map(n=>n.m));
+      let k=0;const entries=[];
+      levels.forEach(lv=>aud.cat.forEach(cat=>entries.push({id:'vc'+base+'_'+(k++),name,cat,lv,k:'harmonyVideo',hvGroup:group,hvAud:aud,harmonySubcat:sub,hv:{url:d.url,link:d.link,fmt:d.fmt,notes},offsets:notes.map(n=>n.m-min),desc:'Armonizá cantando junto al video. Usá auriculares.'})));
+      const S=getLocalStore();S.exercises=(S.exercises||[]).filter(x=>x.hvGroup!==group).concat(entries);S.roster=S.roster||RO;
+      if(sub){S.exerciseSubcategories=S.exerciseSubcategories||{};aud.cat.forEach(c=>S.exerciseSubcategories[c]=[...new Set([...(S.exerciseSubcategories[c]||[]),sub])])}
+      const touched=[...students];
+      students.forEach(i=>{const r=S.roster[i];if(!r)return;if(!Array.isArray(r.customExercises))r.customExercises=ALL().filter(x=>x.lv<=((r.lv||0)+1)).map(x=>x.id);entries.forEach(x=>r.customExercises.push('x'+x.id))});
+      if(aud.lv.length)entries.forEach(x=>exAssignToLevelStudents(['x'+x.id],x.lv,S).forEach(i=>touched.push(i)));
+      setLocalStore(S);EX=S.exercises;RO=S.roster;editing=group;
+      try{exCloudPushRoster(touched)}catch(_){}try{renderExall()}catch(_){}
+      listOld();E('hv-old').value=group;say('✅ Guardado. Ya aparece en 🎤 Ejercicios.');
+    }catch(e){say('No se guardó: '+(e.message||'error al subir el video')+' Revisá la conexión y probá de nuevo.')}
+    btn.disabled=false;
+  };
+  E('hv-player').closest('details.nv-acc').addEventListener('toggle',()=>{assign({lv:checked('lv'),cat:checked('cat'),stu:checked('stu'),grp:checked('grp')});listOld();if(editing)E('hv-old').value=editing});
+  assign();listOld();
+}
+const prev=window.renderNuevaVoc;
+window.renderNuevaVoc=function(){const r=prev.apply(this,arguments);try{mountTeacher()}catch(e){console.error(e)}return r};
+try{mountTeacher()}catch(e){console.error(e)}
+})();
+</script>
 </body>
 </html>

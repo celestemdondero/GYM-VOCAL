@@ -627,7 +627,7 @@ window.addEventListener('load', function(){
 window.__fbLoading=new Promise(function(res){
   var done=false,finish=function(){if(!done){done=true;res()}};
   setTimeout(finish,5000);
-  var urls=["https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js","https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js","https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"];
+  var urls=["https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js","https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js","https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js","https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"];
   urls.forEach(function(u,i){
     var sc=document.createElement("script");sc.async=false;sc.src=u;
     if(i===urls.length-1)sc.onload=finish;
@@ -905,7 +905,7 @@ function medExtraHtml(){
 const HRS=[25,55,90,130,180];
 const CLASIFICACIONES=["SOPRANO","MEZZOSOPRANO","CONTRALTO","TENOR","BARÍTONO","BAJO"];
 
-let FB_DB=null, FB_AUTH=null, USE_CLOUD=false;
+let FB_DB=null, FB_AUTH=null, FB_STORAGE=null, USE_CLOUD=false;
 let uid="", userEmail="", userName="", teacher=false, stu=false, stuLv=0;
 let run=0, S={low:52,high:76}, VX={}, VXo={}, VXD={}, RS=null;
 let P={credit:0,days:0,last:"",streak:0,wk:weekKey(),wkPts:0,photo:"",goals:"",dd:{d:"",s:[]},log:[],units:{},csc:null};
@@ -1009,7 +1009,7 @@ function initBackend(){
   if(cfg.fb&&cfg.fb.apiKey&&window.firebase){
     try{
       if(!firebase.apps.length)firebase.initializeApp(cfg.fb);
-      FB_AUTH=firebase.auth();FB_DB=firebase.firestore();USE_CLOUD=true;
+      FB_AUTH=firebase.auth();FB_DB=firebase.firestore();try{FB_STORAGE=firebase.storage()}catch(_){}USE_CLOUD=true;
     }catch(e){console.warn("Firebase init error",e)}
   }
 }
@@ -1062,7 +1062,7 @@ if(USE_CLOUD&&FB_DB&&abIsTeacher()){
 afterBackend();
 
 /* ===================== GUARDADO EN LA NUBE DE TODO LO DE LA PROFE ===================== */
-const SYNC_KEYS=["catNames","exerciseCategories","hiddenExerciseCategories","levelCategoryOrder","catOrder","exerciseOrder","profeFicha","articles","radioTracks","songRhythms","studentGroups","tabsCfg","exercises","customExercises","deletedExercises","exOvr","theoryClasses","theoryDocs","evaluations","profeResources","lvCfg","order","tests","genreNames"];
+const SYNC_KEYS=["catNames","exerciseCategories","hiddenExerciseCategories","levelCategoryOrder","catOrder","exerciseOrder","profeFicha","articles","radioTracks","songRhythms","studentGroups","tabsCfg","exercises","exerciseSubcategories","customExercises","deletedExercises","exOvr","theoryClasses","theoryDocs","evaluations","profeResources","lvCfg","order","tests","genreNames"];
 const _SY={last:{},t:null,ready:false,busy:false};
 function syncBadge(t){try{let b=document.getElementById("sync-badge");if(!b){b=document.createElement("div");b.id="sync-badge";b.style.cssText="position:fixed;right:8px;bottom:8px;z-index:9999;font:700 11px sans-serif;background:rgba(15,10,30,.85);color:#fff;padding:4px 9px;border-radius:10px;pointer-events:none";document.body.append(b)}b.textContent=t;clearTimeout(b._t);b._t=setTimeout(()=>b.remove(),3500)}catch(_){}}
 function syncTs(){try{return JSON.parse(localStorage.getItem("GYM_SYNC_TS")||"{}")}catch(_){return{}}}
@@ -3267,7 +3267,7 @@ function rhyExpand(x){
   const out=[];cats.forEach(cat=>lvs.forEach(lv=>out.push({...x,cat,lv,id:out.length?x.id+"~"+out.length:x.id,d:prof?x.d+" · Para: "+who:x.d})));
   return out;
 }
-const rhyVisible=x=>x.allLevels||(x.levels||[]).includes(lvl()+1)||(x.students||[]).includes(uid);
+const rhyVisible=x=>exerciseAudienceMatches(x);
 /* La asignación elegida manda sobre quién ve cada rítmico. */
 function rhyFix(ids){
   const rh=ALL().filter(x=>x.k==="rhythm"),hide=new Set(rh.filter(x=>!rhyVisible(x)).map(x=>x.id));
@@ -3401,7 +3401,7 @@ function songRhythmExerciseEntries(){
 }
 function ALL(){
   const deleted=new Set(getLocalStore().deletedExercises||[]);
-  let arr=[...BASE_STEPS,...CUSTOM_EX,...EX.map(e=>({id:"x"+e.id,cat:e.cat||"De mi profe",n:e.name||e.n,lv:e.lv||1,k:e.k||"voc",tp:e.tp||600,meter:e.meter||4,sm:e.offsets,dv:e.dv,gv:e.gv,lb:e.lb,vw:e.vw,fl:e.fl,rs:e.rs,swing:!!e.swing,...exSeqFix(e),rhythm:e.rhythm||null,seqs:e.seqs||null,bpm:e.bpm,drumOn:e.drumOn,drumStyle:e.drumStyle,scoreSeq:e.scoreSeq||null,allLevels:!!e.allLevels,cats:e.cats||null,levels:e.levels||null,students:e.students||null,d:e.desc||"Ejercicio.",xid:e.id})).flatMap(rhyExpand)].filter(s=>!deleted.has(s.id)).map(s=>OVR[s.id]?{...s,...OVR[s.id]}:s);
+  let arr=[...BASE_STEPS,...CUSTOM_EX,...EX.map(e=>({id:"x"+e.id,cat:e.cat||"De mi profe",n:e.name||e.n,lv:e.lv||1,k:e.k||"voc",tp:e.tp||600,meter:e.meter||4,sm:e.offsets,dv:e.dv,gv:e.gv,lb:e.lb,vw:e.vw,fl:e.fl,rs:e.rs,swing:!!e.swing,...exSeqFix(e),rhythm:e.rhythm||null,seqs:e.seqs||null,bpm:e.bpm,drumOn:e.drumOn,drumStyle:e.drumStyle,scoreSeq:e.scoreSeq||null,harmonyVideoUrl:e.harmonyVideoUrl||null,harmonyVideoName:e.harmonyVideoName||null,harmonyVideoLink:e.harmonyVideoLink||null,harmonySubcat:e.harmonySubcat||null,allLevels:!!e.allLevels,all:!!e.all,cats:e.cats||null,levels:e.levels||null,students:e.students||null,groups:e.groups||null,d:e.desc||"Ejercicio.",xid:e.id})).flatMap(rhyExpand)].filter(s=>!deleted.has(s.id)).map(s=>OVR[s.id]?{...s,...OVR[s.id]}:s);
   const CN=getLocalStore().catNames||{};
   if(Object.keys(CN).length)arr=arr.map(s=>CN[s.cat]?{...s,cat:CN[s.cat]}:s);
   const CO=getLocalStore().catOrder;
@@ -3427,24 +3427,32 @@ function exAssignInfo(items){
   const R=RO||{};
   const lvs=[...new Set(items.map(x=>+x.lv||1))].sort((a,b)=>a-b);
   const LVN=(typeof LV!=="undefined"&&LV.length)||5;
-  const all=items.some(x=>x.allLevels)||([...Array(LVN)].every((_,i)=>lvs.includes(i+1)));
-  const minLv=Math.min(...items.map(x=>+x.lv||1));
+  const all=items.some(x=>x.allLevels||x.all)||([...Array(LVN)].every((_,i)=>lvs.includes(i+1)));
   const sset=new Set();
-  items.forEach(x=>(Array.isArray(x.students)?x.students:[]).forEach(s=>sset.add(String(s))));
+  items.forEach(x=>{
+    (Array.isArray(x.students)?x.students:[]).forEach(s=>sset.add(String(s)));
+    (Array.isArray(x.groups)?x.groups:[]).forEach(gid=>{
+      const g=(getLocalStore().studentGroups||[]).find(z=>String(z.id)===String(gid));
+      (g&&Array.isArray(g.students)?g.students:[]).forEach(s=>sset.add(String(s)));
+    });
+  });
   Object.keys(R).forEach(sid=>{
-    const r=R[sid];if(!r||!Array.isArray(r.customExercises))return;
-    const tiene=items.some(x=>r.customExercises.includes(x.id)||r.customExercises.includes(String(x.id).replace(/^x/,"")));
-    /* si el ejercicio es de un nivel por encima del alumno, solo lo tiene porque se lo adjudicaron a él */
-    if(tiene&&minLv>((+r.lv||0)+1))sset.add(String(sid));
+    const r=R[sid];if(!r)return;
+    const tiene=items.some(x=>Array.isArray(r.customExercises)&&(r.customExercises.includes(x.id)||r.customExercises.includes(String(x.id).replace(/^x/,""))));
+    if(tiene)sset.add(String(sid));
   });
   const students=[...sset].filter(sid=>R[sid]).map(sid=>((R[sid].name||"Alumno")+" "+(R[sid].surname||"")).trim()).sort((a,b)=>a.localeCompare(b));
-  /* ¿lo tienen todos los alumnos cargados? */
+  /* Todos significa alcance real a todo el padrón o asignación explícita global, no solo cubrir los cinco niveles por inferencia. */
   const rids=Object.keys(R).filter(sid=>R[sid]);
-  const everyone=rids.length>0&&rids.every(sid=>{
+  const fullLevelCoverage=LV.every((_,i)=>lvs.includes(i+1));
+  const everyone=items.some(x=>x.allLevels||x.all)||fullLevelCoverage|| (rids.length>0&&rids.every(sid=>{
     const r=R[sid],L=(+r.lv||0)+1;
-    if(Array.isArray(r.customExercises))return items.some(x=>r.customExercises.includes(x.id)||r.customExercises.includes(String(x.id).replace(/^x/,"")));
-    return items.some(x=>(+x.lv||1)<=L);
-  });
+    const direct=items.some(x=>Array.isArray(x.students)&&(x.students||[]).map(String).includes(String(sid)));
+    const group=(getLocalStore().studentGroups||[]).some(g=>(g.students||[]).map(String).includes(String(sid))&&items.some(x=>(x.groups||[]).map(String).includes(String(g.id))));
+    const level=items.some(x=>(x.levels||[]).some(v=>+v===L)||(!exerciseHasExplicitAudience(x)&&(+x.lv||1)<=L));
+    const legacy=Array.isArray(r.customExercises)&&items.some(x=>r.customExercises.includes(x.id)||r.customExercises.includes(String(x.id).replace(/^x/,"")));
+    return direct||group||level||legacy;
+  }));
   return {lvs,all,students,everyone};
 }
 /* La profe puede cambiar el nombre de una categoría: se aplica a todos los ejercicios (también los del alumno) y conserva los órdenes */
@@ -4444,7 +4452,23 @@ function kTxt(s,id){
   });
 }
 
+async function kHarmonyVideo(s,id){
+  const host=$('#sm');host.innerHTML='';
+  const info=document.createElement('div');info.className='card';info.style.cssText='margin:8px 0;padding:12px';
+  info.innerHTML='<b>🎧 EJERCICIO DE ARMONIZACIÓN</b><p class="mu">Usá auriculares. Escuchá la voz de referencia por los auriculares para evitar que se filtre al micrófono. Cantá la línea escrita debajo del video.</p>';
+  host.append(info);
+  if(s.harmonyVideoUrl){const v=document.createElement('video');v.controls=true;v.playsInline=true;v.preload='metadata';v.src=s.harmonyVideoUrl;v.style.cssText='width:100%;max-height:60vh;background:#000;border-radius:12px';host.append(v)}
+  else if(s.harmonyVideoLink){let u=s.harmonyVideoLink;const m=u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]{6,})/);if(m){const f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/'+m[1];f.allow='autoplay; encrypted-media; picture-in-picture';f.allowFullscreen=true;f.style.cssText='width:100%;aspect-ratio:16/9;border:0;border-radius:12px';host.append(f)}else{const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.textContent='Abrir video de referencia';a.style.display='inline-block';a.style.margin='10px 0';host.append(a)}}
+  const score=document.createElement('div');score.className='card';score.style.cssText='margin:10px 0;padding:12px';score.innerHTML='<b>🎼 TU LÍNEA DE ARMONÍA</b><p class="mu">Notas y sílabas que tenés que cantar:</p>';
+  const seq=Array.isArray(s.scoreSeq)?s.scoreSeq:[];const notes=document.createElement('div');notes.style.cssText='display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end';
+  const names=['Do','Do#','Re','Re#','Mi','Fa','Fa#','Sol','Sol#','La','La#','Si'];
+  seq.forEach(n=>{const q=document.createElement('div');q.style.cssText='min-width:42px;text-align:center;padding:7px 5px;border-bottom:2px solid var(--ac)';q.innerHTML='<b>'+names[((n.s%12)+12)%12]+'</b><div class="mu" style="font-size:.8rem">'+(n.t?String(n.t).replace(/[<>]/g,''): '·')+'</div>';notes.append(q)});score.append(notes);
+  const listen=mk('button','▶ ESCUCHAR MI ARMONÍA',()=>{try{stopAll()}catch(_){}playKeys(s.sm,id,s.tp||620,'both','s',s.dur,s.ch,s.gl,s.dv,s.gv)},'p');score.append(listen);host.append(score);
+  const done=mk('button','TERMINÉ LA PRÁCTICA',()=>{try{stopAll()}catch(_){}window.__harmonyDone=true},'p');host.append(done);
+  await new Promise(resolve=>{const check=()=>{if(window.__harmonyDone){window.__harmonyDone=false;resolve(true)}else setTimeout(check,200)};check()});return true;
+}
 const KIND={
+  harmonyVideo:kHarmonyVideo,
   relax:kRelax, harm:kHarm, voc:(s,id)=>{window.__sovt=/SEMIOCLUIDO/i.test(String((s&&s.cat)||""));window.__lb=(s&&s.lb)||null;window.__vw=(s&&s.vw)||null;window.__fl=(s&&s.fl)||null;window.__mt=(s&&s.meter)||4;window.__rs=(s&&s.rs)||null;window.__tl=(s&&s.tl)||null;return playKeys(s.sm,id,s.tp||620,"both","s",s.dur,s.ch,s.gl,s.dv,s.gv)},
   pitch:kPitch, pitchgame:kPitchMinigame, runner:kRunner, tonerecog:kToneRecogActivity, jaw:kJaw, mdv:kMdv, yod:kYod, iv:kIv, tl:kTl, txt:kTxt,
   rhythm:(s,id)=>startRhythmRun(s,id),
@@ -4459,27 +4483,60 @@ function setVX(){
   refreshAllUI();
 }
 
+function exerciseHasExplicitAudience(x){
+  return !!(x&&(x.allLevels||x.all||(Array.isArray(x.levels)&&x.levels.length)||(Array.isArray(x.students)&&x.students.length)||(Array.isArray(x.groups)&&x.groups.length)));
+}
+function exerciseAudienceMatches(x){
+  if(!exerciseHasExplicitAudience(x))return false;
+  if(x.allLevels||x.all)return true;
+  const level=String(uid||"").startsWith("demo_lvl_")?(+String(uid).split("_")[2]+1):((RS&&Number.isFinite(+RS.lv)?+RS.lv:stuLv)+1);
+  if((x.levels||[]).some(v=>+v===level))return true;
+  if(!String(uid||"").startsWith("demo_lvl_")&&(x.students||[]).map(String).includes(String(uid)))return true;
+  if(!String(uid||"").startsWith("demo_lvl_")&&(x.groups||[]).length){
+    const gs=getLocalStore().studentGroups||[];
+    if((x.groups||[]).some(gid=>{const g=gs.find(z=>String(z.id)===String(gid));return g&&(g.students||[]).map(String).includes(String(uid))}))return true;
+  }
+  return false;
+}
 function myIds(){
+  const items=ALL();
+  const explicitlyAssigned=items.filter(exerciseHasExplicitAudience);
+  const visibleExplicit=explicitlyAssigned.filter(exerciseAudienceMatches);
+  const explicitIds=new Set(explicitlyAssigned.map(x=>x.id));
+  const visibleExplicitIds=visibleExplicit.map(x=>x.id);
+  /* Cuando se asignó un ejercicio a TODOS LOS NIVELES mediante copias, cada copia conserva su nivel.
+     Esa asignación global no puede depender de que el ID haya quedado duplicado en la ficha individual. */
+  const currentLevel=String(uid||"").startsWith("demo_lvl_")?(+String(uid).split("_")[2]+1):((RS&&Number.isFinite(+RS.lv)?+RS.lv:stuLv)+1);
+  const famLevels=new Map();
+  items.forEach(x=>{const k=exDupKey(x)+"@@"+String(x.cat||"");if(!famLevels.has(k))famLevels.set(k,new Set());famLevels.get(k).add(+x.lv||1)});
+  const fullLevelFamilies=new Set([...famLevels].filter(([,set])=>LV.every((_,i)=>set.has(i+1))).map(([k])=>k));
+  const fullLevelIds=items.filter(x=>fullLevelFamilies.has(exDupKey(x)+"@@"+String(x.cat||""))&&(+x.lv||1)===currentLevel).map(x=>x.id);
   const customSel = (teacher&&stu && RS && RS.customExercises)?RS.customExercises:((!teacher && RS && RS.customExercises)?RS.customExercises:null);
   if(customSel && Array.isArray(customSel) && customSel.length>0){
     let base=customSel;
     if(RS&&!RS.migRun&&!base.includes("afi_run"))base=[...base,"afi_run"];
-    if(RS&&!RS.migRun2){const L1=lvl()+1;const add=ALL().filter(x=>/^(n_|arm)/.test(x.id)&&x.lv<=L1&&!base.includes(x.id)).map(x=>x.id);if(add.length)base=[...base,...add]}
+    if(RS&&!RS.migRun2){const L1=lvl()+1;const add=items.filter(x=>/^(n_|arm)/.test(x.id)&&x.lv<=L1&&!base.includes(x.id)&&!explicitIds.has(x.id)).map(x=>x.id);if(add.length)base=[...base,...add]}
     /* ejercicios creados con NUEVA VOC guardados antes sin el prefijo "x": se reconocen igual */
-    const _all=new Set(ALL().map(x=>x.id));
+    const _all=new Set(items.map(x=>x.id));
     base=base.concat(base.filter(i=>!_all.has(i)&&_all.has("x"+i)).map(i=>"x"+i));
-    base=base.concat(ALL().filter(x=>x.k==="songRhythm").map(x=>x.id));
-    return rhyFix(base);
+    base=base.concat(items.filter(x=>x.k==="songRhythm").map(x=>x.id));
+    /* Las asignaciones explícitas prevalecen sobre la lista histórica de la ficha. */
+    base=base.filter(id=>!explicitIds.has(id)||visibleExplicitIds.includes(id));
+    base=base.concat(visibleExplicitIds,fullLevelIds);
+    return rhyFix([...new Set(base)]);
   }
 
-  if(VX.recs&&VX.recs.length)return rhyFix([...VX.recs,...ALL().filter(x=>x.k==="songRhythm").map(x=>x.id)]);
+  if(VX.recs&&VX.recs.length){
+    const base=VX.recs.filter(id=>!explicitIds.has(id)||visibleExplicitIds.includes(id));
+    return rhyFix([...new Set([...base,...visibleExplicitIds,...fullLevelIds,...items.filter(x=>x.k==="songRhythm").map(x=>x.id)])]);
+  }
   const baseLv=lvl()+1;
   const catOv=VX.catLv||{};
-  const cats=[...new Set(ALL().map(s=>s.cat))];
+  const cats=[...new Set(items.map(s=>s.cat))];
   let chosen=[];
   cats.forEach(cat=>{
     const targetLv=catOv[cat]?Number(catOv[cat]):baseLv;
-    const matches=ALL().filter(s=>s.cat===cat&&s.lv<=targetLv);
+    const matches=items.filter(s=>s.cat===cat&&s.lv<=targetLv&&!explicitIds.has(s.id));
     if(matches.length){
       const exact=matches.filter(s=>s.lv===targetLv);
       const pick=exact.length?exact.slice():[matches[matches.length-1]];
@@ -4487,7 +4544,7 @@ function myIds(){
       chosen.push(...pick);
     }
   });
-  return rhyFix(chosen.map(s=>s.id));
+  return rhyFix([...new Set([...chosen.map(s=>s.id),...visibleExplicitIds,...fullLevelIds])]);
 }
 
 const SECS=()=>{const items=ALL().filter(s=>myIds().includes(s.id));try{return orderedLevelCategories(items,lvl()+1)}catch(_){return [...new Set(items.map(s=>s.cat))]}};
@@ -4876,7 +4933,7 @@ async function startRun(s){
   const proSampleUrl = getProSamplesStore()[s.id];
   /* se quitó la muestra de audio de la profe (ahorra espacio en la nube): el alumno ya no ve el botón */
   const sampleBtnHtml = "";
-  const head=`<div class="mu">${esc(s.cat)}</div><h2>${esc(s.n)}</h2><p>${esc(s.d)}</p>${sampleBtnHtml}`;
+  const head=`<div class="mu">${esc(s.cat)}${s.harmonySubcat?" · "+esc(s.harmonySubcat):""}</div><h2>${esc(s.n)}</h2><p>${esc(s.d)}</p>${sampleBtnHtml}`;
   while(!ok){
     stg.innerHTML=head+(s.k==="voc"?CTL2:"")+(s.k==="voc"&&s.cat==="ARTICULACIÓN"?'<div id="mirror-box" style="margin:8px 0"></div>':"")+'<div id="sinfo"></div><div id="sm"></div><div class="row"><button onclick="stopAll();exitRun()">Volver</button></div>';
     const spBtn = $("#stu-play-sample"), spAud = $("#stu-sample-aud");
@@ -7399,6 +7456,55 @@ function openProExerciseEditor(s){
   `;
   body.innerHTML = "";
   body.append(box);
+
+  // Administrador de destinos: permite sumar y quitar categorías, niveles,
+  // grupos y alumnos desde el mismo lugar donde se edita el ejercicio.
+  if(s.k!=="rhythm" && s.k!=="songRhythm"){
+    const _cats=exCatChoices(); if(!_cats.includes(String(s.cat||"")))_cats.unshift(String(s.cat||""));
+    const _groups=(getLocalStore().studentGroups||[]);
+    const _assign=document.createElement("div");
+    _assign.className="card";_assign.style.cssText="background:var(--cd);border:1px solid var(--bd);margin:10px 0;padding:10px";
+    _assign.innerHTML=`<b>👥 DESTINATARIOS Y UBICACIÓN DEL EJERCICIO</b>
+      <p class="mu">Desde acá podés agregar o quitar este ejercicio de categorías, niveles, grupos y alumnos. Las acciones de quitar afectan solamente las selecciones indicadas.</p>
+      <div class="row" style="align-items:flex-start;gap:12px">
+       <label style="flex:1;min-width:180px">Categorías <select id="pex-as-cats" multiple size="5" style="width:100%">${_cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("")}</select><button type="button" id="pex-as-newcat">＋ Crear categoría</button></label>
+       <label style="flex:1;min-width:180px">Niveles <select id="pex-as-lvs" multiple size="5" style="width:100%">${LV.map((n,i)=>`<option value="${i+1}">${i+1} · ${esc(n)}</option>`).join("")}</select></label>
+      </div>
+      <div class="row" style="align-items:flex-start;gap:12px;margin-top:8px">
+       <label style="flex:1;min-width:180px">Grupos <select id="pex-as-groups" multiple size="5" style="width:100%">${_groups.map(g=>`<option value="${esc(g.id)}">${esc(g.name||"Grupo")}</option>`).join("")}</select></label>
+       <label style="flex:1;min-width:180px">Alumnos individuales <input id="pex-as-q" type="search" placeholder="Buscar alumno…" style="width:100%"><select id="pex-as-stus" multiple size="5" style="width:100%">${Object.entries(RO||{}).map(([id,r])=>`<option value="${esc(id)}">${esc(((r.name||"Alumno")+" "+(r.surname||"")).trim())}</option>`).join("")}</select></label>
+      </div>
+      <div class="row" style="margin-top:10px"><button type="button" class="p" id="pex-as-add">＋ Agregar a lo seleccionado</button><button type="button" id="pex-as-remove" style="background:var(--no);color:#fff">－ Quitar de lo seleccionado</button></div>
+      <div class="mu" id="pex-as-status" style="margin-top:6px"></div>`;
+    box.insertBefore(_assign,box.children[1]||null);
+    const aq=id=>_assign.querySelector('#'+id);
+    aq('pex-as-newcat').onclick=()=>{const nm=(prompt('Nombre de la nueva categoría:')||'').trim().toUpperCase();if(!nm)return;exEnsureCat(nm);if(![...aq('pex-as-cats').options].some(o=>o.value===nm)){const op=document.createElement('option');op.value=nm;op.textContent=nm;aq('pex-as-cats').append(op)}[...aq('pex-as-cats').options].forEach(o=>o.selected=o.value===nm)};
+    aq('pex-as-q').oninput=()=>{const q=aq('pex-as-q').value.trim().toLowerCase();[...aq('pex-as-stus').options].forEach(o=>o.hidden=!o.textContent.toLowerCase().includes(q))};
+    const selected=id=>[...aq(id).selectedOptions].map(o=>o.value);
+    const sameExercise=x=>x && x.k===s.k && x.n===s.n;
+    const makeCopy=(base,patch)=>{const cp={...base,...patch,id:'editassign_'+Date.now()+'_'+Math.random().toString(36).slice(2,7)};delete cp.xid;return cp};
+    aq('pex-as-add').onclick=()=>{
+      const cats=selected('pex-as-cats'),lvs=selected('pex-as-lvs').map(Number),groups=selected('pex-as-groups'),students=selected('pex-as-stus');
+      if(!cats.length&&!lvs.length&&!groups.length&&!students.length){aq('pex-as-status').textContent='Seleccioná al menos un destino.';return}
+      const st=getLocalStore();st.customExercises=st.customExercises||[];st.roster=st.roster||RO;let added=0;const idsByLv=[],idsByCat=[];
+      cats.forEach(cat=>{if(String(cat)===String(s.cat||'')){idsByCat.push(s.id);return}const exists=ALL().find(x=>sameExercise(x)&&String(x.cat||'')===String(cat)&&(+x.lv||1)===(+s.lv||1));if(exists){idsByCat.push(exists.id);return}const cp=makeCopy(s,{cat});st.customExercises.push(cp);idsByCat.push(cp.id);added++});
+      lvs.forEach(lv=>{if(lv===(+s.lv||1))return;const exists=ALL().some(x=>sameExercise(x)&&String(x.cat||'')===String(s.cat||'')&&(+x.lv||1)===lv);let target=exists?exists.id:null;if(!target){const cp=makeCopy(s,{lv});st.customExercises.push(cp);target=cp.id;added++}idsByLv.push({lv,id:target})});
+      const targetIds=[s.id,...idsByLv.map(x=>x.id),...idsByCat];const targetStudents=new Set(students);
+      groups.forEach(gid=>{const g=_groups.find(x=>String(x.id)===String(gid));(g?.students||[]).forEach(id=>targetStudents.add(String(id)))});
+      targetStudents.forEach(sid=>{const r=st.roster[sid];if(!r)return;if(!Array.isArray(r.customExercises))r.customExercises=ALL().filter(x=>(+x.lv||1)<=((r.lv||0)+1)).map(x=>x.id);targetIds.forEach(id=>{if(!r.customExercises.includes(id))r.customExercises.push(id)})});
+      setLocalStore(st);CUSTOM_EX=st.customExercises;RO=st.roster;try{exCloudPushRoster([...targetStudents])}catch(_){};aq('pex-as-status').textContent=`Agregado. ${added} copia(s) creada(s) y ${targetStudents.size} alumno(s) actualizado(s).`;try{renderExall()}catch(_){}
+    };
+    aq('pex-as-remove').onclick=()=>{
+      const cats=selected('pex-as-cats'),lvs=selected('pex-as-lvs').map(Number),groups=selected('pex-as-groups'),students=selected('pex-as-stus');
+      const st=getLocalStore();st.roster=st.roster||RO;let removed=0;const idsToDelete=new Set();
+      (st.customExercises||[]).forEach(x=>{if(!sameExercise(x))return;if(cats.includes(String(x.cat||''))||lvs.includes(+x.lv||1))idsToDelete.add(String(x.id))});
+      if(cats.includes(String(s.cat||''))||lvs.includes(+s.lv||1))idsToDelete.add(String(s.id));
+      idsToDelete.forEach(id=>{exDeleteOne(st,id);removed++});
+      const targetStudents=new Set(students);groups.forEach(gid=>{const g=_groups.find(x=>String(x.id)===String(gid));(g?.students||[]).forEach(id=>targetStudents.add(String(id)))});
+      targetStudents.forEach(sid=>{const r=st.roster[sid];if(!r)return;if(!Array.isArray(r.customExercises))r.customExercises=ALL().filter(x=>(+x.lv||1)<=((r.lv||0)+1)).map(x=>x.id);const before=r.customExercises.length;r.customExercises=r.customExercises.filter(id=>!([s.id,...idsToDelete].includes(String(id))));if(before!==r.customExercises.length)removed++});
+      setLocalStore(st);CUSTOM_EX=st.customExercises||[];RO=st.roster;try{exCloudPushRoster([...targetStudents])}catch(_){};aq('pex-as-status').textContent=`Se quitaron ${removed} asignaciones/copia(s) de las selecciones indicadas.`;try{renderExall()}catch(_){}
+    };
+  }
 
   const renderSamplePlayer = () => {
     const spBox = $("#pexe-sample-box");
@@ -12923,6 +13029,16 @@ const HTML=`
 <p class="mu">Elegí qué tipo de ejercicio querés crear. Cada uno tiene su desplegable “¿A quién le llega y dónde se guarda?” para elegir niveles, categorías, alumnos o grupos. Todos se pueden escuchar y probar antes de guardarlos.</p>
 <div class="cv-tabs" hidden><button class="tab p" id="cvm-tv">🎬 CON REFERENCIAS</button><button class="tab" id="cvm-tc">✏️ CREA TU VOCALIZACIÓN</button></div>
 
+<div class="cv-step" id="cvm-harmony-box" style="border:2px solid var(--ac)">
+ <div class="cvt">🎧 NUEVO TIPO DE EJERCICIO · ARMONIZAR CON VIDEO</div>
+ <p class="mu">Adjuntá un video de alguien cantando o pegá un enlace. Después armá en el editor Singscope la línea melódica que debe cantar el alumno, con notas y texto/sílabas sobre cada nota. El alumno verá el video y la línea que tiene que cantar.</p>
+ <label>Video propio (MP4, MOV o WEBM; se guarda en Firebase Storage y queda asociado al ejercicio)<input type="file" id="cvm-harmony-file" accept="video/mp4,video/quicktime,video/webm,video/*" style="width:100%"></label>
+ <div class="mu" id="cvm-harmony-file-status">No hay archivo adjunto.</div>
+ <label>O enlace de video de redes sociales / YouTube<input type="url" id="cvm-harmony-link" placeholder="https://..." style="width:100%"></label>
+ <label>Subcategoría dentro de la categoría elegida (existente o nueva)<input type="text" id="cvm-harmony-subcat" list="cvm-harmony-subcats" placeholder="Ej: Segundas voces · Pop · Dúos"><datalist id="cvm-harmony-subcats"></datalist></label>
+ <label class="rcl"><input type="checkbox" id="cvm-harmony-enable"> Este ejercicio es de ARMONIZACIÓN CON VIDEO</label>
+ <p class="mu">La indicación para el alumno será usar auriculares para escuchar la referencia sin que se filtre por el micrófono.</p>
+</div>
 <details class="nv-acc" id="nvacc-ref"><summary>1 · 🎬 CON REFERENCIAS</summary><div class="nv-acc-body">
 <div class="cv-step">
   <div class="cvt" id="cvm-s1t">ARMÁ LA SECUENCIA CON REFERENCIAS (archivo, partitura, link o tu voz)</div>
@@ -13046,6 +13162,7 @@ const HTML=`
   <details class="cv-dd" id="cvm-lvs"></details>
   <details class="cv-dd" id="cvm-cats"></details>
   <details class="cv-dd" id="cvm-students"></details>
+  <details class="cv-dd" id="cvm-groups"></details>
   </details>
   <div class="row"><button class="p" id="cvm-save" style="background:var(--ok)">✔ GUARDAR COMO EJERCICIO</button></div>
   <div class="mu" id="cvm-sst"></div>
@@ -13570,7 +13687,7 @@ function ddInit(id,label,items){
   d.querySelectorAll('button').forEach(b=>b.onclick=()=>{d.querySelectorAll('input').forEach(i=>i.checked=b.dataset.all==='1');upd()});
   upd();
 }
-function save(){
+async function save(){
     if(M.editId){
       const sstE=E('cvm-sst');
       if(!M.notes.length){toast('Agregá al menos una nota.');return}
@@ -13587,14 +13704,18 @@ function save(){
     }
   const sst=E('cvm-sst');sst.className='mu';
   if(!M.notes.length){sst.textContent='Agregá notas antes de guardar.';sst.className='mu err';return}
-  const lvs=[...document.querySelectorAll('#cvm-lvs input:checked')].map(i=>+i.value),cats=[...document.querySelectorAll('#cvm-cats input:checked')].map(i=>i.value),students=[...document.querySelectorAll('#cvm-students input:checked')].map(i=>i.value);
+  const lvs=[...document.querySelectorAll('#cvm-lvs input:checked')].map(i=>+i.value),cats=[...document.querySelectorAll('#cvm-cats input:checked')].map(i=>i.value),students0=[...document.querySelectorAll('#cvm-students input:checked')].map(i=>i.value),groupIds=[...document.querySelectorAll('#cvm-groups input:checked')].map(i=>i.value),stNow=getLocalStore(),groupStudents=groupIds.flatMap(gid=>(stNow.studentGroups||[]).find(g=>String(g.id)===String(gid))?.students||[]),students=[...new Set([...students0,...groupStudents].map(String))],isHarmony=!!E('cvm-harmony-enable')?.checked,harmonyLink=E('cvm-harmony-link')?.value.trim()||'',harmonyFile=E('cvm-harmony-file')?.files?.[0]||null;
+  if(isHarmony&&!harmonyFile&&!harmonyLink){sst.textContent='Adjuntá un video o pegá un enlace para crear el ejercicio de armonización.';sst.className='mu err';return}
   if(!lvs.length||!cats.length){sst.textContent='Elegí al menos un nivel y una categoría.';sst.className='mu err';return}
+  let harmonyVideoUrl='',harmonyVideoName='';
+  if(isHarmony&&harmonyFile){if(!FB_STORAGE){sst.textContent='No se pudo guardar el video: Firebase Storage no está disponible. Revisá la conexión/configuración de Firebase.';sst.className='mu err';return}try{sst.textContent='Subiendo video a la nube…';const safeName=String(harmonyFile.name||'video').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100);const ref=FB_STORAGE.ref().child('harmony-videos/'+Date.now()+'_'+safeName);const snap=await ref.put(harmonyFile,{contentType:harmonyFile.type||'video/mp4'});harmonyVideoUrl=await snap.ref.getDownloadURL();harmonyVideoName=harmonyFile.name||safeName}catch(err){sst.textContent='No se pudo subir el video a Firebase Storage. No se guardó el ejercicio. '+(err.message||'Revisá las reglas de Storage.');sst.className='mu err';return}}
+  const harmonySubcatValue=isHarmony?(E('cvm-harmony-subcat')?.value.trim()||''):'';if(harmonySubcatValue){const sc=getLocalStore();sc.exerciseSubcategories=sc.exerciseSubcategories||{};cats.forEach(cat=>{sc.exerciseSubcategories[cat]=[...new Set([...(sc.exerciseSubcategories[cat]||[]),harmonySubcatValue])]});setLocalStore(sc)}
   yodelHint(cats.join(' '));
   const name=E('cvm-name').value.trim()||('Vocalización '+M.notes.map(n=>grado(n.s)).join(' ')),tp=Math.round(60000/(+E('cvm-bpm').value||85)),off=sm(),ch=chord(),ovr={},entries=[];
   const base=Date.now();let k=0;
   lvs.forEach(lv=>cats.forEach(cat=>{
     const id='vc'+base+'_'+(k++);
-    entries.push({id,name,cat,lv,tp,meter:M.meter||4,swing:!!E('cvm-swing')?.checked,offsets:off.slice(),dv:dvs(),gv:gvs(),...(lbs()?{lb:lbs()}:{}),...(fls()?{fl:fls()}:{}),...(rss()?{rs:rss()}:{}),...(tls()?{tl:tls()}:{}),scoreSeq:M.notes.map(n=>({s:n.s,d:n.d,g:!!n.g,l:!!n.l,t:n.t||"",fl:!!n.fl,r:!!n.r})),...((E('cvm-staff-only')&&E('cvm-staff-only').checked)?{vw:'staff'}:((E('cvm-staff-on')&&E('cvm-staff-on').checked)?{vw:'both'}:{})),desc:'Creada por la profe en NUEVA VOC. Patrón: '+M.notes.map(n=>grado(n.s)+(n.d!==1?'('+n.d+')':'')+(n.g?' 〰':'')).join(' ')});
+    entries.push({id,name,cat,lv,tp,meter:M.meter||4,swing:!!E('cvm-swing')?.checked,...(isHarmony?{k:'harmonyVideo',harmonyVideoUrl,harmonyVideoName,harmonyVideoLink,harmonySubcat:harmonySubcatValue}:{}),offsets:off.slice(),dv:dvs(),gv:gvs(),...(lbs()?{lb:lbs()}:{}),...(fls()?{fl:fls()}:{}),...(rss()?{rs:rss()}:{}),...(tls()?{tl:tls()}:{}),scoreSeq:M.notes.map(n=>({s:n.s,d:n.d,g:!!n.g,l:!!n.l,t:n.t||"",fl:!!n.fl,r:!!n.r})),...((E('cvm-staff-only')&&E('cvm-staff-only').checked)?{vw:'staff'}:((E('cvm-staff-on')&&E('cvm-staff-on').checked)?{vw:'both'}:{})),desc:'Creada por la profe en NUEVA VOC. Patrón: '+M.notes.map(n=>grado(n.s)+(n.d!==1?'('+n.d+')':'')+(n.g?' 〰':'')).join(' ')});
     ovr['x'+id]={ch:ch.slice()};
   }));
   const st=getLocalStore();st.exercises=(st.exercises||[]).concat(entries);st.exOvr=Object.assign({},st.exOvr||{},ovr);st.roster=st.roster||RO;
@@ -13605,7 +13726,7 @@ function save(){
   EX=st.exercises;Object.assign(OVR,ovr);RO=st.roster;
   try{exCloudPushRoster([...students,..._lvT])}catch(_){}
   try{if(typeof renderExall==='function')renderExall()}catch(e){}
-  sst.textContent='✅ Guardado: '+entries.length+' ejercicio'+(entries.length>1?'s (niveles × categorías)':'')+(students.length?' · asignado también a '+students.length+' alumno(s)':'')+'. Ya aparecen en 🎤 Ejercicios.';
+  sst.textContent='✅ Guardado: '+entries.length+' ejercicio'+(entries.length>1?'s (niveles × categorías)':'')+(students.length?' · asignado también a '+students.length+' alumno(s)':'')+(groupIds.length?' · '+groupIds.length+' grupo(s)':'')+(isHarmony?' · video de armonización guardado':'')+'. Ya aparecen en 🎤 Ejercicios.';
   toast('Vocalización guardada ✅');
 }
 
@@ -13634,7 +13755,10 @@ function wire(){
     d.querySelector('.row').append(nb);
   };
   cvmCatsInit();
+  const refreshHarmonySubcats=()=>{const cat=E('cvm-cats')?.querySelector('input:checked')?.value||'';const list=E('cvm-harmony-subcats');if(!list)return;const all=getLocalStore().exerciseSubcategories||{};list.innerHTML=(Array.isArray(all[cat])?all[cat]:[]).map(x=>'<option value="'+String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'"></option>').join('')};
+  E('cvm-cats')?.addEventListener('change',refreshHarmonySubcats);refreshHarmonySubcats();
   ddInit('cvm-students','ALUMNOS PARTICULARES',Object.entries(RO).map(([id,v])=>({v:id,t:(v.name||'Alumno')+' '+(v.surname||'')})));
+  ddInit('cvm-groups','GRUPOS',((getLocalStore().studentGroups||[]).map(g=>({v:g.id,t:g.name||'Grupo'}))));
 
   const showV=on=>{E('cvm-tv').classList.toggle('p',on);E('cvm-tc').classList.toggle('p',!on)};
   E('cvm-tv').onclick=()=>showV(true);E('cvm-tc').onclick=()=>showV(false);

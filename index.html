@@ -1062,7 +1062,7 @@ if(USE_CLOUD&&FB_DB&&abIsTeacher()){
 afterBackend();
 
 /* ===================== GUARDADO EN LA NUBE DE TODO LO DE LA PROFE ===================== */
-const SYNC_KEYS=["catNames","exerciseCategories","hiddenExerciseCategories","levelCategoryOrder","catOrder","exerciseOrder","profeFicha","articles","radioTracks","songRhythms","studentGroups","tabsCfg","exercises","customExercises","deletedExercises","exOvr","theoryClasses","theoryDocs","evaluations","profeResources","lvCfg","order","tests"];
+const SYNC_KEYS=["catNames","exerciseCategories","hiddenExerciseCategories","levelCategoryOrder","catOrder","exerciseOrder","profeFicha","articles","radioTracks","songRhythms","studentGroups","tabsCfg","exercises","customExercises","deletedExercises","exOvr","theoryClasses","theoryDocs","evaluations","profeResources","lvCfg","order","tests","genreNames"];
 const _SY={last:{},t:null,ready:false,busy:false};
 function syncBadge(t){try{let b=document.getElementById("sync-badge");if(!b){b=document.createElement("div");b.id="sync-badge";b.style.cssText="position:fixed;right:8px;bottom:8px;z-index:9999;font:700 11px sans-serif;background:rgba(15,10,30,.85);color:#fff;padding:4px 9px;border-radius:10px;pointer-events:none";document.body.append(b)}b.textContent=t;clearTimeout(b._t);b._t=setTimeout(()=>b.remove(),3500)}catch(_){}}
 function syncTs(){try{return JSON.parse(localStorage.getItem("GYM_SYNC_TS")||"{}")}catch(_){return{}}}
@@ -1572,6 +1572,7 @@ function tone(m,d=.6,t0=0,vol=.26){
   out.gain.setValueAtTime(0.0001,t);
   out.gain.linearRampToValueAtTime(vol,t+.018);
   out.gain.exponentialRampToValueAtTime(vol*.45,t+Math.min(d*.55,.28));
+  if(d>.8)out.gain.exponentialRampToValueAtTime(vol*.32,t+d);
   out.gain.exponentialRampToValueAtTime(0.0001,t+d+.35);
   out.connect(lp).connect(bus().in);
 
@@ -2293,6 +2294,7 @@ function rollDraw(m){
   const lo=Math.min(...T)-4,hi=Math.max(...T)+4;
   const Y=v=>H-20-(v-lo)/Math.max(1,hi-lo)*(H-40);
   const gl=RL.gl,w=gl?(Wd-54)/Math.max(1,T.length-1):(Wd-54)/T.length;
+  const dvA=(!gl&&RL.dv&&RL.dv.length===T.length)?RL.dv.map(v=>Math.max(.25,+v||1)):null,posA=[];let totU=0;T.forEach((_,i)=>{posA.push(totU);totU+=dvA?dvA[i]:1});const unitW=(Wd-54)/Math.max(1,totU);
   g.fillStyle="#0f0a1e";g.fillRect(0,0,Wd,H);g.font="12px sans-serif";
   for(let v=Math.ceil(lo);v<=hi;v++){
     g.strokeStyle=v%12===0?"#6d5a9e":"#251c3d";g.beginPath();g.moveTo(44,Y(v));g.lineTo(Wd,Y(v));g.stroke();
@@ -2314,11 +2316,11 @@ function rollDraw(m){
   }else{
     T.forEach((v,i)=>{
       if(RL.rs&&RL.rs[i])return;
-      const z=regZone(v),on=i===RL.idx;
+      const z=regZone(v),on=i===RL.idx,cw=dvA?dvA[i]*unitW:w,cx=dvA?48+posA[i]*unitW:48+i*w;
       g.fillStyle=z?regRGB(z,on?1:.95):(on?"rgba(244,63,94,.95)":"rgba(167,139,250,.5)");
-      g.beginPath();g.roundRect(48+i*w+2,Y(v)-9,Math.max(8,w-4),18,6);g.fill();
+      g.beginPath();g.roundRect(cx+2,Y(v)-9,Math.max(8,cw-4),18,6);g.fill();
       if(z&&on){g.strokeStyle="#fff";g.lineWidth=2.5;g.stroke()}
-      if(RL.lb&&RL.lb[i]){g.save();g.font="bold 10px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillStyle=(z==="head"||z==="pass")?"#1f1300":"#fff";g.fillText(String(RL.lb[i]),48+i*w+2+Math.max(8,w-4)/2,Y(v),Math.max(8,w-8));g.restore()}
+      if(RL.lb&&RL.lb[i]){g.save();g.font="bold 10px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillStyle=(z==="head"||z==="pass")?"#1f1300":"#fff";g.fillText(String(RL.lb[i]),cx+2+Math.max(8,cw-4)/2,Y(v),Math.max(8,cw-8));g.restore()}
     });
   }
   if(regHas()){
@@ -2327,7 +2329,7 @@ function rollDraw(m){
   }
   const at=rlWhen();
   if(m==null){if(RL._cut)rlCut()}
-  else if(at)rlAdd(48+(at.i+at.prog)*w,Math.max(8,Math.min(H-8,Y(m))));
+  else if(at)rlAdd(dvA?48+(posA[at.i]+at.prog*dvA[at.i])*unitW:48+(at.i+at.prog)*w,Math.max(8,Math.min(H-8,Y(m))));
   rlLine(g,"#fde047",3,Math.abs(Y(0)-Y(5)),m!=null);
 }
 
@@ -2549,6 +2551,26 @@ const RELAX_15=[
   {t:"15 · CAMPANITA Y SUBIDA LENTA",d:"🔔 ¡SONÓ LA CAMPANITA! SUBÍ MUY LENTAMENTE VÉRTEBRA POR VÉRTEBRA; LA CABEZA ES LO ÚLTIMO EN ELEVARSE (13 S).",pose:"rise"}
 ];
 
+/* Nombres de géneros que la profe puede cambiar (el nombre original se mantiene por dentro; solo cambia lo que se ve) */
+let _gnCache=null,_gnAt=0;
+function genNames(){if(!_gnCache||Date.now()-_gnAt>3000){try{_gnCache=getLocalStore().genreNames||{}}catch(_){_gnCache={}}_gnAt=Date.now()}return _gnCache}
+function genLabel(g){return genNames()[g]||g}
+function openGenreRename(done){
+  document.getElementById("gn-ren")?.remove();
+  const names=genNames(),w=document.createElement("div");w.id="gn-ren";
+  w.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100002;display:flex;align-items:center;justify-content:center;padding:14px";
+  w.innerHTML='<div class="card" style="max-width:460px;width:100%;max-height:88vh;overflow:auto;background:var(--cd,#fff);padding:14px"><h3 style="margin:0 0 6px">✏️ Nombres de los géneros musicales</h3><p class="mu">Cambiá el nombre que ven los alumnos. Si dejás un casillero vacío, vuelve el nombre original.</p><div data-k="list">'+GENRES_18.map((g,i)=>'<label style="display:flex;gap:8px;align-items:center;margin:4px 0"><span class="mu" style="width:110px">'+esc(g)+'</span><input data-i="'+i+'" value="'+esc(names[g]||"")+'" placeholder="'+esc(g)+'" style="flex:1"></label>').join("")+'</div><div class="row" style="margin-top:10px"><button type="button" class="p" data-k="ok">💾 GUARDAR</button><button type="button" data-k="reset">Restaurar originales</button><button type="button" data-k="no">Cancelar</button></div></div>';
+  document.body.append(w);
+  const k=n=>w.querySelector('[data-k="'+n+'"]');
+  const close=()=>w.remove();
+  k("no").onclick=close;w.addEventListener("click",e=>{if(e.target===w)close()});
+  k("reset").onclick=()=>w.querySelectorAll("input[data-i]").forEach(i=>i.value="");
+  k("ok").onclick=()=>{
+    const map={};w.querySelectorAll("input[data-i]").forEach(i=>{const g=GENRES_18[+i.dataset.i],v=i.value.trim().toUpperCase();if(v&&v!==g)map[g]=v});
+    const st=getLocalStore();st.genreNames=map;setLocalStore(st);_gnCache=null;
+    toast("Nombres de géneros actualizados ✅");close();if(typeof done==="function")done();
+  };
+}
 const GENRES_18=[
   "ZEN","CLÁSICA","LO-FI","TANGO","FOLKLORE","POP","ROCK","BALADA","BACHATA","SALSA","CUMBIA","REGGAETON","JAZZ",
   "BOSSA NOVA","BLUES","FUNK","SOUL","CHILLOUT"
@@ -2938,6 +2960,7 @@ function kRelax(s,id){
     const radio=document.createElement("div");radio.className="card";radio.style.cssText="padding:10px;margin:0 0 8px;background:var(--a2)";
     radio.innerHTML='<label style="display:block;margin:8px 0;font-weight:800">ELEGÍ LA MÚSICA<select id="rd-genre" style="width:100%;margin-top:4px"></select></label><label style="display:block;margin:8px 0;font-weight:800">CANCIÓN DEL GÉNERO<select id="rd-song" style="width:100%;margin-top:4px"></select></label><div id="rd-now" style="font-weight:800;margin:4px 0"></div><div class="row" style="gap:6px"><button type="button" id="rd-prev">⏮ Anterior</button><button type="button" id="rd-next">⏭ Siguiente</button><button type="button" id="rd-pause">⏸ Pausar</button></div>';
     const nowEl=radio.querySelector("#rd-now"),genreSel=radio.querySelector("#rd-genre"),songSel=radio.querySelector("#rd-song");
+    if(typeof teacher!=="undefined"&&teacher){const rb=document.createElement("button");rb.type="button";rb.textContent="✏️ Renombrar géneros";rb.onclick=()=>openGenreRename(()=>{[...genreSel.options].forEach(o=>{if(o.value!=="MIX")o.textContent=genLabel(o.value)})});const r1=radio.querySelector(".row");if(r1)r1.append(rb)}
     let radTok=0;const radIdx={};
     /* Los temas que sube la profe se numeran por género: ZEN01, ZEN02, ZEN03… */
     const songLabel=(g,i)=>radioLabel(g,i);
@@ -2978,7 +3001,7 @@ function kRelax(s,id){
       }else{try{syncSong(g)}catch(_){}gen()}
     };
     const mark=()=>{genreSel.value=mixMode?"MIX":curGenre};
-    ["MIX",...GENRES_18].forEach(g=>{const o=document.createElement("option");o.value=g;o.textContent=g==="MIX"?"🎲 MIX (variado)":g;genreSel.append(o)});
+    ["MIX",...GENRES_18].forEach(g=>{const o=document.createElement("option");o.value=g;o.textContent=g==="MIX"?"🎲 MIX (variado)":genLabel(g);genreSel.append(o)});
     genreSel.onchange=()=>{const g=genreSel.value;if(g==="MIX"){mixMode=true}else{mixMode=false;curGenre=g;radIdx[g]=null}nextTrack()};
     radio.querySelector("#rd-next").onclick=nextTrack;
     radio.querySelector("#rd-prev").onclick=()=>{if(mus)mus.stop();const g=mixMode?GENRES_18[Math.floor(Math.random()*GENRES_18.length)]:curGenre;const tr=radioTracks(g);if(tr.length)radIdx[g]=((radIdx[g]??0)-2+tr.length)%tr.length;nextTrack()};
@@ -3378,7 +3401,7 @@ function songRhythmExerciseEntries(){
 }
 function ALL(){
   const deleted=new Set(getLocalStore().deletedExercises||[]);
-  let arr=[...BASE_STEPS,...CUSTOM_EX,...EX.map(e=>({id:"x"+e.id,cat:e.cat||"De mi profe",n:e.name||e.n,lv:e.lv||1,k:e.k||"voc",tp:e.tp||600,meter:e.meter||4,sm:e.offsets,dv:e.dv,gv:e.gv,lb:e.lb,vw:e.vw,fl:e.fl,rs:e.rs,swing:!!e.swing,rhythm:e.rhythm||null,seqs:e.seqs||null,bpm:e.bpm,drumOn:e.drumOn,drumStyle:e.drumStyle,scoreSeq:e.scoreSeq||null,allLevels:!!e.allLevels,cats:e.cats||null,levels:e.levels||null,students:e.students||null,d:e.desc||"Ejercicio.",xid:e.id})).flatMap(rhyExpand)].filter(s=>!deleted.has(s.id)).map(s=>OVR[s.id]?{...s,...OVR[s.id]}:s);
+  let arr=[...BASE_STEPS,...CUSTOM_EX,...EX.map(e=>({id:"x"+e.id,cat:e.cat||"De mi profe",n:e.name||e.n,lv:e.lv||1,k:e.k||"voc",tp:e.tp||600,meter:e.meter||4,sm:e.offsets,dv:e.dv,gv:e.gv,lb:e.lb,vw:e.vw,fl:e.fl,rs:e.rs,swing:!!e.swing,...exSeqFix(e),rhythm:e.rhythm||null,seqs:e.seqs||null,bpm:e.bpm,drumOn:e.drumOn,drumStyle:e.drumStyle,scoreSeq:e.scoreSeq||null,allLevels:!!e.allLevels,cats:e.cats||null,levels:e.levels||null,students:e.students||null,d:e.desc||"Ejercicio.",xid:e.id})).flatMap(rhyExpand)].filter(s=>!deleted.has(s.id)).map(s=>OVR[s.id]?{...s,...OVR[s.id]}:s);
   const CN=getLocalStore().catNames||{};
   if(Object.keys(CN).length)arr=arr.map(s=>CN[s.cat]?{...s,cat:CN[s.cat]}:s);
   const CO=getLocalStore().catOrder;
@@ -3403,7 +3426,8 @@ let EXALL_QUERY="";
 function exAssignInfo(items){
   const R=RO||{};
   const lvs=[...new Set(items.map(x=>+x.lv||1))].sort((a,b)=>a-b);
-  const all=items.some(x=>x.allLevels);
+  const LVN=(typeof LV!=="undefined"&&LV.length)||5;
+  const all=items.some(x=>x.allLevels)||([...Array(LVN)].every((_,i)=>lvs.includes(i+1)));
   const minLv=Math.min(...items.map(x=>+x.lv||1));
   const sset=new Set();
   items.forEach(x=>(Array.isArray(x.students)?x.students:[]).forEach(s=>sset.add(String(s))));
@@ -3414,7 +3438,14 @@ function exAssignInfo(items){
     if(tiene&&minLv>((+r.lv||0)+1))sset.add(String(sid));
   });
   const students=[...sset].filter(sid=>R[sid]).map(sid=>((R[sid].name||"Alumno")+" "+(R[sid].surname||"")).trim()).sort((a,b)=>a.localeCompare(b));
-  return {lvs,all,students};
+  /* ¿lo tienen todos los alumnos cargados? */
+  const rids=Object.keys(R).filter(sid=>R[sid]);
+  const everyone=rids.length>0&&rids.every(sid=>{
+    const r=R[sid],L=(+r.lv||0)+1;
+    if(Array.isArray(r.customExercises))return items.some(x=>r.customExercises.includes(x.id)||r.customExercises.includes(String(x.id).replace(/^x/,"")));
+    return items.some(x=>(+x.lv||1)<=L);
+  });
+  return {lvs,all,students,everyone};
 }
 /* La profe puede cambiar el nombre de una categoría: se aplica a todos los ejercicios (también los del alumno) y conserva los órdenes */
 function renameCategory(oldName){
@@ -4624,110 +4655,157 @@ function wireMirror(){
   };
 }
 /*ATK-BEGIN*/
-/* ===== Ejercicio "Ver el sonido": mide qué tan abruptamente arranca el sonido (golpe de glotis vs ataque suave) ===== */
-const ATK_DEFAULT_TEXT="Cantá una vocal (A, E, I, O o U) en una nota cómoda, empezando desde el silencio. La idea es que el aire y la voz entren juntos y el sonido crezca de a poco, sin golpe. Mirá la forma del sonido que generás: A es un comienzo duro (golpe de glotis) y B es un comienzo suave.";
-/* x: muestras (mono), sr: frecuencia, trigIdx: muestra donde se disparó la captura. Devuelve el tiempo de subida del volumen (10%→90%) */
-function atkAnalyze(x,sr,trigIdx){
-  const hop=Math.max(1,Math.round(sr*.002)),win=Math.max(hop,Math.round(sr*.008)),n=Math.max(0,Math.floor((x.length-win)/hop));
-  const cs=new Float64Array(x.length+1);for(let i=0;i<x.length;i++)cs[i+1]=cs[i]+x[i]*x[i];
-  const env=new Float32Array(n);for(let i=0;i<n;i++){const a=i*hop,b=a+win;env[i]=Math.sqrt((cs[b]-cs[a])/win)}
-  const idx=ms=>Math.round(ms/1000*sr/hop),ms=i=>i*hop/sr*1000;
-  const calibEnd=Math.max(5,Math.min(n,idx(500)));
-  const cal=Array.from(env.subarray(0,calibEnd)).sort((a,b)=>a-b),nf=cal[Math.floor(cal.length/2)]||1e-5;
-  const t0=Math.max(0,Math.floor(trigIdx/hop)-idx(150));
-  let iT=-1;for(let i=t0;i<n;i++){if(env[i]>Math.max(nf*3,.006)){iT=i;break}}
-  if(iT<0)return {ok:false,why:"quiet"};
-  const a1=iT+idx(150),b1=Math.min(n,iT+idx(700));
-  if(b1-a1<5)return {ok:false,why:"short"};
-  const seg=Array.from(env.subarray(a1,b1)).sort((a,b)=>a-b),S=seg[Math.floor(seg.length/2)];
-  if(S<Math.max(nf*4,.008))return {ok:false,why:"quiet"};
-  const lo=nf+.1*(S-nf),hi=nf+.9*(S-nf);
-  let i10=-1;for(let i=Math.max(0,iT-idx(40));i<n;i++){if(env[i]>=lo){i10=i;break}}
-  let i90=-1;if(i10>=0)for(let i=i10;i<Math.min(n,i10+idx(1500));i++){if(env[i]>=hi){i90=i;break}}
-  const base={ok:true,env,hop,sr,iT,i10,i90,S,nf};
-  if(i10<0||i90<0)return Object.assign(base,{attackMs:null});
-  let pk=0;for(let i=i10;i<Math.min(n,i10+idx(400));i++)if(env[i]>pk)pk=env[i];
-  return Object.assign(base,{attackMs:Math.max(1,ms(i90)-ms(i10)),overshoot:pk/S});
+/* ===== Ejercicio "Ver el sonido": el alumno ve el dibujo de su voz y controla que el comienzo de cada vocal no sobresalga del resto ===== */
+const ATK_DEFAULTS={note:"C4",reps:5,durS:2,vowel:"A",limitPct:30};
+const ATK_DESC_DEFAULT="Mirá el dibujo de tu voz mientras cantás. El comienzo de cada vocal no tiene que sobresalir del resto: la línea punteada marca el límite.";
+const ATK_TIPS_DEFAULT=["Soltá un poquito de aire justo antes de cantar.","Dejá que el sonido crezca de a poco, sin empujar.","Mantené la mandíbula y la lengua sueltas.","Que el comienzo no sea más fuerte que el resto de la vocal: no tiene que pasar la línea punteada."];
+function atkNoteName(m){return ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"][((m%12)+12)%12]+(Math.floor(m/12)-1)}
+function atkNoteOptions(sel){let h='<option value="auto"'+(sel==="auto"?" selected":"")+'>Automática (una nota cómoda dentro del rango de cada alumno)</option>';for(let m=36;m<=84;m++){const n=atkNoteName(m);h+='<option value="'+n+'"'+(n===sel?" selected":"")+'>'+n+'</option>'}return h}
+function atkCfg(ex){ex=ex||{};const num=(v,d,a,b)=>Math.max(a,Math.min(b,+v||d));return {note:ex.note||ATK_DEFAULTS.note,reps:Math.round(num(ex.reps,ATK_DEFAULTS.reps,1,10)),durS:num(ex.durS,ATK_DEFAULTS.durS,1,6),vowel:ex.vowel||ATK_DEFAULTS.vowel,limitPct:num(ex.limitPct,ATK_DEFAULTS.limitPct,5,150),tips:Array.isArray(ex.tips)?ex.tips:ATK_TIPS_DEFAULT,d:ex.d||ATK_DESC_DEFAULT}}
+/* la nota de referencia siempre cae dentro del rango vocal del alumno (usa S, el rango efectivo de la ficha) */
+function atkPickNote(ex){
+  const lo=+S.low,hi=+S.high;let m=(ex.note&&ex.note!=="auto")?noteToMidi(ex.note):null;
+  if(m==null||isNaN(m))m=Math.round(lo+(hi-lo)*.4);
+  if(hi-lo>=12){while(m<lo)m+=12;while(m>hi)m-=12}
+  return Math.max(lo,Math.min(hi,m));
 }
-function atkVerdict(a,p){
-  if(a.attackMs==null)return {k:"slow",col:"#7ee2c4",t:"Muy lento: el sonido tardó mucho en llegar a su volumen. Puede ser demasiado aire antes de la voz. Probá que la voz entre un poquito antes."};
-  const ms=a.attackMs;
-  if(ms<p.hardMs)return {k:"hard",col:"#f4906b",t:"⚠ Comienzo duro (tipo golpe de glotis): el sonido llegó a su volumen en "+Math.round(ms)+" ms. Probá soltar el aire un instante antes y dejar que la voz crezca."};
-  if(ms<p.softMs)return {k:"firm",col:"#f2c94c",t:"Casi: comienzo firme ("+Math.round(ms)+" ms). Todavía arranca bastante rápido; dejá que el sonido crezca un poquito más de a poco."};
-  if(ms<=p.slowMs)return {k:"soft",col:"#7ee2c4",t:"✅ Comienzo suave: el sonido creció en "+Math.round(ms)+" ms. Eso es lo que buscamos."};
-  return {k:"slow",col:"#7ee2c4",t:"Muy lento ("+Math.round(ms)+" ms): puede haber demasiado aire antes de que entre la voz. Probá que la voz entre un poquito antes."};
+async function atkPrepRange(){
+  if(!extOf(VX)&&teacher&&!stu){try{const pf=getLocalStore().profeFicha;if(pf){await pullStudentForView(pf);setVX()}}catch(_){}}
+  if(!extOf(VX))return false;applyEffRange();return true;
 }
-function atkDrawRef(cv,hard){
+/* Analiza una vocal: compara el volumen del comienzo con el del resto de esa misma vocal */
+function atkAnalyzeRep(x,sr,on,off,limitPct){
+  const a0=Math.max(0,on-Math.round(.2*sr)),a1=Math.min(x.length,off+Math.round(.1*sr));
+  const hop=Math.max(1,Math.round(sr*.0025)),win=Math.max(hop,Math.round(sr*.010)),n=Math.max(0,Math.floor((a1-a0-win)/hop));
+  const cs=new Float64Array(a1-a0+1);for(let i=0;i<a1-a0;i++)cs[i+1]=cs[i]+x[a0+i]*x[a0+i];
+  const env=new Float32Array(n);for(let i=0;i<n;i++)env[i]=Math.sqrt((cs[i*hop+win]-cs[i*hop])/win);
+  const idx=ms=>Math.round(ms/1000*sr/hop),io=Math.round((on-a0)/hop),ie=Math.min(n-1,Math.round((off-a0)/hop)),durS=(off-on)/sr;
+  const len=ie-io;if(len<idx(350))return {ok:false,short:true,durS};
+  let sa=io+idx(500),sb=Math.min(ie,io+idx(1800));if(sb-sa<idx(200)){sa=io+Math.floor(len/2);sb=ie}
+  const seg=Array.from(env.subarray(sa,Math.max(sa+1,sb))).sort((p,q)=>p-q),S0=seg[Math.floor(seg.length/2)];
+  if(!(S0>0))return {ok:false,short:true,durS};
+  let P=0;for(let i=Math.max(0,io-idx(30));i<=Math.min(n-1,io+idx(450));i++)if(env[i]>P)P=env[i];
+  const ratio=P/S0;
+  return {ok:true,S:S0,P,ratio,pct:Math.round((ratio-1)*100),durS,forced:ratio>1+limitPct/100};
+}
+function atkDrawRef(cv,forced,limitPct){
   const dpr=window.devicePixelRatio||1,W=cv.clientWidth||150,H=cv.clientHeight||70;cv.width=W*dpr;cv.height=H*dpr;
   const c=cv.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
-  c.fillStyle=hard?"#f4906b":"#7ee2c4";const N=46,bw=W/N;
+  const N=46,bw=W/N,lvl=.5,lim=lvl*(1+(limitPct||30)/100);
+  c.fillStyle=forced?"#f4906b":"#7ee2c4";
   for(let i=0;i<N;i++){const t=i/N;let a;
-    if(hard)a=t<.1?.06:Math.exp(-(t-.1)*2.4);
-    else a=t<.55?Math.pow(Math.sin(Math.min(1,t/.5)*Math.PI/2),2)*(1-t*.25):Math.exp(-(t-.55)*1.6)*.86;
-    const h=Math.max(2,a*(H-8));c.fillRect(i*bw+1,(H-h)/2,Math.max(1,bw-2),h)}
+    if(t<.08)a=.04;else if(forced)a=t<.2?lvl*(1.9-(t-.08)*5):lvl;else a=Math.min(lvl,lvl*Math.pow((t-.08)/.3,1.2));
+    if(t>.86)a*=Math.max(0,1-(t-.86)*6);
+    const h=Math.max(2,a*(H-8)*1.0);c.fillRect(i*bw+1,(H-h)/2,Math.max(1,bw-2),h)}
+  c.strokeStyle="#ffffff";c.setLineDash([4,3]);c.lineWidth=1.2;const yy=lim*(H-8)/2;c.beginPath();c.moveTo(0,H/2-yy);c.lineTo(W,H/2-yy);c.moveTo(0,H/2+yy);c.lineTo(W,H/2+yy);c.stroke();c.setLineDash([]);
 }
-async function startAttackRun(ex){
-  const host=document.getElementById("stg2");if(!host)return;host.hidden=false;
+/* host: dónde se dibuja (por defecto la pantalla de práctica del alumno). opts.preview: prueba de la profe desde el editor */
+async function startAttackRun(ex,hostEl,opts){
+  opts=opts||{};const host=hostEl||document.getElementById("stg2");if(!host)return;host.hidden=false;
   try{stopAll()}catch(_){}
-  const P={hardMs:+ex.hardMs||35,softMs:+ex.softMs||60,slowMs:+ex.slowMs||250};
-  host.innerHTML='<div class="card" id="atk-panel" style="margin:12px 0;border:2px solid var(--ac)"><h3>'+esc(ex.n||"Ver el sonido")+'</h3><p class="mu">'+esc(ex.d||ATK_DEFAULT_TEXT)+'</p>'
-   +'<div style="display:flex;gap:10px;margin:6px 0"><div style="flex:1;text-align:center"><canvas data-a="refA" style="width:100%;height:70px;background:#10213f;border-radius:10px"></canvas><b style="color:#f4906b">A · comienzo duro</b></div><div style="flex:1;text-align:center"><canvas data-a="refB" style="width:100%;height:70px;background:#10213f;border-radius:10px"></canvas><b style="color:#2fb995">B · comienzo suave</b></div></div>'
-   +'<canvas data-a="cv" style="width:100%;height:180px;background:#10213f;border-radius:12px;margin-top:8px"></canvas>'
-   +'<div data-a="msg" style="font-weight:800;margin:8px 0;min-height:22px">Tocá EMPEZAR, esperá el aviso “Cantá ahora” y cantá una vocal desde el silencio.</div>'
-   +'<div class="row"><button class="p" data-a="go">🎙 EMPEZAR</button><button data-a="close">VOLVER A EJERCICIOS</button></div><div class="mu" data-a="hist" style="margin-top:8px"></div>'
-   +'<div class="mu" style="margin-top:6px">Consejo: usá auriculares con micrófono o el micrófono del celular a unos 20 cm, en un lugar tranquilo. La medida es una guía: lo importante es cómo se siente y suena el comienzo.</div></div>';
+  const cfg=atkCfg(ex),V=String(cfg.vowel||"A").toUpperCase();
+  if(!(await atkPrepRange())){host.innerHTML='<div class="card" style="margin:12px 0"><b>⛔ Falta el rango vocal.</b><p class="mu">Para practicar este ejercicio la nota de referencia tiene que estar dentro del rango vocal. '+(teacher&&!stu?'Creá tu ficha en FICHAS → “＋ Crear MI ficha (profe)” y marcá tu pecho y tu cabeza en el piano.':'Pedile a tu profe que cargue tu rango vocal en tu ficha.')+'</p><div class="row"><button data-a="close">'+(opts.preview?"Cerrar":"VOLVER A EJERCICIOS")+'</button></div></div>';
+    const cb=host.querySelector('[data-a="close"]');if(cb)cb.onclick=()=>{host.innerHTML="";if(!opts.preview){const l=document.getElementById("exl");if(l)l.hidden=false;try{keepAwake(false)}catch(_){}}};return}
+  const midi=atkPickNote(ex||{}),noteTxt=atkNoteName(midi);
+  host.innerHTML='<div class="card" id="atk-panel" style="margin:12px 0;border:2px solid var(--ac)"><h3>'+esc((ex&&ex.n)||"Ver el sonido")+'</h3>'
+   +'<p><b>Nota de referencia: '+noteTxt+'</b> <span class="mu">(dentro de tu rango vocal)</span></p>'
+   +'<p class="mu">Escuchá la nota y cantá <b>'+cfg.reps+' veces la vocal “'+esc(V)+'”</b> sobre esa nota, <b>'+String(cfg.durS).replace(".",",")+' segundos</b> cada una, con un silencio en el medio.</p>'
+   +'<p class="mu">'+esc(cfg.d)+'</p>'
+   +(cfg.tips.length?'<ul class="mu" style="margin:4px 0 8px 18px">'+cfg.tips.map(t=>'<li>'+esc(t)+'</li>').join("")+'</ul>':'')
+   +'<div style="display:flex;gap:10px;margin:6px 0"><div style="flex:1;text-align:center"><canvas data-a="refA" style="width:100%;height:70px;background:#10213f;border-radius:10px"></canvas><b style="color:#f4906b">⚠ Ataque forzado</b><div class="mu">el comienzo sobresale</div></div><div style="flex:1;text-align:center"><canvas data-a="refB" style="width:100%;height:70px;background:#10213f;border-radius:10px"></canvas><b style="color:#2fb995">✅ Ataque controlado</b><div class="mu">no pasa la línea</div></div></div>'
+   +'<canvas data-a="cv" style="width:100%;height:190px;background:#10213f;border-radius:12px;margin-top:8px"></canvas>'
+   +'<div data-a="msg" style="font-weight:800;margin:8px 0;min-height:22px">Tocá EMPEZAR: primero se mide el silencio, después suena la nota y cantás.</div>'
+   +'<div class="row"><button data-a="note">🔊 ESCUCHAR LA NOTA</button><button class="p" data-a="go">🎙 EMPEZAR</button><button data-a="close">'+(opts.preview?"CERRAR PRUEBA":"VOLVER A EJERCICIOS")+'</button></div><div class="mu" data-a="hist" style="margin-top:8px"></div>'
+   +'<div class="mu" style="margin-top:6px">Usá auriculares para que el micrófono no capte la nota de referencia. La medida es una guía: compara el volumen del comienzo con el del resto de cada vocal.</div></div>';
   const q=s=>host.querySelector('[data-a="'+s+'"]'),cv=q("cv"),msg=q("msg"),hist=q("hist"),go=q("go");
-  setTimeout(()=>{atkDrawRef(q("refA"),true);atkDrawRef(q("refB"),false)},30);
-  let ctx=null,stream=null,proc=null,src=null,chunks=[],total=0,state="idle",nf=0,calib=[],trig=-1,levels=[],raf=0,sr=44100,tries=[];
-  const size=()=>{const dpr=window.devicePixelRatio||1,W=cv.clientWidth||300,H=cv.clientHeight||180;if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}const c=cv.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);return {c,W,H}};
+  setTimeout(()=>{atkDrawRef(q("refA"),true,cfg.limitPct);atkDrawRef(q("refB"),false,cfg.limitPct)},30);
+  q("note").onclick=()=>{try{tone(midi,1.5)}catch(_){}};
+  let ctx=null,stream=null,proc=null,src=null,chunks=[],total=0,state="idle",nf=0,calib=[],blk=[],segs=[],raf=0,sr=44100,bd=.023,onB=-1,lastAbove=-1,cons=0,toneEnd=0,scale=.05,all=null;
+  const win=Math.max(14,cfg.reps*(cfg.durS+1.6)+3);
+  const sizeCv=()=>{const dpr=window.devicePixelRatio||1,W=cv.clientWidth||300,H=cv.clientHeight||190;if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}const c=cv.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);return {c,W,H}};
   const cleanup=()=>{cancelAnimationFrame(raf);try{if(proc){proc.onaudioprocess=null;proc.disconnect()}}catch(_){}try{src&&src.disconnect()}catch(_){}try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(_){}try{ctx&&ctx.close()}catch(_){}proc=src=stream=ctx=null};
-  const live=()=>{
-    const {c,W,H}=size();c.clearRect(0,0,W,H);c.fillStyle="#10213f";c.fillRect(0,0,W,H);
-    const N=Math.floor(W/4),arr=levels.slice(-N);c.fillStyle=state==="listen"?"#7ee2c4":"#64748b";
-    arr.forEach((v,i)=>{const h=Math.min(H-10,Math.max(2,v*H*5));c.fillRect(i*4,(H-h)/2,3,h)});
-    if(state==="calib"||state==="listen"||state==="capture")raf=requestAnimationFrame(live);
-  };
   const median=a=>{const s=a.slice().sort((x,y)=>x-y);return s.length?s[Math.floor(s.length/2)]:0};
-  const finish=()=>{
-    const all=new Float32Array(total);let o=0;chunks.forEach(ch=>{all.set(ch,o);o+=ch.length});
-    cleanup();state="done";go.disabled=false;go.textContent="🎙 PROBAR DE NUEVO";
-    const a=atkAnalyze(all,sr,trig);
-    if(!a.ok){msg.style.color="";msg.textContent=a.why==="short"?"La captura quedó muy corta. Probá de nuevo y sostené la vocal un par de segundos.":"No se escuchó suficiente. Acercate al micrófono, cantá la vocal con volumen normal y probá de nuevo.";return}
-    const v=atkVerdict(a,P);msg.style.color=v.k==="hard"?"#c2410c":v.k==="soft"?"#15803d":"";msg.textContent=v.t;
-    tries.unshift({ms:a.attackMs,k:v.k});hist.textContent="Tus intentos (más reciente primero): "+tries.slice(0,8).map(t=>(t.ms==null?"lento":Math.round(t.ms)+" ms")+(t.k==="soft"?" ✅":t.k==="hard"?" ⚠":"")).join(" · ");
-    /* dibujo: forma de onda del comienzo y marcas del 10% y 90% */
-    const {c,W,H}=size();c.clearRect(0,0,W,H);c.fillStyle="#10213f";c.fillRect(0,0,W,H);
-    const start=Math.max(0,a.iT*a.hop-Math.round(.3*sr)),end=Math.min(all.length,start+Math.round(1.7*sr)),span=end-start,mid=H/2,amp=H/2-20;
-    let pmax=1e-6;for(let i=start;i<end;i++){const m=Math.abs(all[i]);if(m>pmax)pmax=m}
-    c.fillStyle=v.col;
-    for(let x=0;x<W;x++){const a0=start+Math.floor(x/W*span),a1=start+Math.floor((x+1)/W*span);let m=0;for(let i=a0;i<Math.max(a0+1,a1);i++){const y=Math.abs(all[i]||0);if(y>m)m=y}const h=Math.max(1,Math.pow(m/pmax,.8)*amp);c.fillRect(x,mid-h,1,h*2)}
-    if(a.i10>=0&&a.i90>=0){
-      const X=i=>(i*a.hop-start)/span*W,x1=X(a.i10),x2=X(a.i90);
-      c.strokeStyle="#ffffff";c.lineWidth=2;c.beginPath();c.moveTo(x1,8);c.lineTo(x1,H-8);c.moveTo(x2,8);c.lineTo(x2,H-8);c.stroke();
-      c.font="bold 13px sans-serif";c.textAlign="center";const lbl=Math.round(a.attackMs)+" ms",lx=Math.min(W-36,Math.max(36,(x1+x2)/2)),lw=c.measureText(lbl).width+14;c.fillStyle="#10213f";c.fillRect(lx-lw/2,3,lw,20);c.fillStyle="#ffffff";c.fillText(lbl,lx,18);
+  const lim=()=>1+cfg.limitPct/100;
+  const liveS=()=>{if(onB<0)return 0;const a=onB+Math.ceil(.5/bd),arr=blk.slice(a);return arr.length>=6?median(arr):0};
+  const draw=()=>{
+    const {c,W,H}=sizeCv(),tNow=blk.length*bd,t0=Math.max(0,tNow-win),mid=(H-20)/2,amp=mid-6,X=t=>(t-t0)/win*W;
+    c.clearRect(0,0,W,H);c.fillStyle="#10213f";c.fillRect(0,0,W,H);
+    for(const r of blk.slice(-Math.ceil(win/bd)-2)){if(r>scale)scale=r}
+    const segAt=j=>{for(const s of segs)if(j>=s.onB&&j<=s.offB)return s;if(onB>=0&&state==="sing"&&j>=onB)return {onB,ceil:(liveS()||(segs.length?segs[segs.length-1].S:0))*lim(),live:true};return null};
+    const j0=Math.max(0,Math.floor(t0/bd)),bw=Math.max(1,bd/win*W+.6);
+    for(let j=j0;j<blk.length;j++){
+      const r=blk[j],h=Math.min(amp,r/scale*amp),s=segAt(j),x=X(j*bd);
+      let col="#5b6b8c";if(s){col="#7ee2c4";if(s.ceil&&r>s.ceil&&(j-s.onB)*bd<.5)col="#ff6b6b"}
+      c.fillStyle=col;c.fillRect(x,mid-h,bw,Math.max(1,h*2));
+    }
+    /* líneas punteadas del límite */
+    c.setLineDash([5,4]);c.lineWidth=1.4;
+    const dash=(ceil,xa,xb,col)=>{if(!(ceil>0))return;const y=Math.min(amp,ceil/scale*amp);c.strokeStyle=col;c.beginPath();c.moveTo(xa,mid-y);c.lineTo(xb,mid-y);c.moveTo(xa,mid+y);c.lineTo(xb,mid+y);c.stroke()};
+    segs.forEach(s=>dash(s.S*lim(),X((s.onB-2)*bd),X((s.offB+2)*bd),s.res.forced?"#ffb59c":"#b8f5e2"));
+    if(state==="sing"&&onB>=0){const ls=liveS();dash(ls?ls*lim():(segs.length?segs[segs.length-1].S*lim():0),X((onB-2)*bd),W,"#ffffff")}
+    else if((state==="wait")&&segs.length){dash(segs[segs.length-1].S*lim(),X(blk.length*bd-3),W,"rgba(255,255,255,.55)")}
+    c.setLineDash([]);
+    c.font="bold 12px sans-serif";c.textAlign="left";
+    segs.forEach((s,i)=>{const x=X(s.onB*bd);c.fillStyle=s.res.forced?"#ffb59c":"#7ee2c4";c.fillText(V+(i+1)+(s.res.forced?" ⚠+"+s.res.pct+"%":" ✓"),Math.max(2,x),14)});
+    c.fillStyle="#94a3b8";c.font="10px sans-serif";for(let t=Math.ceil(t0/2)*2;t<=t0+win;t+=2){const x=X(t);c.fillRect(x,H-18,1,4);c.fillText(t+" s",x+2,H-5)}
+    if(state==="calib"||state==="tone"||state==="wait"||state==="sing")raf=requestAnimationFrame(draw);
+  };
+  const handleBlock=(r,j)=>{
+    const thrOn=Math.max(nf*5,.012),thrOff=Math.max(nf*3,.007);
+    if(state==="wait"){
+      if(r>thrOn){cons++;if(cons>=2){onB=j-1;lastAbove=j;state="sing";msg.style.color="";msg.textContent="Cantando…"}}else cons=0;
+    }else if(state==="sing"){
+      if(r>thrOff)lastAbove=j;
+      if(j-lastAbove>=10||(j-onB)*bd>cfg.durS+2.2)endSeg(j);
     }
   };
+  const endSeg=j=>{
+    const bs=1024,onS=Math.max(0,onB*bs-bs),offS=(lastAbove+1)*bs;
+    const x=new Float32Array(total);let o=0;chunks.forEach(ch=>{x.set(ch,o);o+=ch.length});all=x;
+    const res=atkAnalyzeRep(x,sr,onS,Math.min(offS,x.length),cfg.limitPct),i=segs.length+1;
+    const s={onB,offB:lastAbove,S:res.ok?res.S:(liveS()||0.01),res:res.ok?res:{forced:false,pct:0,short:true,durS:res.durS}};
+    segs.push(s);onB=-1;cons=0;
+    let t;
+    if(!res.ok)t="⚠ "+V+i+": la vocal fue muy corta. Sostenela "+String(cfg.durS).replace(".",",")+" segundos.";
+    else if(res.forced)t="⚠ "+V+i+": ataque forzado, el comienzo fue "+res.pct+"% más fuerte que el resto. Soltá un poco de aire antes y dejá crecer el sonido sin empujar.";
+    else t="✅ "+V+i+": ataque controlado ("+(res.pct>=0?"+":"")+res.pct+"%).";
+    if(res.ok&&res.durS<cfg.durS*.7)t+=" Sostenela un poco más ("+String(cfg.durS).replace(".",",")+" s).";
+    msg.style.color=(!res.ok||res.forced)?"#c2410c":"#15803d";
+    if(segs.length>=cfg.reps){finishAll(t);return}
+    msg.textContent=t+"  Silencio y cantá la "+V+" "+(segs.length+1)+" de "+cfg.reps+".";state="wait";
+    hist.textContent=histTxt();
+  };
+  const histTxt=()=>"Resultados: "+segs.map((s,i)=>V+(i+1)+(!s.res.short?(s.res.forced?" ⚠ +"+s.res.pct+"%":" ✅ "+(s.res.pct>=0?"+":"")+s.res.pct+"%"):" (corta)")).join(" · ");
+  const finishAll=last=>{
+    cleanup();state="done";draw();go.disabled=false;go.textContent="🎙 REPETIR";
+    const okN=segs.filter(s=>!s.res.forced&&!s.res.short).length;
+    msg.style.color=okN===segs.length?"#15803d":"#c2410c";
+    msg.textContent=(last?last+"  ":"")+"Listo: "+okN+" de "+segs.length+" sin ataque forzado."+(okN===segs.length?" ¡Muy bien!":" Repetí mirando la línea punteada.");
+    hist.textContent=histTxt();
+  };
   const begin=async()=>{
-    cleanup();chunks=[];total=0;calib=[];trig=-1;levels=[];state="calib";go.disabled=true;go.textContent="Escuchando…";msg.style.color="";msg.textContent="Silencio… (medimos el ruido de fondo)";
+    cleanup();chunks=[];total=0;calib=[];blk=[];segs=[];onB=-1;lastAbove=-1;cons=0;scale=.05;state="calib";go.disabled=true;go.textContent="Escuchando…";msg.style.color="";hist.textContent="";msg.textContent="Silencio… (medimos el ruido de fondo)";
     try{
-      let md=navigator.mediaDevices;if(!md||!md.getUserMedia)throw Object.assign(new Error("x"),{name:"NoMediaDevices"});
+      const md=navigator.mediaDevices;if(!md||!md.getUserMedia)throw Object.assign(new Error("x"),{name:"NoMediaDevices"});
       try{stream=await md.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}})}
       catch(e){if(e&&e.name==="OverconstrainedError")stream=await md.getUserMedia({audio:true});else throw e}
     }catch(e){state="idle";go.disabled=false;go.textContent="🎙 EMPEZAR";msg.textContent=(e&&(e.name==="NotAllowedError"||e.name==="SecurityError"))?"No tengo permiso para usar el micrófono. Habilitalo en el navegador y probá de nuevo.":"No pude abrir el micrófono en este dispositivo.";return}
     const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();try{await ctx.resume()}catch(_){}
-    sr=ctx.sampleRate;src=ctx.createMediaStreamSource(stream);proc=ctx.createScriptProcessor(1024,1,1);
+    sr=ctx.sampleRate;bd=1024/sr;src=ctx.createMediaStreamSource(stream);proc=ctx.createScriptProcessor(1024,1,1);
     const mute=ctx.createGain();mute.gain.value=0;src.connect(proc);proc.connect(mute);mute.connect(ctx.destination);
     proc.onaudioprocess=e=>{
-      const d=e.inputBuffer.getChannelData(0);chunks.push(new Float32Array(d));const before=total;total+=d.length;
-      let s=0;for(let i=0;i<d.length;i++)s+=d[i]*d[i];const r=Math.sqrt(s/d.length);levels.push(r);if(levels.length>600)levels.shift();
-      if(state==="calib"){calib.push(r);if(total>=.6*sr){nf=median(calib);if(nf>.02){msg.textContent="Hay mucho ruido de fondo. Buscá un lugar más tranquilo y probá de nuevo.";state="idle";cleanup();go.disabled=false;go.textContent="🎙 EMPEZAR";return}state="listen";msg.textContent="🎤 Cantá ahora (vocal, desde el silencio)"}}
-      else if(state==="listen"){if(r>Math.max(nf*5,.01)){trig=before;state="capture";msg.textContent="Escuchando…"}else if(total>20*sr){state="idle";cleanup();go.disabled=false;go.textContent="🎙 EMPEZAR";msg.textContent="No escuché ningún sonido. Probá de nuevo.";}}
-      else if(state==="capture"){if(total-trig>=1.6*sr)finish()}
+      const d=e.inputBuffer.getChannelData(0);chunks.push(new Float32Array(d));total+=d.length;
+      let s=0;for(let i=0;i<d.length;i++)s+=d[i]*d[i];const r=Math.sqrt(s/d.length),j=blk.length;
+      blk.push(state==="tone"||state==="calib"?(state==="calib"?r:0):r);
+      if(state==="calib"){calib.push(r);if(total>=.6*sr){nf=median(calib);if(nf>.02){msg.textContent="Hay mucho ruido de fondo. Buscá un lugar más tranquilo y probá de nuevo.";state="idle";cleanup();go.disabled=false;go.textContent="🎙 EMPEZAR";return}
+        state="tone";msg.textContent="🎵 Escuchá la nota "+noteTxt+"…";toneEnd=total+Math.round(2*sr);try{tone(midi,1.5)}catch(_){}}}
+      else if(state==="tone"){if(total>=toneEnd){state="wait";msg.textContent="🎤 Cantá la "+V+" 1 de "+cfg.reps+" ("+String(cfg.durS).replace(".",",")+" s) sobre la nota "+noteTxt}}
+      else if(state==="wait"||state==="sing"){handleBlock(r,j);if(state==="wait"&&total>40*sr){finishAll("No escuché más vocales.")}}
     };
-    live();
+    draw();
   };
   go.onclick=begin;
-  q("close").onclick=()=>{cleanup();state="idle";host.innerHTML="";const l=document.getElementById("exl");if(l)l.hidden=false;try{keepAwake(false)}catch(_){}};
+  q("close").onclick=()=>{cleanup();state="idle";host.innerHTML="";if(!opts.preview){const l=document.getElementById("exl");if(l)l.hidden=false;try{keepAwake(false)}catch(_){}}};
 }
 /* Editor visible en NUEVA VOC: crear un ejercicio "Ver el sonido" y asignarlo a niveles, categoría y alumnos */
 function attackEditor(host){
@@ -4736,31 +4814,37 @@ function attackEditor(host){
   const roster=Object.entries(RO||{});
   const chk=(cls,v,label)=>'<label class="rcl '+cls+'" style="display:flex"><input type="checkbox" value="'+esc(v)+'"> '+esc(label)+'</label>';
   host.innerHTML='<div class="teo-block"><h3>🔊 NUEVO EJERCICIO · VER EL SONIDO</h3>'
-   +'<p class="mu">El alumno canta una vocal y la app dibuja el sonido que genera y mide en cuánto tiempo sube el volumen: si sube de golpe avisa que fue un comienzo duro (tipo golpe de glotis); si sube de a poco, que fue suave.</p>'
-   +'<label>Nombre del ejercicio<input data-k="name" placeholder="Ej: Ataque suave con vocal A" style="width:100%"></label>'
-   +'<label style="display:block;margin-top:8px">Consigna para el alumno<textarea data-k="desc" rows="4" style="width:100%"></textarea></label>'
-   +'<div class="row" style="margin-top:8px"><label style="flex:1">Duro si tarda menos de (ms)<input data-k="hard" type="number" min="5" max="500" value="35"></label><label style="flex:1">Suave desde (ms)<input data-k="soft" type="number" min="5" max="800" value="60"></label><label style="flex:1">Muy lento desde (ms)<input data-k="slow" type="number" min="50" max="2000" value="250"></label></div>'
-   +'<p class="mu">Son valores de arranque: probalo con tu voz (un comienzo duro y uno suave) y ajustalos. Los podés cambiar después editando el ejercicio en la pestaña EJERCICIOS.</p>'
-   +'<hr><b>📁 Categoría</b><div data-k="cat" style="margin:6px 0"></div>'
+   +'<p class="mu">Suena una nota de referencia dentro del rango vocal del alumno y el alumno canta una vocal varias veces con silencio en el medio. Mientras canta ve el dibujo de su voz; la app compara el volumen del comienzo de cada vocal con el del resto de esa misma vocal y le marca si el ataque fue forzado.</p>'
+   +'<label>Nombre del ejercicio<input data-k="name" placeholder="Ej: 5 A de 2 segundos sin ataque forzado" style="width:100%"></label>'
+   +'<div class="row" style="margin-top:8px"><label style="flex:2;min-width:180px">Nota de referencia<select data-k="note" style="width:100%">'+atkNoteOptions(ATK_DEFAULTS.note)+'</select></label><label style="flex:1">Vocal<select data-k="vowel">'+["A","E","I","O","U"].map(v=>'<option>'+v+'</option>').join("")+'</select></label></div>'
+   +'<div class="row" style="margin-top:8px"><label style="flex:1">Cantidad de vocales<input data-k="reps" type="number" min="1" max="10" value="5"></label><label style="flex:1">Duración de cada una (segundos)<input data-k="dur" type="number" min="1" max="6" step="0.5" value="2"></label><label style="flex:1">Tolerancia del comienzo (%)<input data-k="limit" type="number" min="5" max="150" value="30"></label></div>'
+   +'<p class="mu">Si la nota elegida queda fuera del rango del alumno, se sube o baja de octava para que entre. La tolerancia es cuánto puede sobresalir el comienzo sobre el resto de la vocal antes de marcarlo como ataque forzado (30% es un valor de arranque: ajustalo probándolo con tu voz).</p>'
+   +'<label style="display:block;margin-top:8px">Consigna<textarea data-k="desc" rows="3" style="width:100%"></textarea></label>'
+   +'<label style="display:block;margin-top:8px">Consignas para que el ataque no sea forzado (una por línea)<textarea data-k="tips" rows="5" style="width:100%"></textarea></label>'
+   +'<div class="row" style="margin-top:8px"><button type="button" data-k="hear">🔊 ESCUCHAR LA NOTA</button><button type="button" class="p" data-k="try">🎤 PROBAR COMO ALUMNO</button></div><div data-k="preview"></div>'
+   +'<details class="teo-block nv-assign" style="margin-top:10px"><summary><b>👥 ¿A QUIÉN LE LLEGA Y DÓNDE SE GUARDA?</b></summary>'
+   +'<b style="display:block;margin-top:8px">📁 Categoría</b><div data-k="cat" style="margin:6px 0"></div>'
    +'<b>Niveles</b> <button type="button" data-k="alllv" style="margin-left:6px">Todos</button><div class="row" data-k="lvs" style="margin:6px 0">'+lvNames.map((n,i)=>chk("atk-lv",i+1,(i+1)+" · "+n)).join("")+'</div>'
    +'<b>Alumnos individuales (opcional)</b><div class="row" style="margin:6px 0"><input type="search" data-k="q" placeholder="🔍 Buscar alumno…" style="flex:1;min-width:140px"></div>'
-   +'<div data-k="stus" style="max-height:190px;overflow:auto;border:1px solid var(--bd);border-radius:12px;padding:6px 8px">'+(roster.map(([sid,r])=>chk("atk-st",sid,((r.name||"Alumno")+" "+(r.surname||"")).trim())).join("")||'<span class="mu">Todavía no hay alumnos cargados.</span>')+'</div>'
+   +'<div data-k="stus" style="max-height:190px;overflow:auto;border:1px solid var(--bd);border-radius:12px;padding:6px 8px">'+(roster.map(([sid,r])=>chk("atk-st",sid,((r.name||"Alumno")+" "+(r.surname||"")).trim())).join("")||'<span class="mu">Todavía no hay alumnos cargados.</span>')+'</div></details>'
    +'<div class="row" style="margin-top:12px"><button type="button" class="p" data-k="save">💾 GUARDAR EJERCICIO</button><button type="button" data-k="cancel">Cancelar</button></div><div class="mu" data-k="st" style="margin-top:6px"></div></div>';
   const q=k=>host.querySelector('[data-k="'+k+'"]');
-  q("desc").value=ATK_DEFAULT_TEXT;
+  q("desc").value=ATK_DESC_DEFAULT;q("tips").value=ATK_TIPS_DEFAULT.join("\n");
   const cp=exCatSelect(q("cat"),"ATAQUES");
   q("alllv").onclick=()=>host.querySelectorAll(".atk-lv input").forEach(c=>c.checked=true);
   q("q").oninput=()=>{const t=q("q").value.trim().toLowerCase();q("stus").querySelectorAll("label").forEach(l=>l.style.display=l.textContent.toLowerCase().includes(t)?"flex":"none")};
   q("cancel").onclick=()=>{host.innerHTML=""};
+  const draft=()=>({id:"draft",k:"attack",n:q("name").value.trim()||"Ver el sonido",d:q("desc").value.trim()||ATK_DESC_DEFAULT,tips:q("tips").value.split("\n").map(t=>t.trim()).filter(Boolean),note:q("note").value,reps:q("reps").value,durS:q("dur").value,vowel:q("vowel").value,limitPct:q("limit").value});
+  q("hear").onclick=async()=>{const ok=await atkPrepRange(),d=draft();let m;if(ok)m=atkPickNote(atkCfg(d));else{m=d.note&&d.note!=="auto"?noteToMidi(d.note):60;if(m==null)m=60}try{tone(m,1.5)}catch(_){}q("st").textContent="Suena "+atkNoteName(m)+(ok?" (dentro de tu rango)":" (no tenés rango cargado: suena la nota tal cual)");};
+  q("try").onclick=()=>{const pv=q("preview");startAttackRun(draft(),pv,{preview:true});pv.scrollIntoView({behavior:"smooth",block:"start"})};
   q("save").onclick=()=>{
     const st0=q("st"),name=q("name").value.trim();
     if(!name){st0.textContent="Escribí el nombre del ejercicio.";return}
     const lvs=[...host.querySelectorAll(".atk-lv input:checked")].map(c=>+c.value),sids=[...host.querySelectorAll(".atk-st input:checked")].map(c=>c.value);
-    if(!lvs.length){st0.textContent="Elegí al menos un nivel.";return}
-    const cat=(cp.get()||"ATAQUES").trim(),num=(k,d,a,b)=>Math.max(a,Math.min(b,+q(k).value||d));
-    const hardMs=num("hard",35,5,500),softMs=Math.max(hardMs+1,num("soft",60,5,800)),slowMs=Math.max(softMs+1,num("slow",250,50,2000)),desc=q("desc").value.trim()||ATK_DEFAULT_TEXT;
+    if(!lvs.length){st0.textContent="Abrí “¿A quién le llega y dónde se guarda?” y elegí al menos un nivel.";host.querySelector("details.nv-assign").open=true;return}
+    const cat=(cp.get()||"ATAQUES").trim(),d=draft(),cfg=atkCfg(d);
     exEnsureCat(cat);
-    const base=Date.now(),made=lvs.map((lv,i)=>({id:"atk_"+base+"_"+i,cat,lv,k:"attack",n:name,d:desc,hardMs,softMs,slowMs}));
+    const base=Date.now(),made=lvs.map((lv,i)=>({id:"atk_"+base+"_"+i,cat,lv,k:"attack",n:name,d:d.d,tips:d.tips,note:d.note,reps:cfg.reps,durS:cfg.durS,vowel:cfg.vowel,limitPct:cfg.limitPct}));
     const st=getLocalStore();st.customExercises=(st.customExercises||[]).concat(made);st.roster=st.roster||RO;
     const touched=[];
     sids.forEach(sid=>{const r=st.roster[sid];if(!r)return;if(!Array.isArray(r.customExercises))r.customExercises=ALL().filter(x=>x.lv<=((r.lv||0)+1)).map(x=>x.id);const L=(r.lv||0)+1,pick=made.find(m=>m.lv===L)||made[0];if(!r.customExercises.includes(pick.id))r.customExercises.push(pick.id);touched.push(sid)});
@@ -5607,7 +5691,7 @@ function renderNuevaVoc(){
   sec.innerHTML=`
     <h2>🎤 CREAR NUEVO EJERCICIO</h2>
     <p class="mu">Elegí el tipo de actividad. Las vocalizaciones conservan el editor musical; las actividades guiadas permiten crear pasos con imágenes y texto, como en RELAJACIÓN.</p>
-    <label>Tipo de ejercicio<select id="nv-type"><option value="voc">🎼 Vocalización</option><option value="relax">🖼 Actividad con imágenes y pasos</option><option value="attack">🔊 Ver el sonido (ataque suave / golpe de glotis)</option></select></label>
+    <label>Tipo de ejercicio<select id="nv-type"><option value="voc">🎼 Vocalización</option><option value="relax">🖼 Actividad con imágenes y pasos</option></select></label>
     <div id="nv-voc-fields">
     <label>Link de YouTube / Instagram / TikTok (para análisis con IA)<input type="text" id="nv-link" placeholder="https://www.youtube.com/watch?v=... o link de Instagram/TikTok"></label>
     <label style="margin-top:8px">O subí un video o audio propio (se analiza el audio y se extrae la vocalización)<input type="file" id="nv-file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.flac,.caf,.aif,.aiff,video/*,.mp4,.mov,.m4v,.webm,.3gp"></label>
@@ -5625,20 +5709,6 @@ function renderNuevaVoc(){
     
     <div id="nv-voc-actions" class="row" style="margin-top:12px">
       <button class="p" id="nv-generate">✨ Analizar Link / Generar Vocalización</button>
-    </div>
-    <div id="nv-attack-builder" hidden style="margin-top:12px">
-      <div class="card" style="background:var(--a2);padding:12px">
-        <b>🔊 VER EL SONIDO · ataque suave vs golpe de glotis</b>
-        <p class="mu">El alumno canta una vocal y la app dibuja el sonido que genera y mide en cuánto tiempo sube el volumen. Si sube de golpe avisa que fue un comienzo duro; si sube de a poco, que fue suave. El nombre, la categoría (podés elegir una existente o crear una nueva) y a quién le llega se eligen arriba, igual que en los otros ejercicios.</p>
-        <label>Consigna para el alumno<textarea id="nv-atk-desc" rows="4">${esc(ATK_DEFAULT_TEXT)}</textarea></label>
-        <div class="row">
-          <label style="flex:1">Duro si tarda menos de (ms)<input type="number" id="nv-atk-hard" min="5" max="500" value="35"></label>
-          <label style="flex:1">Suave desde (ms)<input type="number" id="nv-atk-soft" min="5" max="800" value="60"></label>
-          <label style="flex:1">Muy lento desde (ms)<input type="number" id="nv-atk-slow" min="50" max="2000" value="250"></label>
-        </div>
-        <p class="mu">Son valores de arranque. Probalo con tu voz (un comienzo duro y uno suave) y ajustalos según lo que te muestre. También los podés cambiar después, editando el ejercicio.</p>
-        <button type="button" class="p" id="nv-save-attack">💾 GUARDAR EJERCICIO</button>
-      </div>
     </div>
     <div id="nv-steps-builder" hidden style="margin-top:12px">
       <div class="card" style="background:var(--a2);padding:12px">
@@ -5680,29 +5750,9 @@ function renderNuevaVoc(){
   };
   $("#nv-step-add").onclick=()=>{nvSteps.push({t:(nvSteps.length+1)+" · NUEVO PASO",d:"",img:"",pose:"neutral",dur:13,bell:false});drawNvSteps()};
   $("#nv-type").onchange=()=>{
-    const tipo=$("#nv-type").value,relax=tipo==="relax",atk=tipo==="attack";
-    $("#nv-voc-fields").hidden=relax||atk;$("#nv-voc-actions").hidden=relax||atk;$("#nv-steps-builder").hidden=!relax;$("#nv-attack-builder").hidden=!atk;
-    if(atk){$("#nv-title").placeholder="Nombre del ejercicio (ej: Ataque suave con vocal A)";const sel=$("#nv-category");if(sel&&![...sel.selectedOptions].length){const o=[...sel.options].find(x=>x.value==="ATAQUES");if(o)o.selected=true}}
+    const relax=$("#nv-type").value==="relax";
+    $("#nv-voc-fields").hidden=relax;$("#nv-voc-actions").hidden=relax;$("#nv-steps-builder").hidden=!relax;
     if(relax){$("#nv-title").placeholder="Nombre de la actividad";if(!nvSteps.length)nvSteps=[{t:"1 · PRIMER PASO",d:"",img:"",dur:13}];drawNvSteps()}
-  };
-  $("#nv-save-attack").onclick=()=>{
-    const title=$("#nv-title").value.trim()||"Ver el sonido · ataque suave";
-    const cats=[...$("#nv-category").selectedOptions].map(o=>o.value).filter(Boolean),selectedCats=cats.length?cats:["ATAQUES"];
-    const levels=[...document.querySelectorAll("#nv-levels input:checked")].map(x=>+x.value);
-    const selectedLevels=levels.length?levels:[+$("#nv-level").value||1];
-    const students=[...document.querySelectorAll("#nv-students input:checked")].map(x=>x.value);
-    const num=(id,def,mn,mx)=>Math.max(mn,Math.min(mx,+$(id).value||def));
-    const hardMs=num("#nv-atk-hard",35,5,500),softMs=Math.max(hardMs+1,num("#nv-atk-soft",60,5,800)),slowMs=Math.max(softMs+1,num("#nv-atk-slow",250,50,2000));
-    const desc=$("#nv-atk-desc").value.trim()||ATK_DEFAULT_TEXT;
-    const st=getLocalStore();st.roster=st.roster||RO;const made=[];
-    selectedLevels.forEach(lv=>selectedCats.forEach(cat=>{
-      const nx={id:"atk_"+Date.now()+"_"+Math.random().toString(36).slice(2,7),cat,lv,k:"attack",n:title,d:desc,hardMs,softMs,slowMs};
-      CUSTOM_EX.push(nx);made.push(nx);
-    }));
-    students.forEach(sid=>{const r=st.roster[sid];if(!r)return;if(!Array.isArray(r.customExercises))r.customExercises=ALL().filter(x=>x.lv<=((r.lv||0)+1)).map(x=>x.id);made.forEach(nx=>{if(!r.customExercises.includes(nx.id))r.customExercises.push(nx.id)})});
-    RO=st.roster;st.customExercises=CUSTOM_EX;st.exerciseCategories=[...new Set([...(st.exerciseCategories||[]),...selectedCats])];
-    setLocalStore(st);
-    toast("Ejercicio guardado en "+selectedCats.join(", ")+" ✅ Lo ves en la pestaña EJERCICIOS.",6000);
   };
   $("#nv-save-steps").onclick=()=>{
     const title=$("#nv-title").value.trim()||"Nueva actividad guiada";
@@ -6380,6 +6430,7 @@ function openCatPicker(cat){
   let list=ALL().filter(x=>x.cat===cat&&ids.has(x.id));
   if(!list.length)list=ALL().filter(x=>x.cat===cat&&x.lv<=lvl()+1);
   list=LV.flatMap((_,li)=>orderedExercises(list.filter(x=>(+x.lv||1)===li+1),li+1,cat));
+  {const seen=new Set();list=list.filter(x=>{const k=exDupKey(x);if(seen.has(k))return false;seen.add(k);return true})}
   if(!list.length){toast("Todavía no hay ejercicios en esta categoría.");return}
   const ov=document.createElement("div");ov.className="gv-ov";
   const box=document.createElement("div");
@@ -6407,6 +6458,8 @@ function renderEx(){
   mode.innerHTML='<label style="flex:1">VER EJERCICIOS<select id="ex-view-mode"><option value="">Elegí cómo ver los ejercicios…</option><option value="cat">Por categorías</option><option value="all">Por niveles</option><option value="levelcat">Niveles + categorías</option><option value="catlevel">Categorías + niveles</option><option value="flat">Todos los ejercicios</option></select></label>';
   l.append(mode);
   const host=document.createElement("div");l.append(host);
+  /* un mismo ejercicio asignado a varios niveles se le muestra una sola vez */
+  const dedupeFam=list=>{const seen=new Set();return list.filter(x=>{const k=exDupKey(x)+"@@"+String(x.cat||"");if(seen.has(k))return false;seen.add(k);return true})};
   const addExercises=(target,items,meta)=>{
     items.forEach(x=>{
       const r=document.createElement("div");r.className="ex";r.style.margin="6px 0";
@@ -6440,7 +6493,7 @@ function renderEx(){
       const box=document.createElement("div");addExercises(box,flat,true);host.append(box);
     }else if(vm==="flat"){
       /* Todos los ejercicios apilados (sin grupos), ordenados por categoría y, dentro de cada una, por nivel */
-      const flat=[...new Set(all.map(x=>x.cat))].flatMap(cat=>LV.flatMap((_,li)=>orderedExercises(all.filter(x=>(+x.lv||1)===li+1&&x.cat===cat),li+1,cat)));
+      const flat=dedupeFam([...new Set(all.map(x=>x.cat))].flatMap(cat=>LV.flatMap((_,li)=>orderedExercises(all.filter(x=>(+x.lv||1)===li+1&&x.cat===cat),li+1,cat))));
       const cnt=document.createElement("p");cnt.className="mu";cnt.textContent=flat.length+" ejercicios, ordenados por categoría.";host.append(cnt);
       const box=document.createElement("div");addExercises(box,flat,true);host.append(box);
     }else if(vm==="catlevel"){
@@ -6472,7 +6525,7 @@ function renderEx(){
       });
     }else{
       [...new Set(all.map(x=>x.cat))].forEach((cat,idx)=>{
-        const group=LV.flatMap((_,li)=>orderedExercises(all.filter(x=>(+x.lv||1)===li+1&&x.cat===cat),li+1,cat)),d=document.createElement("details");
+        const group=dedupeFam(LV.flatMap((_,li)=>orderedExercises(all.filter(x=>(+x.lv||1)===li+1&&x.cat===cat),li+1,cat))),d=document.createElement("details");
         d.open=false;
         d.innerHTML=`<summary><span>📁 ${esc(cat)}</span> <span class="mu">(${group.length} ejercicios)</span></summary>`;
         const body=document.createElement("div");body.style.padding="8px 4px";addExercises(body,group);d.append(body);host.append(d);
@@ -7021,6 +7074,30 @@ function saveProSampleForEx(exId, dataUrl){
   setLocalStore(st);
 }
 /* ===== FAMILIAS: el mismo ejercicio en varios niveles/categorías se ve UNA vez y se edita en todos a la vez ===== */
+/* Ejercicios guardados antes: la nota larga se había partido en pulsos sueltos. Se rearma desde la secuencia original. */
+function exSeqFix(e){
+  try{
+    const q=e&&e.scoreSeq;
+    if((e.k&&e.k!=="voc")||!Array.isArray(q)||!q.length||e.vw)return {};
+    if(!q.some(n=>(+n.d>1)||n.l))return {};
+    const notes=q.map(n=>({s:+n.s||0,d:+n.d||1,g:!!n.g,l:!!n.l,t:n.t||"",fl:!!n.fl,r:!!n.r}));
+    const real=notes.filter(n=>!n.r),mn=real.length?Math.min(...real.map(n=>n.s)):0,o=[];
+    for(let i=0;i<notes.length;i++){const n=notes[i];let d=n.d,j=i;while(notes[j].l&&notes[j+1]&&!notes[j].r&&!notes[j+1].r&&notes[j+1].s===n.s){d+=notes[j+1].d;j++}o.push({s:n.s,d,g:!!notes[j].g,t:n.t,fl:!!n.fl,r:!!n.r});i=j}
+    const lb=o.map(z=>String(z.t||"").slice(0,24)),fl=o.map(z=>!!z.fl),rs=o.map(z=>!!z.r);
+    return {sm:o.map(z=>z.s-mn),dv:o.map(z=>z.d),gv:o.map((z,i,a)=>!!z.g&&i<a.length-1),lb:lb.some(Boolean)?lb:null,fl:fl.some(Boolean)?fl:null,rs:rs.some(Boolean)?rs:null};
+  }catch(_){return {}}
+}
+/* Clave para mostrar una sola vez los ejercicios repetidos (también las actividades con imágenes, sin cargar las imágenes enteras) */
+function exDupKey(x){
+  if(!x)return "";
+  if(x.k==="relax"&&!x.fid){
+    const strip=(k,v)=>typeof v==="string"&&v.length>200?v.length+":"+v.slice(0,40)+v.slice(-20):v;
+    const skip={id:1,lv:1,cat:1,cats:1,levels:1,students:1,allLevels:1,xid:1,fid:1},o={};
+    Object.keys(x).sort().forEach(k=>{if(!skip[k])o[k]=x[k]});
+    try{return "s:"+JSON.stringify(o,strip)}catch(_){return "i:"+x.id}
+  }
+  return exFamKey(x);
+}
 function exFamKey(x){
   if(!x)return "";
   if(x.fid)return "f:"+x.fid;
@@ -7034,18 +7111,24 @@ function exFamKey(x){
 function exFamSiblings(exId,sameCatOnly){
   let all;try{all=ALL()}catch(_){return[]}
   const me=all.find(x=>x.id===exId);
-  if(!me||me.k==="rhythm"||me.k==="songRhythm"||me.k==="relax")return[];
-  const key=exFamKey(me);
-  return all.filter(x=>x.id!==exId&&x.k===me.k&&exFamKey(x)===key&&(!sameCatOnly||String(x.cat||"")===String(me.cat||""))).map(x=>x.id);
+  if(!me||me.k==="rhythm"||me.k==="songRhythm")return[];
+  const key=exDupKey(me);
+  return all.filter(x=>x.id!==exId&&x.k===me.k&&exDupKey(x)===key&&(!sameCatOnly||String(x.cat||"")===String(me.cat||""))).map(x=>x.id);
 }
 /* aplica a las otras copias todo lo que cambió, salvo lo propio de cada copia (nivel y categoría) */
 function exFamApply(sibIds,patch){
   if(!sibIds||!sibIds.length)return;
   const p=Object.assign({},patch);delete p.lv;delete p.cat;
   if(!Object.keys(p).length)return;
-  const st=getLocalStore();st.exOvr=Object.assign({},st.exOvr||{});
-  sibIds.forEach(id=>{st.exOvr[id]=Object.assign({},st.exOvr[id]||{},p);OVR[id]=st.exOvr[id]});
+  const st=getLocalStore();st.exOvr=Object.assign({},st.exOvr||{});let direct=false;
+  sibIds.forEach(id=>{
+    /* las actividades con imágenes se cambian en la propia copia (no se duplican las imágenes en otro lugar) */
+    const cx=(st.customExercises||[]).find(x=>x.id===id);
+    if(cx&&cx.k==="relax"){Object.assign(cx,p);direct=true;return}
+    st.exOvr[id]=Object.assign({},st.exOvr[id]||{},p);OVR[id]=st.exOvr[id];
+  });
   setLocalStore(st);
+  if(direct)CUSTOM_EX=st.customExercises;
 }
 function exFamNote(id){
   try{
@@ -7304,7 +7387,7 @@ function openProExerciseEditor(s){
       <div class="row"><button type="button" id="pexe-addrow">＋ Agregar nota</button><button type="button" id="pexe-visual" class="p">🎹 Abrir en el editor visual (como NUEVA VOC)</button></div></div>`:""}
     ${s.k==="relax"?`<div class="card" id="pexe-rcard" style="background:#fff;margin-top:8px;padding:10px"><b>🧘 PASOS DE LA RUTINA (lo que se ve en el video)</b><p class="mu">Cada paso tiene una <b>imagen ilustrativa</b> (la subís vos) y el <b>texto</b> que dice. Podés agregar, quitar y reordenar los pasos. Si un paso no tiene imagen, se muestra el muñeco. Tocá “Guardar cambios” al terminar.</p><div id="pexe-rsteps"></div><div class="row"><button type="button" class="p" id="pexe-radd">＋ Agregar paso</button></div></div>`:""}
     ${s.k==="relax"?`<div class="card" style="background:#fff;margin-top:8px;padding:10px"><b>🎵 Música de la radio</b><p class="mu">Subí canciones por género: cuando el alumno elige ese género, suenan estas (si no hay, suena la música instrumental de la app). Hasta 12 MB cada una. Con la nube activada las escuchan todos los alumnos. <b>Los alumnos ven solo el género y el número</b> (por ejemplo LO-FI 01, LO-FI 02), nunca el nombre de la canción.</p><div id="rad-mount"></div></div>`:""}
-    ${s.k==="attack"?`<div class="card" style="background:#fff;margin-top:8px;padding:10px"><b>🔊 Parámetros del ataque</b><p class="mu">Se mide en cuántos milisegundos sube el volumen. Si tarda menos que el primer número es un comienzo duro; entre el primero y el segundo, firme; desde el segundo hasta el tercero, suave; más que el tercero, muy lento.</p><div class="row"><label style="flex:1">Duro si tarda menos de (ms)<input type="number" id="pexe-hard" min="5" max="500" value="${+s.hardMs||35}"></label><label style="flex:1">Suave desde (ms)<input type="number" id="pexe-soft" min="5" max="800" value="${+s.softMs||60}"></label><label style="flex:1">Muy lento desde (ms)<input type="number" id="pexe-slow" min="50" max="2000" value="${+s.slowMs||250}"></label></div></div>`:""}
+    ${s.k==="attack"?(()=>{const c=atkCfg(s);return `<div class="card" style="background:#fff;margin-top:8px;padding:10px"><b>🔊 Parámetros de “Ver el sonido”</b><div class="row" style="margin-top:6px"><label style="flex:2;min-width:180px">Nota de referencia<select id="pexe-note" style="width:100%">${atkNoteOptions(c.note)}</select></label><label style="flex:1">Vocal<select id="pexe-vowel">${["A","E","I","O","U"].map(v=>`<option${v===c.vowel?" selected":""}>${v}</option>`).join("")}</select></label></div><div class="row" style="margin-top:6px"><label style="flex:1">Cantidad de vocales<input type="number" id="pexe-reps" min="1" max="10" value="${c.reps}"></label><label style="flex:1">Duración de cada una (s)<input type="number" id="pexe-dur" min="1" max="6" step="0.5" value="${c.durS}"></label><label style="flex:1">Tolerancia del comienzo (%)<input type="number" id="pexe-limit" min="5" max="150" value="${c.limitPct}"></label></div><label style="display:block;margin-top:6px">Consignas para que el ataque no sea forzado (una por línea)<textarea id="pexe-tips" rows="4" style="width:100%">${esc(c.tips.join("\n"))}</textarea></label><p class="mu">La nota se adapta al rango vocal de cada alumno. La tolerancia es cuánto puede sobresalir el comienzo sobre el resto de la vocal antes de marcarlo como forzado.</p></div>`})():""}
     <div class="row" style="margin-top:8px">
       <button class="p" id="pexe-save-desc">💾 Guardar cambios</button>
       <button id="pexe-rec-sample">🎙 GRABAR MUESTRA</button>
@@ -7411,8 +7494,9 @@ function openProExerciseEditor(s){
       patch.tp=Math.max(200,Math.min(2000,parseInt($("#pexe-tp").value,10)||s.tp||620));
     }
     if(s.k==="attack"){
-      const hd=Math.max(5,Math.min(500,+$("#pexe-hard").value||35)),sf=Math.max(hd+1,Math.min(800,+$("#pexe-soft").value||60)),sl=Math.max(sf+1,Math.min(2000,+$("#pexe-slow").value||250));
-      patch.hardMs=hd;patch.softMs=sf;patch.slowMs=sl;
+      patch.note=$("#pexe-note").value;patch.vowel=$("#pexe-vowel").value;
+      patch.reps=Math.max(1,Math.min(10,Math.round(+$("#pexe-reps").value||5)));patch.durS=Math.max(1,Math.min(6,+$("#pexe-dur").value||2));patch.limitPct=Math.max(5,Math.min(150,+$("#pexe-limit").value||30));
+      patch.tips=$("#pexe-tips").value.split("\n").map(t=>t.trim()).filter(Boolean);
     }
     if(s.k==="relax"&&rsteps){
       const cl=rxClean();
@@ -7660,7 +7744,7 @@ function rhythmEditor(existing,targetHost){
   const host=targetHost||(document.getElementById("cvm-rhythm-editor"));if(!host)return;
   existing=existing||null;
   let seqs=rhySeqsOf(existing),cur=0,seq=seqs[0],meter=existing&&existing.meter===3?3:4,bpm=existing&&existing.bpm||80;
-  host.innerHTML='<div class="teo-block"><h3>🥁 NUEVO EJERCICIO RÍTMICO</h3><p class="mu">Elegí el compás y armá todas las secuencias que quieras (cada una de hasta 40 compases). Cada compás debe quedar completo; las figuras se unen con barras por tiempo y podés ligarlas.</p><div class="row"><label>Compás<select id="rhy-meter"><option value="4">4/4</option><option value="3">3/4</option></select></label><label>Tempo (BPM)<input id="rhy-bpm" type="number" min="40" max="220" value="'+bpm+'"></label><label style="flex:1">Nombre<input id="rhy-name" value="'+esc(existing&&(existing.name||existing.n)||"Ejercicio rítmico")+'"></label></div><div class="row" style="align-items:end"><label style="flex:1">Analizar BPM de una canción<input type="file" id="rhy-audio-file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac,.flac"></label><button type="button" id="rhy-detect-bpm">🔎 Detectar BPM</button></div><div class="mu" id="rhy-bpm-status">Subí la canción y analizá su pulso. El resultado es una estimación: confirmalo escuchando y ajustá el BPM manualmente si hace falta.</div><div class="mu">FIGURAS Y SILENCIOS · Tocá una figura para escuchar su duración.</div><div id="rhy-palette" class="row"></div><div id="rhy-tabs" class="row"></div><div class="row"><button type="button" id="rhy-add">＋ Agregar secuencia</button><button type="button" id="rhy-dup">⧉ Duplicar esta</button><button type="button" id="rhy-del">🗑 Quitar esta</button></div><div class="row"><label class="rcl"><input type="checkbox" id="rhy-drum-on"> 🥁 Batería</label><label>Ritmo<select id="rhy-drum-style"></select></label></div><div class="row"><label>Dificultad<select id="rhy-level"><option value="1">Fácil</option><option value="2">Intermedio</option><option value="3">Difícil</option></select></label><label>Compases<input id="rhy-bars" type="number" min="1" max="40" value="4"></label><button type="button" id="rhy-gen">🎲 Que la compu la arme</button><button type="button" id="rhy-mel">✨ Crear melisma (IA · velocidad)</button></div><div id="rhy-seq" class="rhy-seq">Todavía no agregaste figuras.</div><div class="row"><button type="button" id="rhy-tie">⌒ Ligar con la siguiente</button><button type="button" id="rhy-remove">✕ Quitar elegida</button></div><div class="mu" id="rhy-hint">Tocá una figura en la partitura para elegirla: después tocá otra figura de arriba para cambiarla, ligala o quitala. Volvé a tocarla para soltarla.</div><div class="row"><button id="rhy-undo">↶ Quitar última</button><button id="rhy-clear">Vaciar</button><button id="rhy-preview" class="p">▶ Escuchar secuencia</button><button type="button" id="rhy-try">🎯 Probar como alumno</button></div><div id="rhy-preview-host" style="margin-top:12px"></div><div class="teo-block" id="rhy-whobox"><b>🎯 ¿Para quién es?</b><label class="rcl" style="display:flex;margin:6px 0"><input type="checkbox" id="rhy-all"> Todos los alumnos</label><div id="rhy-who"><div class="mu">Elegí uno o varios niveles / grupos</div><div class="row" id="rhy-lvs"></div><div class="mu">También podés sumar uno o varios alumnos individuales</div><div class="row"><input type="search" id="rhy-q" placeholder="🔍 Buscar alumno…"><button type="button" id="rhy-st-all">Todos</button><button type="button" id="rhy-st-none">Ninguno</button></div><div id="rhy-stus" style="max-height:190px;overflow:auto"></div></div><div class="mu" style="margin-top:8px">Categorías (todas las que quieras)</div><div class="row" id="rhy-cats"></div><button type="button" id="rhy-newcat">＋ Nueva categoría</button></div><div class="row"><button type="button" id="rhy-save" class="p">💾 Guardar ejercicio</button><button id="rhy-cancel">Cancelar</button></div><div id="rhy-status" class="mu"></div></div>';
+  host.innerHTML='<div class="teo-block"><h3>🥁 NUEVO EJERCICIO RÍTMICO</h3><p class="mu">Elegí el compás y armá todas las secuencias que quieras (cada una de hasta 40 compases). Cada compás debe quedar completo; las figuras se unen con barras por tiempo y podés ligarlas.</p><div class="row"><label>Compás<select id="rhy-meter"><option value="4">4/4</option><option value="3">3/4</option></select></label><label>Tempo (BPM)<input id="rhy-bpm" type="number" min="40" max="220" value="'+bpm+'"></label><label style="flex:1">Nombre<input id="rhy-name" value="'+esc(existing&&(existing.name||existing.n)||"Ejercicio rítmico")+'"></label></div><div class="row" style="align-items:end"><label style="flex:1">Analizar BPM de una canción<input type="file" id="rhy-audio-file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac,.flac"></label><button type="button" id="rhy-detect-bpm">🔎 Detectar BPM</button></div><div class="mu" id="rhy-bpm-status">Subí la canción y analizá su pulso. El resultado es una estimación: confirmalo escuchando y ajustá el BPM manualmente si hace falta.</div><div class="mu">FIGURAS Y SILENCIOS · Tocá una figura para escuchar su duración.</div><div id="rhy-palette" class="row"></div><div id="rhy-tabs" class="row"></div><div class="row"><button type="button" id="rhy-add">＋ Agregar secuencia</button><button type="button" id="rhy-dup">⧉ Duplicar esta</button><button type="button" id="rhy-del">🗑 Quitar esta</button></div><div class="row"><label class="rcl"><input type="checkbox" id="rhy-drum-on"> 🥁 Batería</label><label>Ritmo<select id="rhy-drum-style"></select></label></div><div class="row"><label>Dificultad<select id="rhy-level"><option value="1">Fácil</option><option value="2">Intermedio</option><option value="3">Difícil</option></select></label><label>Compases<input id="rhy-bars" type="number" min="1" max="40" value="4"></label><button type="button" id="rhy-gen">🎲 Que la compu la arme</button><button type="button" id="rhy-mel">✨ Crear melisma (IA · velocidad)</button></div><div id="rhy-seq" class="rhy-seq">Todavía no agregaste figuras.</div><div class="row"><button type="button" id="rhy-tie">⌒ Ligar con la siguiente</button><button type="button" id="rhy-remove">✕ Quitar elegida</button></div><div class="mu" id="rhy-hint">Tocá una figura en la partitura para elegirla: después tocá otra figura de arriba para cambiarla, ligala o quitala. Volvé a tocarla para soltarla.</div><div class="row"><button id="rhy-undo">↶ Quitar última</button><button id="rhy-clear">Vaciar</button><button id="rhy-preview" class="p">▶ Escuchar secuencia</button><button type="button" id="rhy-try">🎯 Probar como alumno</button></div><div id="rhy-preview-host" style="margin-top:12px"></div><details class="teo-block nv-assign" id="rhy-whobox"><summary><b>👥 ¿A QUIÉN LE LLEGA Y DÓNDE SE GUARDA?</b></summary><label class="rcl" style="display:flex;margin:6px 0"><input type="checkbox" id="rhy-all"> Todos los alumnos</label><div id="rhy-who"><div class="mu">Elegí uno o varios niveles / grupos</div><div class="row" id="rhy-lvs"></div><div class="mu">También podés sumar uno o varios alumnos individuales</div><div class="row"><input type="search" id="rhy-q" placeholder="🔍 Buscar alumno…"><button type="button" id="rhy-st-all">Todos</button><button type="button" id="rhy-st-none">Ninguno</button></div><div id="rhy-stus" style="max-height:190px;overflow:auto"></div></div><div class="mu" style="margin-top:8px">Categorías (todas las que quieras)</div><div class="row" id="rhy-cats"></div><button type="button" id="rhy-newcat">＋ Nueva categoría</button></details><div class="row"><button type="button" id="rhy-save" class="p">💾 Guardar ejercicio</button><button id="rhy-cancel">Cancelar</button></div><div id="rhy-status" class="mu"></div></div>';
   const q=x=>host.querySelector("#"+x),meterEl=q("rhy-meter"),bpmEl=q("rhy-bpm"),seqEl=q("rhy-seq"),status=q("rhy-status");
   q("rhy-detect-bpm").onclick=async()=>{const f=q("rhy-audio-file").files&&q("rhy-audio-file").files[0];if(!f){q("rhy-bpm-status").textContent="Primero subí un archivo de audio.";return}const b=q("rhy-detect-bpm");b.disabled=true;q("rhy-bpm-status").textContent="Analizando pulso y periodicidad…";try{const r=await detectBpmFromAudioFile(f);bpmEl.value=r.bpm;q("rhy-bpm-status").textContent="Estimación: "+r.bpm+" BPM · indicador de correlación "+r.confidence+"/100. No es una probabilidad de acierto: en canciones sincopadas o con medio tiempo/doble tiempo puede requerir corrección manual."}catch(e){q("rhy-bpm-status").textContent="No se pudo analizar el archivo: "+(e.message||"formato no compatible")+". Probá MP3 o WAV."}finally{b.disabled=false}};
   meterEl.value=String(meter);
@@ -7962,7 +8046,7 @@ function renderExall(){
   };
 
   /* mismo ejercicio en varios niveles = una sola fila (en las vistas por categoría y "todos") */
-  const FK=new Map(allItems.map(x=>[x.id,exFamKey(x)]));
+  const FK=new Map(allItems.map(x=>[x.id,exDupKey(x)]));
   const fkc=x=>(FK.get(x.id)||exFamKey(x))+"@@"+String(x.cat||"");
   const famLvs=new Map();
   allItems.forEach(x=>{const k=fkc(x);if(!famLvs.has(k))famLvs.set(k,new Set());famLvs.get(k).add(+x.lv||1)});
@@ -8030,9 +8114,9 @@ function renderExall(){
   };
   const famSub=(g,pre)=>{
     const a=exAssignInfo(g.items),l0=g.lvs[0];
-    let s=(pre||"")+(famLvTxt(g.lvs)||`Nivel ${l0} · ${esc(LV[l0-1]||"Nivel "+l0)}`);
-    if(a.all)s+="<br>🌐 Todos los niveles";
-    if(a.students.length)s+="<br>👤 Alumnos: "+a.students.map(esc).join(", ");
+    const todos=a.all||a.everyone;
+    let s=(pre||"")+(todos?"🌐 <b>TODOS LOS NIVELES</b>"+(a.everyone?" · todos los alumnos":""):(famLvTxt(g.lvs)||`Nivel ${l0} · ${esc(LV[l0-1]||"Nivel "+l0)}`));
+    if(!todos&&a.students.length)s+="<br>👤 Alumnos: "+a.students.map(esc).join(", ");
     return s;
   };
   /* Buscador por nombre: cada ejercicio aparece UNA sola vez, con todos sus niveles, categorías y alumnos */
@@ -10986,16 +11070,17 @@ async function radioBlob(id){
 }
 function radioTracks(g){const all=((getLocalStore().radioTracks||{})[g])||[];const prof=(typeof teacher!=="undefined"&&teacher&&!stu);return prof?all:all.filter(t=>!t.pend)}
 /* Las canciones se muestran siempre como GÉNERO + número (LO-FI 01, LO-FI 02…): nunca el nombre del archivo subido. */
-function radioLabel(g,i){return g+" "+String(i+1).padStart(2,"0")}
+function radioLabel(g,i){return genLabel(g)+" "+String(i+1).padStart(2,"0")}
 function radioUploaderMount(host){
-  host.innerHTML='<div class="row" style="align-items:end"><label>Género <select id="rad-g">'+GENRES_18.map(g=>'<option>'+esc(g)+'</option>').join("")+'</select></label><label style="position:relative;display:inline-block;padding:10px 16px;border-radius:12px;background:var(--ac);color:#fff;font-weight:800;cursor:pointer;overflow:hidden">＋ Subir música<input type="file" id="rad-f" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.flac,.caf,.aif,.aiff" multiple style="position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;cursor:pointer"></label></div><div id="rad-st" class="mu" style="margin:6px 0;font-weight:700"></div><div id="rad-l"></div>';
+  host.innerHTML='<div class="row" style="align-items:end"><label>Género <select id="rad-g">'+GENRES_18.map(g=>'<option value="'+esc(g)+'">'+esc(genLabel(g))+'</option>').join("")+'</select></label><label style="position:relative;display:inline-block;padding:10px 16px;border-radius:12px;background:var(--ac);color:#fff;font-weight:800;cursor:pointer;overflow:hidden">＋ Subir música<input type="file" id="rad-f" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.flac,.caf,.aif,.aiff" multiple style="position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;cursor:pointer"></label></div><div id="rad-st" class="mu" style="margin:6px 0;font-weight:700"></div><div id="rad-l"></div>';
+  {const rb=document.createElement("button");rb.type="button";rb.textContent="✏️ Renombrar géneros";rb.onclick=()=>openGenreRename(()=>{host.querySelectorAll("#rad-g option").forEach(o=>{o.textContent=genLabel(o.value)})});const r0=host.querySelector(".row");if(r0)r0.append(rb)}
   const q=x=>host.querySelector(x),stat=t=>{const e=q("#rad-st");if(e)e.textContent=t||""};
   let prevAud=null,prevId=null;
   const stopPrev=()=>{if(prevAud){try{prevAud.pause();URL.revokeObjectURL(prevAud.src)}catch(_){}}prevAud=null;prevId=null};
   const trackList=g=>((getLocalStore().radioTracks||{})[g])||[];
   const drawRad=()=>{
     const g=q("#rad-g").value,h=q("#rad-l");h.innerHTML="";const tr=trackList(g);
-    if(!tr.length)h.append(mk("p","Todavía no hay música subida para "+g+" (suena la música de la app).","","mu"));
+    if(!tr.length)h.append(mk("p","Todavía no hay música subida para "+genLabel(g)+" (suena la música de la app).","","mu"));
     let n=0;
     tr.forEach(t=>{
       const r=document.createElement("div");r.className="ex";
@@ -12816,17 +12901,29 @@ css.textContent=`
 #cvm input[type=number]{width:80px}
 #cvm .cv-dd{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:8px 10px;margin-top:8px}
 #cvm .cv-dd summary{font-weight:700;cursor:pointer;text-transform:uppercase;font-size:.85rem}
+#cvm details.nv-acc{border:2px solid var(--bd);border-radius:18px;margin:12px 0;background:var(--cd);overflow:hidden}
+#cvm details.nv-acc>summary{list-style:none;cursor:pointer;padding:15px 16px;font-weight:900;letter-spacing:.3px;background:linear-gradient(90deg,#7c3aed,#db2777);color:#fff;font-size:1rem}
+#cvm details.nv-acc>summary::-webkit-details-marker{display:none}
+#cvm details.nv-acc>summary::after{content:"▾";float:right;transition:transform .15s}
+#cvm details.nv-acc[open]>summary::after{transform:rotate(180deg)}
+#cvm details.nv-acc>.nv-acc-body{padding:10px 12px 14px}
+#cvm details.nv-assign{background:var(--cd);border:1px solid var(--bd);border-radius:14px;padding:10px 12px;margin:10px 0}
+#cvm details.nv-assign>summary{cursor:pointer;font-weight:800;list-style:none}
+#cvm details.nv-assign>summary::-webkit-details-marker{display:none}
+#cvm details.nv-assign>summary::after{content:" ▾";opacity:.6}
+#cvm details.nv-assign[open]>summary{margin-bottom:8px}
 #cvm .cv-chk{display:flex;flex-direction:column;gap:6px;margin-top:6px}
 #cvm .sub{font-size:.8rem;color:var(--mu);margin:8px 0 2px}`;
 document.head.appendChild(css);
 
 const HTML=`
-<h2>🎙 NUEVA VOCALIZACIÓN</h2>
-<div class="cv-tabs"><button class="tab p" id="cvm-tv">🎬 CON REFERENCIAS</button><button class="tab" id="cvm-tc">✏️ CREA TU VOCALIZACIÓN</button></div>
-<div class="row" style="margin:8px 0"><button type="button" id="cvm-go-attack">🔊 Ir a: VER EL SONIDO (ataque suave / golpe de glotis)</button></div>
+<h2>🎙 CREAR EJERCICIOS</h2>
+<p class="mu">Elegí qué tipo de ejercicio querés crear. Cada uno tiene su desplegable “¿A quién le llega y dónde se guarda?” para elegir niveles, categorías, alumnos o grupos. Todos se pueden escuchar y probar antes de guardarlos.</p>
+<div class="cv-tabs" hidden><button class="tab p" id="cvm-tv">🎬 CON REFERENCIAS</button><button class="tab" id="cvm-tc">✏️ CREA TU VOCALIZACIÓN</button></div>
 
+<details class="nv-acc" id="nvacc-ref"><summary>1 · 🎬 CON REFERENCIAS</summary><div class="nv-acc-body">
 <div class="cv-step">
-  <div class="cvt" id="cvm-s1t">1 · ARMÁ LA SECUENCIA CON REFERENCIAS (archivo, partitura, link o tu voz)</div>
+  <div class="cvt" id="cvm-s1t">ARMÁ LA SECUENCIA CON REFERENCIAS (archivo, partitura, link o tu voz)</div>
 
   <div id="cvm-pv">
     <div class="cv-src" style="grid-template-columns:repeat(4,1fr)">
@@ -12879,14 +12976,22 @@ const HTML=`
     <div class="cv-res" id="cvm-ai"></div>
   </div>
 
-  <div id="cvm-pc" hidden>
+</div>
+<div class="row"><button type="button" class="p" id="cvm-go-editor">➡ PASAR AL EDITOR DE NOTAS</button></div>
+<p class="mu">Cuando tengas la secuencia, el editor de notas (con escuchar, practicar y guardar) está en el desplegable 2.</p>
+</div></details>
+
+<details class="nv-acc" id="nvacc-crea"><summary>2 · ✏️ CREÁ TU PROPIA VOCALIZACIÓN</summary><div class="nv-acc-body">
+<div class="cv-step">
+  <div class="cvt">ARRANCÁ CON UNA PLANTILLA (OPCIONAL)</div>
+  <div id="cvm-pc">
     <p class="mu">Podés arrancar vacía y tocar la grilla del editor, o partir de una plantilla.</p>
     <div class="row"><select id="cvm-tpl" style="flex:1"></select><button id="cvm-tpl-go">APLICAR PLANTILLA</button></div>
   </div>
 </div>
 
 <div class="cv-step">
-  <div class="cvt">2 · EDITÁ LAS NOTAS</div>
+  <div class="cvt">EDITÁ LAS NOTAS</div>
   <p class="mu">Tocá la grilla para agregar una nota. Cada columna grande es un pulso y las líneas finas marcan sus subdivisiones, sincronizadas con la batería. Tocá una nota para seleccionarla y arrastrala: arriba o abajo cambia la altura, a los costados cambia el orden.</p>
   <div class="row">
     <label style="flex:1">Compás de la vocalización<select id="cvm-meter"><option value="4">4/4</option><option value="3">3/4</option></select></label>
@@ -12921,7 +13026,7 @@ const HTML=`
 </div>
 
 <div class="cv-step">
-  <div class="cvt">3 · ESCUCHÁ Y PRACTICÁ</div>
+  <div class="cvt">ESCUCHÁ Y PRACTICÁ</div>
   <div class="row"><label>BPM<input type="number" id="cvm-bpm" value="85" min="40" max="220"></label>
     <label style="flex:1">Recorrido<select id="cvm-rec"><option value="fixed">Tonalidad fija (sin transportar)</option><option value="up">Subiendo de a semitono</option><option value="down">Bajando</option><option value="both">Subiendo y bajando</option></select></label>
     <label class="rcl" style="background:var(--cd);padding:8px 12px;border-radius:12px;border:1px solid var(--bd)"><input type="checkbox" id="cvm-swing"> 🎷 Swing</label></div>
@@ -12933,11 +13038,13 @@ const HTML=`
 </div>
 
 <div class="cv-step">
-  <div class="cvt">4 · GUARDÁ COMO EJERCICIO</div>
+  <div class="cvt">GUARDÁ COMO EJERCICIO</div>
   <label>Nombre<input type="text" id="cvm-name" placeholder="Ej: Arpegio 1 3 5 3 1"></label>
+  <details class="nv-assign" id="cvm-assign-wrap"><summary>👥 ¿A QUIÉN LE LLEGA Y DÓNDE SE GUARDA? (niveles, categorías y alumnos)</summary>
   <details class="cv-dd" id="cvm-lvs"></details>
   <details class="cv-dd" id="cvm-cats"></details>
   <details class="cv-dd" id="cvm-students"></details>
+  </details>
   <div class="row"><button class="p" id="cvm-save" style="background:var(--ok)">✔ GUARDAR COMO EJERCICIO</button></div>
   <div class="mu" id="cvm-sst"></div>
 </div>
@@ -12955,18 +13062,21 @@ const HTML=`
   <canvas id="cvm-staff-cv" style="width:100%;border-radius:12px;border:1px solid var(--bd);touch-action:manipulation;margin-top:6px"></canvas>
   <div class="mu">Elegí la figura y tocá la partitura: en el espacio vacío de la derecha agregás una nota. Tocá para seleccionar; Ctrl+clic (Cmd+clic en Mac) suma o quita notas y Mayús+clic selecciona un rango. Arrastrá una nota seleccionada para mover el conjunto. Ctrl/Cmd+C copia y Ctrl/Cmd+V pega; también podés usar COPIAR y PEGAR. Las flechas arriba/abajo transportan la selección por semitonos. Con una nota seleccionada, otra figura le cambia la duración. “AGREGAR SILENCIO” suma un silencio de la figura elegida. Para borrarla usá “BORRAR NOTA”.</div>
 </details>
-<div class="cv-step" id="cvm-rhythm-section" style="margin-top:22px">
-  <div class="cvt">5 · CREACIÓN DE EJERCICIOS RÍTMICOS</div>
-  <p class="mu">Esta sección está al final de NUEVA VOC. La profesora puede crear, previsualizar y probar el ejercicio antes de guardarlo. Puede asignarlo a una o varias categorías, niveles/grupos y alumnos individuales.</p>
+</div></details>
+
+<details class="nv-acc" id="nvacc-rhy"><summary>3 · 🥁 EJERCICIOS RÍTMICOS</summary><div class="nv-acc-body">
+  <p class="mu">La profesora puede crear, previsualizar y probar el ejercicio antes de guardarlo. Puede asignarlo a una o varias categorías, niveles/grupos y alumnos individuales.</p>
   <div id="cvm-rhythm-editor"></div>
   <button type="button" class="p" id="cvm-rhythm-new">＋ CREAR EJERCICIO RÍTMICO</button>
-</div>
-<div class="cv-step" id="cvm-attack-section" style="margin-top:22px">
-  <div class="cvt">6 · VER EL SONIDO (ATAQUE SUAVE / GOLPE DE GLOTIS)</div>
-  <p class="mu">Ejercicio donde el alumno canta una vocal y ve en pantalla la forma del sonido que genera, con una medida de qué tan suave o duro fue el comienzo. Elegís el nombre, la categoría (existente o nueva), los niveles y los alumnos.</p>
+</div></details>
+
+<details class="nv-acc" id="nvacc-atk"><summary>4 · 🔊 VER EL SONIDO</summary><div class="nv-acc-body">
+  <p class="mu">El alumno ve el dibujo de su voz mientras canta y controla que el comienzo de cada vocal no sobresalga (ataque forzado). Elegís la nota, la vocal, cuántas veces y cuánto dura cada una.</p>
   <div id="cvm-attack-editor"></div>
   <button type="button" class="p" id="cvm-attack-new">＋ CREAR EJERCICIO “VER EL SONIDO”</button>
-</div>`;
+</div></details>
+
+<details class="nv-acc" id="nvacc-song"><summary>5 · 🎵 RITMO EN CANCIONES</summary><div class="nv-acc-body" id="cvm-song-host"></div></details>`;
 
 /* ---------- utilidades ---------- */
 function syncDrumStyles(){const sel=E('cvm-drum-style');if(!sel)return;const names=(M.meter===3)?GN3_NAMES:GN.map(g=>g[0]);const cur=sel.value;sel.innerHTML=names.map(n=>'<option>'+n+'</option>').join('');sel.value=names.includes(cur)?cur:names[0]}
@@ -13046,8 +13156,7 @@ function evs(){
     const n=M.notes[i];let d=n.d,j=i;
     while(M.notes[j].l&&M.notes[j+1]&&!M.notes[j].r&&!M.notes[j+1].r&&M.notes[j+1].s===n.s){d+=M.notes[j+1].d;j++}
     const e={s:n.s,d,g:!!M.notes[j].g,t:n.t||"",fl:!!n.fl,r:!!n.r,l:false};
-    if(!stf&&Number.isInteger(d)){for(let k=0;k<d;k++)o.push({...e,d:1,g:k===d-1&&!!e.g,t:k===0?e.t:""})}
-    else o.push(e);
+    o.push(e);
     i=j;
   }
   return o;
@@ -13525,8 +13634,7 @@ function wire(){
   cvmCatsInit();
   ddInit('cvm-students','ALUMNOS PARTICULARES',Object.entries(RO).map(([id,v])=>({v:id,t:(v.name||'Alumno')+' '+(v.surname||'')})));
 
-  const showV=on=>{E('cvm-pv').hidden=!on;E('cvm-pc').hidden=on;E('cvm-tv').classList.toggle('p',on);E('cvm-tc').classList.toggle('p',!on);
-    E('cvm-s1t').textContent=on?'1 · ARMÁ LA SECUENCIA CON REFERENCIAS (archivo, partitura, link o tu voz)':'1 · ARRANCÁ CON UNA PLANTILLA (OPCIONAL)'};
+  const showV=on=>{E('cvm-tv').classList.toggle('p',on);E('cvm-tc').classList.toggle('p',!on)};
   E('cvm-tv').onclick=()=>showV(true);E('cvm-tc').onclick=()=>showV(false);
   const showS=k=>{['file','score','link','mic'].forEach(x=>{if(E('cvm-s-'+x))E('cvm-s-'+x).hidden=x!==k});document.querySelectorAll('#cvm .cv-src .chip').forEach(b=>b.classList.toggle('on',b.dataset.s===k))};
   const SPA=['DO','DO#','RE','RE#','MI','FA','FA#','SOL','SOL#','LA','LA#','SI'];
@@ -13951,7 +14059,7 @@ function mount(){
   const melismaBtn=E('cvm-melisma-go');if(melismaBtn)melismaBtn.onclick=()=>cvmMakeMelisma();
   const melismaAi=E('cvm-melisma-ai');if(melismaAi)melismaAi.onclick=cvmMakeMelismaAI;
   const atkNew=E('cvm-attack-new');if(atkNew)atkNew.onclick=()=>{const h=E('cvm-attack-editor');attackEditor(h);h.scrollIntoView({behavior:'smooth',block:'start'})};
-  const atkGo=E('cvm-go-attack');if(atkGo)atkGo.onclick=()=>{const s=E('cvm-attack-section');if(s)s.scrollIntoView({behavior:'smooth',block:'start'})};
+  const goEd=E('cvm-go-editor');if(goEd)goEd.onclick=()=>{const a=E('nvacc-crea');if(!a)return;a.open=true;a.scrollIntoView({behavior:'smooth',block:'start'})};
   const rhythmBtn=E('cvm-rhythm-new');
   if(rhythmBtn)rhythmBtn.onclick=()=>{
     const rh=E('cvm-rhythm-editor');
@@ -14481,17 +14589,17 @@ renderAuthScreen();
   function mountTeacherSongRhythm(){
     if(!isCoach())return;const sec=$('#t-nuev');if(!sec||$('#song-rhythm-teacher'))return;
     const card=document.createElement('div');card.id='song-rhythm-teacher';card.className='card';card.style.cssText='margin:14px 0;background:var(--a2)';
-    card.innerHTML=`<h2>RITMO EN CANCIONES</h2><p class="mu">Subí una canción, definí el fragmento y el pulso que el alumno debe marcar. El audio queda asociado al ejercicio; con Firebase activo se sincroniza para otros dispositivos.</p>
+    card.innerHTML=`<p class="mu">Subí una canción, definí el fragmento y el pulso que el alumno debe marcar. El audio queda asociado al ejercicio; con Firebase activo se sincroniza para otros dispositivos.</p>
       <label>Nombre del ejercicio<input id="sr-name" placeholder="Ej.: Marcar el pulso del estribillo"></label>
       <label>Archivo de audio<input id="sr-file" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg"></label><div id="sr-file-info" class="mu">Todavía no hay audio.</div><audio id="sr-preview" controls style="width:100%;margin:6px 0"></audio><div class="row"><button type="button" id="sr-mark-start">Marcar inicio desde el audio</button><button type="button" id="sr-mark-end">Marcar final desde el audio</button><button type="button" id="sr-preview-range">▶ Previsualizar fragmento</button></div>
       <div id="sr-grid" style="margin:8px 0"></div>
       <div class="row"><label>BPM<input id="sr-bpm" type="number" min="40" max="240" step="0.01" value="100"></label><label>Compás<select id="sr-meter"><option value="4">4/4</option><option value="3">3/4</option><option value="2">2/4</option></select></label><button type="button" id="sr-detect">🔎 Detectar tempo y pulso</button></div>
       <div class="row"><label>Inicio (segundos)<input id="sr-start" type="number" min="0" step="0.01" value="0"></label><label>Fin (segundos)<input id="sr-end" type="number" min="0" step="0.01" placeholder="Duración completa"></label></div>
       <div class="teo-block" style="margin-top:8px"><b>Calibrar el pulso que tiene que marcar el alumno</b><p class="mu">La detección de BPM no sabe por sí sola dónde cae el primer tiempo: puede quedar corrida medio pulso y tomar el contratiempo. Reproducí el fragmento y, justo cuando suene el pulso que querés que el alumno marque, tocá «Capturar pulso». Después podés corregir el desplazamiento manualmente.</p><div class="row"><label>Desplazamiento del primer pulso (segundos desde el inicio del fragmento)<input id="sr-phase" type="number" min="0" max="2" step="0.01" value="0"></label><button type="button" id="sr-capture-phase">Capturar pulso actual</button></div><div class="mu" id="sr-phase-help">Primer pulso en 0,00 s. Si el pulso correcto cae en el contratiempo, ajustalo escuchando y previsualizando.</div></div>
-      <div class="teo-block"><b>Asignación</b><div class="mu">Elegí a quién le llega: a todos, a uno o varios niveles, a un grupo que armes vos o a alumnos puntuales. Podés combinar todo.</div><div id="sr-aud"></div>
-      <div id="sr-catpick" style="margin-top:10px"></div></div>
+      <details class="teo-block nv-assign"><summary><b>👥 ¿A QUIÉN LE LLEGA Y DÓNDE SE GUARDA?</b></summary><div class="mu">Elegí a quién le llega: a todos, a uno o varios niveles, a un grupo que armes vos o a alumnos puntuales. Podés combinar todo.</div><div id="sr-aud"></div>
+      <div id="sr-catpick" style="margin-top:10px"></div></details>
       <div class="row"><button type="button" class="p" id="sr-save">GUARDAR EJERCICIO</button><span id="sr-status" class="mu"></span></div><hr><h3>Ejercicios guardados</h3><div id="sr-list"></div>`;
-    sec.append(card);
+    (document.getElementById('cvm-song-host')||sec).append(card);
     let selectedFile=null,duration=0,previewURL=null;
     const q=s=>card.querySelector(s);
     const file=q('#sr-file'),info=q('#sr-file-info'),preview=q('#sr-preview'),status=q('#sr-status');

@@ -4455,17 +4455,46 @@ function kTxt(s,id){
 async function kHarmonyVideo(s,id){
   const host=$('#sm');host.innerHTML='';
   const info=document.createElement('div');info.className='card';info.style.cssText='margin:8px 0;padding:12px';
-  info.innerHTML='<b>🎧 EJERCICIO DE ARMONIZACIÓN</b><p class="mu">Usá auriculares. Escuchá la voz de referencia por los auriculares para evitar que se filtre al micrófono. Cantá la línea escrita debajo del video.</p>';
+  info.innerHTML='<b>🎧 ARMONIZÁ CON EL VIDEO</b><p class="mu">Usá auriculares. La voz original debe escucharse por los auriculares y no por los parlantes, para evitar que se filtre al micrófono. La línea objetivo y tu voz aparecerán juntas en el gráfico.</p>';
   host.append(info);
-  if(s.harmonyVideoUrl){const v=document.createElement('video');v.controls=true;v.playsInline=true;v.preload='metadata';v.src=s.harmonyVideoUrl;v.style.cssText='width:100%;max-height:60vh;background:#000;border-radius:12px';host.append(v)}
-  else if(s.harmonyVideoLink){let u=s.harmonyVideoLink;const m=u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]{6,})/);if(m){const f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/'+m[1];f.allow='autoplay; encrypted-media; picture-in-picture';f.allowFullscreen=true;f.style.cssText='width:100%;aspect-ratio:16/9;border:0;border-radius:12px';host.append(f)}else{const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.textContent='Abrir video de referencia';a.style.display='inline-block';a.style.margin='10px 0';host.append(a)}}
-  const score=document.createElement('div');score.className='card';score.style.cssText='margin:10px 0;padding:12px';score.innerHTML='<b>🎼 TU LÍNEA DE ARMONÍA</b><p class="mu">Notas y sílabas que tenés que cantar:</p>';
-  const seq=Array.isArray(s.scoreSeq)?s.scoreSeq:[];const notes=document.createElement('div');notes.style.cssText='display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end';
-  const names=['Do','Do#','Re','Re#','Mi','Fa','Fa#','Sol','Sol#','La','La#','Si'];
-  seq.forEach(n=>{const q=document.createElement('div');q.style.cssText='min-width:42px;text-align:center;padding:7px 5px;border-bottom:2px solid var(--ac)';q.innerHTML='<b>'+names[((n.s%12)+12)%12]+'</b><div class="mu" style="font-size:.8rem">'+(n.t?String(n.t).replace(/[<>]/g,''): '·')+'</div>';notes.append(q)});score.append(notes);
-  const listen=mk('button','▶ ESCUCHAR MI ARMONÍA',()=>{try{stopAll()}catch(_){}playKeys(s.sm,id,s.tp||620,'both','s',s.dur,s.ch,s.gl,s.dv,s.gv)},'p');score.append(listen);host.append(score);
-  const done=mk('button','TERMINÉ LA PRÁCTICA',()=>{try{stopAll()}catch(_){}window.__harmonyDone=true},'p');host.append(done);
-  await new Promise(resolve=>{const check=()=>{if(window.__harmonyDone){window.__harmonyDone=false;resolve(true)}else setTimeout(check,200)};check()});return true;
+  let media=null,frame=null,ac=null,an=null,micStream=null,startedAt=0,rafId=0,history=[],lastDraw=0,active=false;
+  if(s.harmonyVideoUrl){media=document.createElement('video');media.controls=true;media.playsInline=true;media.preload='metadata';media.src=s.harmonyVideoUrl;media.style.cssText='width:100%;max-height:60vh;background:#000;border-radius:12px';host.append(media)}
+  else if(s.harmonyVideoLink){
+    const m=String(s.harmonyVideoLink).match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/);
+    if(m){const f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/'+m[1]+'?enablejsapi=1&playsinline=1';f.allow='autoplay; encrypted-media; picture-in-picture';f.allowFullscreen=true;f.style.cssText='width:100%;aspect-ratio:16/9;border:0;border-radius:12px';host.append(f);frame=f}
+    else{const a=document.createElement('a');a.href=s.harmonyVideoLink;a.target='_blank';a.rel='noopener';a.textContent='Abrir video de referencia';a.style.display='inline-block';a.style.margin='10px 0';host.append(a);info.insertAdjacentHTML('beforeend','<p class="mu">Este enlace se abre en la plataforma original. Para que el gráfico siga el tiempo con precisión, subí el archivo de video directamente.</p>')}
+  }
+  const seq=Array.isArray(s.scoreSeq)?s.scoreSeq:[];
+  const bpm=Math.max(40,Math.min(220,60000/(+s.tp||600))),msBeat=60000/bpm;
+  const notes=seq.filter(n=>!n.r).map(n=>({m:60+(+n.s||0),d:Math.max(.0625,+n.d||1),t:n.t||''}));
+  let total=0;notes.forEach(n=>{n.at=total;total+=n.d});
+  const panel=document.createElement('div');panel.className='card';panel.style.cssText='margin:10px 0;padding:12px';
+  panel.innerHTML='<b>🎼 LÍNEA DE ARMONÍA Y AFINACIÓN</b><p class="mu">La línea clara representa la nota que tenés que cantar. Tu voz aparece como una segunda línea. Cuanto más cerca estén, más afinado estás.</p><canvas style="width:100%;height:230px;background:#100b20;border-radius:10px;display:block" aria-label="Gráfico de afinación en tiempo real"></canvas><div class="mu" data-status>Preparado. Tocá INICIAR para sincronizar el video y activar el micrófono.</div><div class="row"><button type="button" class="p" data-start>▶ INICIAR VIDEO + MICRÓFONO</button><button type="button" data-sync hidden>⏱ SINCRONIZAR AHORA</button><button type="button" data-stop>⏹ DETENER</button></div><div class="mu">Duración de la línea: '+(total*msBeat/1000).toFixed(1)+' segundos · Tempo: '+Math.round(bpm)+' BPM</div>';
+  host.append(panel);
+  const canvas=panel.querySelector('canvas'),g=canvas.getContext('2d'),status=panel.querySelector('[data-status]'),startBtn=panel.querySelector('[data-start]'),syncBtn=panel.querySelector('[data-sync]');
+  const resize=()=>{const r=canvas.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.max(320,Math.round(r.width*dpr));canvas.height=Math.round(230*dpr)};resize();
+  const midiAt=t=>{const n=notes.find(x=>t>=x.at&&t<x.at+x.d);return n?n.m:null};
+  const yFor=m=>{const lo=48,hi=84;return canvas.height-18-(Math.max(lo,Math.min(hi,m))-lo)/(hi-lo)*(canvas.height-36)};
+  const draw=now=>{
+    const w=canvas.width,h=canvas.height;g.clearRect(0,0,w,h);g.fillStyle='#100b20';g.fillRect(0,0,w,h);
+    const span=Math.max(5,total*msBeat/1000),px=w/span;
+    g.strokeStyle='rgba(255,255,255,.13)';g.lineWidth=1;
+    for(let m=48;m<=84;m+=3){const y=yFor(m);g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();g.fillStyle='#c4b5fd';g.font='11px sans-serif';g.fillText(['Do','Do#','Re','Re#','Mi','Fa','Fa#','Sol','Sol#','La','La#','Si'][((m%12)+12)%12],3,y-3)}
+    g.strokeStyle='#facc15';g.lineWidth=3;g.beginPath();let begun=false;
+    notes.forEach(n=>{const x=n.at*msBeat/1000*px,y=yFor(n.m);if(!begun){g.moveTo(x,y);begun=true}else g.lineTo(x,y);g.lineTo((n.at+n.d)*msBeat/1000*px,y)});g.stroke();
+    g.fillStyle='#fff';g.font='11px sans-serif';notes.forEach(n=>{if(n.t){const x=n.at*msBeat/1000*px;g.fillText(n.t.slice(0,12),x+2,Math.max(12,yFor(n.m)-8))}});
+    if(history.length){g.strokeStyle='#38bdf8';g.lineWidth=2.5;g.beginPath();let ok=false;history.forEach(p=>{const x=p.t*px,y=yFor(p.m);if(!ok){g.moveTo(x,y);ok=true}else g.lineTo(x,y)});g.stroke()}
+    const elapsed=active?(media?media.currentTime-(media.__syncStart||0):(performance.now()-startedAt)/1000):0;
+    if(active){const x=Math.max(0,elapsed)*px;g.strokeStyle='#fb7185';g.lineWidth=2;g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke();const target=midiAt(elapsed*1000/msBeat);status.textContent=target==null?'Escuchando…':('Nota objetivo: '+['Do','Do#','Re','Re#','Mi','Fa','Fa#','Sol','Sol#','La','La#','Si'][((target%12)+12)%12]+' · '+Math.floor(target/12-1));}
+  };
+  const stop=()=>{active=false;cancelAnimationFrame(rafId);if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}if(ac){ac.close().catch(()=>{});ac=null}an=null;if(media)media.pause();startBtn.disabled=false;status.textContent='Práctica detenida.';draw()};
+  const loop=()=>{if(!active)return;const now=performance.now();if(an&&ac){const b=new Float32Array(an.fftSize);an.getFloatTimeDomainData(b);const f=detectPitch(b,ac.sampleRate);if(f>0){const m=69+12*Math.log2(f/440),elapsed=media?media.currentTime-(media.__syncStart||0):(now-startedAt)/1000;if(elapsed>=0)history.push({t:elapsed,m});if(history.length>1400)history.shift()}}
+    if(now-lastDraw>45){draw(now);lastDraw=now}if(media&&media.ended){panel.dataset.done='1';stop();status.textContent='Terminó el video. Práctica finalizada.';return}if(media&&media.currentTime-(media.__syncStart||0)>Math.max(1,total*msBeat/1000+5)){panel.dataset.done='1';stop();status.textContent='Terminó la línea de armonía.';return}rafId=requestAnimationFrame(loop)};
+  startBtn.onclick=async()=>{try{if(!notes.length){status.textContent='Este ejercicio todavía no tiene notas cargadas.';return}if(!navigator.mediaDevices?.getUserMedia)throw new Error('El navegador no permite acceder al micrófono. Abrí la app desde HTTPS.');startBtn.disabled=true;status.textContent='Solicitando permiso para usar el micrófono…';micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});ac=new (window.AudioContext||window.webkitAudioContext)();await ac.resume();const src=ac.createMediaStreamSource(micStream);an=ac.createAnalyser();an.fftSize=4096;an.smoothingTimeConstant=.12;src.connect(an);history=[];active=true;startedAt=performance.now();if(media){media.currentTime=0;media.__syncStart=0;await media.play()}else if(frame){status.textContent='Reproducí el video del reproductor y la captura de afinación ya está activa.'}loop()}catch(e){stop();status.textContent='No se pudo iniciar: '+(e.message||e);}}
+  syncBtn.onclick=()=>{if(!an)return;startedAt=performance.now();active=true;syncBtn.hidden=true;status.textContent='Sincronizado. Cantá la armonía.';loop()};
+  panel.querySelector('[data-stop]').onclick=()=>{panel.dataset.done='1';syncBtn.hidden=true;stop()};
+  draw();
+  await new Promise(resolve=>{const check=()=>{if(!host.isConnected){stop();resolve(true)}else if(!active&&panel.dataset.done==='1'){stop();resolve(true)}else setTimeout(check,250)};check()});stop();return true;
 }
 const KIND={
   harmonyVideo:kHarmonyVideo,
@@ -13029,16 +13058,6 @@ const HTML=`
 <p class="mu">Elegí qué tipo de ejercicio querés crear. Cada uno tiene su desplegable “¿A quién le llega y dónde se guarda?” para elegir niveles, categorías, alumnos o grupos. Todos se pueden escuchar y probar antes de guardarlos.</p>
 <div class="cv-tabs" hidden><button class="tab p" id="cvm-tv">🎬 CON REFERENCIAS</button><button class="tab" id="cvm-tc">✏️ CREA TU VOCALIZACIÓN</button></div>
 
-<div class="cv-step" id="cvm-harmony-box" style="border:2px solid var(--ac)">
- <div class="cvt">🎧 NUEVO TIPO DE EJERCICIO · ARMONIZAR CON VIDEO</div>
- <p class="mu">Adjuntá un video de alguien cantando o pegá un enlace. Después armá en el editor Singscope la línea melódica que debe cantar el alumno, con notas y texto/sílabas sobre cada nota. El alumno verá el video y la línea que tiene que cantar.</p>
- <label>Video propio (MP4, MOV o WEBM; se guarda en Firebase Storage y queda asociado al ejercicio)<input type="file" id="cvm-harmony-file" accept="video/mp4,video/quicktime,video/webm,video/*" style="width:100%"></label>
- <div class="mu" id="cvm-harmony-file-status">No hay archivo adjunto.</div>
- <label>O enlace de video de redes sociales / YouTube<input type="url" id="cvm-harmony-link" placeholder="https://..." style="width:100%"></label>
- <label>Subcategoría dentro de la categoría elegida (existente o nueva)<input type="text" id="cvm-harmony-subcat" list="cvm-harmony-subcats" placeholder="Ej: Segundas voces · Pop · Dúos"><datalist id="cvm-harmony-subcats"></datalist></label>
- <label class="rcl"><input type="checkbox" id="cvm-harmony-enable"> Este ejercicio es de ARMONIZACIÓN CON VIDEO</label>
- <p class="mu">La indicación para el alumno será usar auriculares para escuchar la referencia sin que se filtre por el micrófono.</p>
-</div>
 <details class="nv-acc" id="nvacc-ref"><summary>1 · 🎬 CON REFERENCIAS</summary><div class="nv-acc-body">
 <div class="cv-step">
   <div class="cvt" id="cvm-s1t">ARMÁ LA SECUENCIA CON REFERENCIAS (archivo, partitura, link o tu voz)</div>
@@ -13195,7 +13214,22 @@ const HTML=`
   <button type="button" class="p" id="cvm-attack-new">＋ CREAR EJERCICIO “VER EL SONIDO”</button>
 </div></details>
 
-<details class="nv-acc" id="nvacc-song"><summary>5 · 🎵 RITMO EN CANCIONES</summary><div class="nv-acc-body" id="cvm-song-host"></div></details>`;
+<details class="nv-acc" id="nvacc-song"><summary>5 · 🎵 RITMO EN CANCIONES</summary><div class="nv-acc-body" id="cvm-song-host"></div></details>
+<details class="nv-acc" id="nvacc-harmony"><summary>6 · 🎧 ARMONIZAR CON VIDEO</summary><div class="nv-acc-body" id="cvm-harmony-host">
+ <div class="cv-step" id="cvm-harmony-box" style="border:2px solid var(--ac)">
+  <div class="cvt">🎧 ARMAR UNA SEGUNDA VOZ SOBRE UN VIDEO</div>
+  <p class="mu">Adjuntá un video de alguien cantando o pegá un enlace. Después abrí el editor Singscope de abajo para dibujar la línea que debe cantar el alumno, con alturas, duraciones, ligaduras y texto/sílabas sobre cada nota. El alumno deberá usar auriculares.</p>
+  <label>Video propio (MP4, MOV o WEBM; se guarda en Firebase Storage y queda asociado al ejercicio)<input type="file" id="cvm-harmony-file" accept="video/mp4,video/quicktime,video/webm,video/*" style="width:100%"></label>
+  <div class="mu" id="cvm-harmony-file-status">No hay archivo adjunto.</div>
+  <video id="cvm-harmony-preview" controls playsinline hidden style="width:100%;max-height:260px;background:#000;border-radius:12px;margin-top:8px"></video>
+  <label>O enlace de video de redes sociales / YouTube<input type="url" id="cvm-harmony-link" placeholder="https://..." style="width:100%"></label>
+  <label>Subcategoría (existente o nueva)<input type="text" id="cvm-harmony-subcat" list="cvm-harmony-subcats" placeholder="Ej: Segundas voces · Pop · Dúos"><datalist id="cvm-harmony-subcats"></datalist></label>
+  <label class="rcl"><input type="checkbox" id="cvm-harmony-enable"> Guardar como ejercicio ARMONIZAR CON VIDEO</label>
+  <p class="mu">La categoría se elige en «¿A quién le llega y dónde se guarda?» dentro del editor. Podés marcar varias categorías, niveles, grupos y alumnos en simultáneo, y crear una categoría nueva ahí mismo.</p>
+  <p class="mu">Para sincronización precisa, lo más confiable es subir el archivo de video. Los enlaces de Instagram y TikTok pueden limitar la reproducción y el control del tiempo desde otras páginas.</p>
+ </div>
+ <div class="row"><button type="button" class="p" id="cvm-harmony-open-editor">✏️ ABRIR EDITOR SINGScope Y ASIGNACIONES</button></div>
+</div></details>`;
 
 /* ---------- utilidades ---------- */
 function syncDrumStyles(){const sel=E('cvm-drum-style');if(!sel)return;const names=(M.meter===3)?GN3_NAMES:GN.map(g=>g[0]);const cur=sel.value;sel.innerHTML=names.map(n=>'<option>'+n+'</option>').join('');sel.value=names.includes(cur)?cur:names[0]}
@@ -13706,14 +13740,16 @@ async function save(){
   if(!M.notes.length){sst.textContent='Agregá notas antes de guardar.';sst.className='mu err';return}
   const lvs=[...document.querySelectorAll('#cvm-lvs input:checked')].map(i=>+i.value),cats=[...document.querySelectorAll('#cvm-cats input:checked')].map(i=>i.value),students0=[...document.querySelectorAll('#cvm-students input:checked')].map(i=>i.value),groupIds=[...document.querySelectorAll('#cvm-groups input:checked')].map(i=>i.value),stNow=getLocalStore(),groupStudents=groupIds.flatMap(gid=>(stNow.studentGroups||[]).find(g=>String(g.id)===String(gid))?.students||[]),students=[...new Set([...students0,...groupStudents].map(String))],isHarmony=!!E('cvm-harmony-enable')?.checked,harmonyLink=E('cvm-harmony-link')?.value.trim()||'',harmonyFile=E('cvm-harmony-file')?.files?.[0]||null;
   if(isHarmony&&!harmonyFile&&!harmonyLink){sst.textContent='Adjuntá un video o pegá un enlace para crear el ejercicio de armonización.';sst.className='mu err';return}
-  if(!lvs.length||!cats.length){sst.textContent='Elegí al menos un nivel y una categoría.';sst.className='mu err';return}
+  if((!lvs.length&&!students.length)||!cats.length){sst.textContent='Elegí al menos un destinatario (nivel, alumno o grupo) y una categoría.';sst.className='mu err';return}
+  const targetLevels=lvs.length?lvs:[...new Set(students.map(sid=>+(stNow.roster?.[sid]?.lv||RO[sid]?.lv||1)).filter(n=>n>=1&&n<=5))];
+  if(!targetLevels.length){sst.textContent='No pude determinar el nivel de los alumnos elegidos. Seleccioná un nivel o revisá sus fichas.';sst.className='mu err';return}
   let harmonyVideoUrl='',harmonyVideoName='';
   if(isHarmony&&harmonyFile){if(!FB_STORAGE){sst.textContent='No se pudo guardar el video: Firebase Storage no está disponible. Revisá la conexión/configuración de Firebase.';sst.className='mu err';return}try{sst.textContent='Subiendo video a la nube…';const safeName=String(harmonyFile.name||'video').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100);const ref=FB_STORAGE.ref().child('harmony-videos/'+Date.now()+'_'+safeName);const snap=await ref.put(harmonyFile,{contentType:harmonyFile.type||'video/mp4'});harmonyVideoUrl=await snap.ref.getDownloadURL();harmonyVideoName=harmonyFile.name||safeName}catch(err){sst.textContent='No se pudo subir el video a Firebase Storage. No se guardó el ejercicio. '+(err.message||'Revisá las reglas de Storage.');sst.className='mu err';return}}
   const harmonySubcatValue=isHarmony?(E('cvm-harmony-subcat')?.value.trim()||''):'';if(harmonySubcatValue){const sc=getLocalStore();sc.exerciseSubcategories=sc.exerciseSubcategories||{};cats.forEach(cat=>{sc.exerciseSubcategories[cat]=[...new Set([...(sc.exerciseSubcategories[cat]||[]),harmonySubcatValue])]});setLocalStore(sc)}
   yodelHint(cats.join(' '));
   const name=E('cvm-name').value.trim()||('Vocalización '+M.notes.map(n=>grado(n.s)).join(' ')),tp=Math.round(60000/(+E('cvm-bpm').value||85)),off=sm(),ch=chord(),ovr={},entries=[];
   const base=Date.now();let k=0;
-  lvs.forEach(lv=>cats.forEach(cat=>{
+  targetLevels.forEach(lv=>cats.forEach(cat=>{
     const id='vc'+base+'_'+(k++);
     entries.push({id,name,cat,lv,tp,meter:M.meter||4,swing:!!E('cvm-swing')?.checked,...(isHarmony?{k:'harmonyVideo',harmonyVideoUrl,harmonyVideoName,harmonyVideoLink,harmonySubcat:harmonySubcatValue}:{}),offsets:off.slice(),dv:dvs(),gv:gvs(),...(lbs()?{lb:lbs()}:{}),...(fls()?{fl:fls()}:{}),...(rss()?{rs:rss()}:{}),...(tls()?{tl:tls()}:{}),scoreSeq:M.notes.map(n=>({s:n.s,d:n.d,g:!!n.g,l:!!n.l,t:n.t||"",fl:!!n.fl,r:!!n.r})),...((E('cvm-staff-only')&&E('cvm-staff-only').checked)?{vw:'staff'}:((E('cvm-staff-on')&&E('cvm-staff-on').checked)?{vw:'both'}:{})),desc:'Creada por la profe en NUEVA VOC. Patrón: '+M.notes.map(n=>grado(n.s)+(n.d!==1?'('+n.d+')':'')+(n.g?' 〰':'')).join(' ')});
     ovr['x'+id]={ch:ch.slice()};
@@ -14185,7 +14221,11 @@ function mount(){
   const melismaBtn=E('cvm-melisma-go');if(melismaBtn)melismaBtn.onclick=()=>cvmMakeMelisma();
   const melismaAi=E('cvm-melisma-ai');if(melismaAi)melismaAi.onclick=cvmMakeMelismaAI;
   const atkNew=E('cvm-attack-new');if(atkNew)atkNew.onclick=()=>{const h=E('cvm-attack-editor');attackEditor(h);h.scrollIntoView({behavior:'smooth',block:'start'})};
-  const goEd=E('cvm-go-editor');if(goEd)goEd.onclick=()=>{const a=E('nvacc-crea');if(!a)return;a.open=true;a.scrollIntoView({behavior:'smooth',block:'start'})};
+  const openHarmonyEditor=()=>{const h=E('nvacc-harmony'),a=E('nvacc-crea');if(h)h.open=true;if(a){a.open=true;a.scrollIntoView({behavior:'smooth',block:'start'})}const en=E('cvm-harmony-enable');if(en)en.checked=true};
+  const goEd=E('cvm-go-editor');if(goEd)goEd.onclick=openHarmonyEditor;
+  const harmonyGo=E('cvm-harmony-open-editor');if(harmonyGo)harmonyGo.onclick=openHarmonyEditor;
+  const hFile=E('cvm-harmony-file'),hPrev=E('cvm-harmony-preview');
+  if(hFile)hFile.onchange=()=>{const f=hFile.files&&hFile.files[0];if(!f)return;if(hPrev){if(hPrev.src&&hPrev.src.startsWith('blob:'))URL.revokeObjectURL(hPrev.src);hPrev.src=URL.createObjectURL(f);hPrev.hidden=false;hPrev.load()}const st=E('cvm-harmony-file-status');if(st)st.textContent='Video seleccionado: '+f.name+' ('+(f.size/1024/1024).toFixed(1)+' MB). Se subirá a Firebase Storage al guardar.'};
   const rhythmBtn=E('cvm-rhythm-new');
   if(rhythmBtn)rhythmBtn.onclick=()=>{
     const rh=E('cvm-rhythm-editor');

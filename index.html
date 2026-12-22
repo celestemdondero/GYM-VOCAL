@@ -1967,7 +1967,7 @@ function regZone(m){
 function regRGB(z,a){return(z==="chest"?"rgba(239,68,68,":z==="head"?"rgba(255,238,70,":"rgba(255,122,0,")+a+")"}
 function regHas(){try{return !!(VX&&((VX.ch&&VX.ch[0]>0)||(VX.hd&&VX.hd[0]>0)))}catch(_){return false}}
 const SCR={n:0,g:0}, RL={T:[],idx:0,t0:0,tp:650,h:[],gl:0,cur:null,tl:null};
-/* ===================== PARTITURA (vista alternativa al singscope) =====================
+/* ===================== PARTITURA (vista alternativa a la grilla de notas) =====================
    El ejercicio se escribe una sola vez (en Do, 1 = Do) y se adapta al rango de cada alumno.
    Para cada alumno se escribe a su altura real: el Sol de la 2ª línea es G4 en voces de mujer y G3 en voces de hombre (clave de sol 8va baja). */
 const STF_LET=[0,0,1,1,2,3,3,4,4,5,5,6];
@@ -4482,7 +4482,7 @@ async function kHarmonyVideo(s,id){
     for(let m=48;m<=84;m+=3){const y=yFor(m);g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();g.fillStyle='#c4b5fd';g.font='11px sans-serif';g.fillText(['Do','Do#','Re','Re#','Mi','Fa','Fa#','Sol','Sol#','La','La#','Si'][((m%12)+12)%12],3,y-3)}
     g.strokeStyle='#facc15';g.lineWidth=3;g.beginPath();let begun=false;
     notes.forEach(n=>{const x=n.at*msBeat/1000*px,y=yFor(n.m);if(!begun){g.moveTo(x,y);begun=true}else g.lineTo(x,y);g.lineTo((n.at+n.d)*msBeat/1000*px,y)});g.stroke();
-    g.fillStyle='#fff';g.font='11px sans-serif';notes.forEach(n=>{if(n.t){const x=n.at*msBeat/1000*px;g.fillText(n.t.slice(0,12),x+2,Math.max(12,yFor(n.m)-8))}});
+    g.fillStyle='#fff';g.font='11px sans-serif';notes.forEach(n=>{if(n.t){const x=n.at*msBeat/1000*px;g.fillText(n.t.slice(0,40),x+2,Math.max(12,yFor(n.m)-8))}});
     if(history.length){g.strokeStyle='#38bdf8';g.lineWidth=2.5;g.beginPath();let ok=false;history.forEach(p=>{const x=p.t*px,y=yFor(p.m);if(!ok){g.moveTo(x,y);ok=true}else g.lineTo(x,y)});g.stroke()}
     const elapsed=active?(media?media.currentTime-(media.__syncStart||0):(performance.now()-startedAt)/1000):0;
     if(active){const x=Math.max(0,elapsed)*px;g.strokeStyle='#fb7185';g.lineWidth=2;g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke();const target=midiAt(elapsed*1000/msBeat);status.textContent=target==null?'Escuchando…':('Nota objetivo: '+['Do','Do#','Re','Re#','Mi','Fa','Fa#','Sol','Sol#','La','La#','Si'][((target%12)+12)%12]+' · '+Math.floor(target/12-1));}
@@ -13148,7 +13148,7 @@ const HTML=`
     <button data-a="m">− PULSO</button><button data-a="p">+ PULSO</button><button data-a="c">⧉ DUPLICAR</button><button data-a="x">🗑 BORRAR</button>
   </div>
   <div class="row"><button id="cvm-gl" title="Une la nota seleccionada con la siguiente deslizando la voz">〰 GLISSANDO A LA SIGUIENTE NOTA (SÍ / NO)</button></div>
-  <div class="row" style="align-items:flex-end"><label style="flex:1">Texto sobre la nota (opcional, escribí lo que quieras; se ve chiquito)<input type="text" id="cvm-nlabel" maxlength="24" placeholder="Ej: PECHO, CABEZA, una sílaba, una indicación…"></label><button type="button" data-lb="PECHO">PECHO</button><button type="button" data-lb="CABEZA">CABEZA</button><button type="button" data-lb="">QUITAR TEXTO</button></div>
+  <div class="row" style="align-items:flex-end"><label style="flex:1">Letra / palabra / sílaba sobre la nota (opcional)<input type="text" id="cvm-nlabel" maxlength="80" placeholder="Ej: No / te / va / yas…"></label><button type="button" data-lb="PECHO">PECHO</button><button type="button" data-lb="CABEZA">CABEZA</button><button type="button" data-lb="">QUITAR TEXTO</button></div>
   <div class="cv-step" style="margin-top:8px;padding:9px">
     <b>Edición de fragmentos</b><div class="mu">Usá Ctrl/Cmd o Shift al tocar notas para seleccionar varias. Podés copiar, pegar o moverlas juntas en altura.</div>
     <div class="row"><button type="button" id="cvm-copy">Copiar selección</button><button type="button" id="cvm-paste">Pegar fragmento</button><button type="button" id="cvm-upall">Subir selección ½ tono</button><button type="button" id="cvm-downall">Bajar selección ½ tono</button><button type="button" id="cvm-clear-sel">Limpiar selección</button></div>
@@ -13189,8 +13189,8 @@ const HTML=`
 
 <details class="cv-step" id="cvm-staff-box">
   <summary class="cvt" style="cursor:pointer">🎼 PARTITURA (opcional): crear y mostrar este ejercicio como partitura</summary>
-  <label class="rcl" style="margin-top:8px"><input type="checkbox" id="cvm-staff-on"> Mostrar PARTITURA además del Singscope</label>
-   <label class="rcl" style="margin-top:6px"><input type="checkbox" id="cvm-staff-only"> Mostrar solo partitura (sin Singscope)</label>
+  <label class="rcl" style="margin-top:8px"><input type="checkbox" id="cvm-staff-on"> Mostrar PARTITURA además del editor de notas</label>
+   <label class="rcl" style="margin-top:6px"><input type="checkbox" id="cvm-staff-only"> Mostrar solo partitura (sin grilla de notas)</label>
   <p class="mu" style="margin:6px 0">El ejercicio se escribe una sola vez, en Do (1 = Do), y se adapta al rango de cada alumno: la nota más grave del ejercicio va a la nota más grave del alumno y sube y baja por semitonos. A cada alumno se le muestra escrito a su altura real (el Sol de la 2ª línea es G4 en voces de mujer y G3 en voces de hombre). Tené en cuenta que puede durar hasta 40 compases. Todo lo demás funciona igual: batería, textos sobre las notas (letra) y glissandos.</p>
   <div class="row"><button type="button" class="p" id="cvm-st-listen">▶ ESCUCHAR</button><button type="button" id="cvm-st-stop">⏹ PARAR</button></div>
   <div class="row" id="cvm-fig" style="align-items:center"><span class="mu">Figura:</span>
@@ -13218,7 +13218,7 @@ const HTML=`
 <details class="nv-acc" id="nvacc-harmony"><summary>6 · 🎧 ARMONIZAR CON VIDEO</summary><div class="nv-acc-body" id="cvm-harmony-host">
  <div class="cv-step" id="cvm-harmony-box" style="border:2px solid var(--ac)">
   <div class="cvt">🎧 ARMAR UNA SEGUNDA VOZ SOBRE UN VIDEO</div>
-  <p class="mu">Adjuntá un video de alguien cantando o pegá un enlace. Después abrí el editor Singscope de abajo para dibujar la línea que debe cantar el alumno, con alturas, duraciones, ligaduras y texto/sílabas sobre cada nota. El alumno deberá usar auriculares.</p>
+  <p class="mu">Esta actividad reúne el video y la partitura de la segunda voz en un mismo espacio. Editá alturas, figuras, duraciones, ligaduras y escribí letras, palabras o sílabas directamente sobre cada nota. El alumno deberá usar auriculares.</p>
   <label>Video propio (MP4, MOV o WEBM; se guarda en Firebase Storage y queda asociado al ejercicio)<input type="file" id="cvm-harmony-file" accept="video/mp4,video/quicktime,video/webm,video/*" style="width:100%"></label>
   <div class="mu" id="cvm-harmony-file-status">No hay archivo adjunto.</div>
   <video id="cvm-harmony-preview" controls playsinline hidden style="width:100%;max-height:260px;background:#000;border-radius:12px;margin-top:8px"></video>
@@ -13228,7 +13228,7 @@ const HTML=`
   <p class="mu">La categoría se elige en «¿A quién le llega y dónde se guarda?» dentro del editor. Podés marcar varias categorías, niveles, grupos y alumnos en simultáneo, y crear una categoría nueva ahí mismo.</p>
   <p class="mu">Para sincronización precisa, lo más confiable es subir el archivo de video. Los enlaces de Instagram y TikTok pueden limitar la reproducción y el control del tiempo desde otras páginas.</p>
  </div>
- <div class="row"><button type="button" class="p" id="cvm-harmony-open-editor">✏️ ABRIR EDITOR SINGScope Y ASIGNACIONES</button></div>
+ <div class="row"><button type="button" class="p" id="cvm-harmony-open-editor">✏️ ABRIR EDITOR DE NOTAS, LETRAS Y ASIGNACIONES</button></div>
 </div></details>`;
 
 /* ---------- utilidades ---------- */
@@ -13320,9 +13320,9 @@ function gvs(){return evs().map((e,i,a)=>!!e.g&&i<a.length-1)}
 function rss(){const a=evs().map(e=>!!e.r);return a.some(Boolean)?a:null}
 function maxBeats(){return 40*(M.meter===3?3:4)}
 function fls(){const a=evs().map(e=>!!e.fl);return a.some(Boolean)?a:null}
-function lbs(){const a=evs().map(e=>String(e.t||"").slice(0,24));return a.some(Boolean)?a:null}
+function lbs(){const a=evs().map(e=>String(e.t||"").slice(0,80));return a.some(Boolean)?a:null}
 function tls(){const a=evs().map(e=>!!e.l);return a.some(Boolean)?a:null}
-function yodelHint(catStr){try{if(/YODEL/i.test(String(catStr||""))&&!(lbs()||[]).some(t=>/PECHO|CABEZA/i.test(t)))toast("En YODEL el alumno tiene que pasar por PECHO y por CABEZA: si querés, escribilo sobre las notas con “Texto sobre la nota”.",7000)}catch(_){}}
+function yodelHint(catStr){try{if(/YODEL/i.test(String(catStr||""))&&!(lbs()||[]).some(t=>/PECHO|CABEZA/i.test(t)))toast("En YODEL el alumno tiene que pasar por PECHO y por CABEZA: si querés, escribilo sobre las notas con “Letra / palabra / sílaba sobre la nota”.",7000)}catch(_){}}
 function chord(){const t=-minS(),h3=M.notes.some(n=>mod(n.s)===3),h4=M.notes.some(n=>mod(n.s)===4);return[t,t+(h3&&!h4?3:4),t+7]}
 const inScale=r=>M.scale==='chrom'||SCALES[M.scale][1].includes(mod(r));
 function snapRow(r){if(!M.snap||M.scale==='chrom')return r;for(let d=0;d<=3;d++){if(inScale(r-d))return r-d;if(inScale(r+d))return r+d}return r}
@@ -14221,7 +14221,22 @@ function mount(){
   const melismaBtn=E('cvm-melisma-go');if(melismaBtn)melismaBtn.onclick=()=>cvmMakeMelisma();
   const melismaAi=E('cvm-melisma-ai');if(melismaAi)melismaAi.onclick=cvmMakeMelismaAI;
   const atkNew=E('cvm-attack-new');if(atkNew)atkNew.onclick=()=>{const h=E('cvm-attack-editor');attackEditor(h);h.scrollIntoView({behavior:'smooth',block:'start'})};
-  const openHarmonyEditor=()=>{const h=E('nvacc-harmony'),a=E('nvacc-crea');if(h)h.open=true;if(a){a.open=true;a.scrollIntoView({behavior:'smooth',block:'start'})}const en=E('cvm-harmony-enable');if(en)en.checked=true};
+  const openHarmonyEditor=()=>{
+    const h=E('nvacc-harmony'),box=E('cvm-harmony-host'),a=E('nvacc-crea'),editor=E('cvm');
+    if(h)h.open=true;
+    const en=E('cvm-harmony-enable');if(en)en.checked=true;
+    if(editor&&box){
+      editor.style.display='block';editor.style.marginTop='12px';
+      const tabs=editor.querySelector('.cv-tabs');if(tabs)tabs.hidden=true;
+      const source=E('cvm-pv')?.closest('.cv-step');if(source)source.hidden=true;
+      const pc=E('cvm-pc')?.closest('.cv-step');if(pc)pc.hidden=true;
+      const title=editor.querySelector('h2');if(title)title.textContent='🎧 ARMONIZAR CON VIDEO · PARTITURA Y LETRAS';
+      box.appendChild(editor);
+      const go=E('cvm-harmony-open-editor');if(go)go.hidden=true;
+    }
+    if(a)a.open=false;
+    if(box)box.scrollIntoView({behavior:'smooth',block:'start'});
+  };
   const goEd=E('cvm-go-editor');if(goEd)goEd.onclick=openHarmonyEditor;
   const harmonyGo=E('cvm-harmony-open-editor');if(harmonyGo)harmonyGo.onclick=openHarmonyEditor;
   const hFile=E('cvm-harmony-file'),hPrev=E('cvm-harmony-preview');

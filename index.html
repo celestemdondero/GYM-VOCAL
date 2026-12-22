@@ -4661,7 +4661,7 @@ const ATK_DESC_DEFAULT="Mirá el dibujo de tu voz mientras cantás. El comienzo 
 const ATK_TIPS_DEFAULT=["Soltá un poquito de aire justo antes de cantar.","Dejá que el sonido crezca de a poco, sin empujar.","Mantené la mandíbula y la lengua sueltas.","Que el comienzo no sea más fuerte que el resto de la vocal: no tiene que pasar la línea punteada."];
 function atkNoteName(m){return ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"][((m%12)+12)%12]+(Math.floor(m/12)-1)}
 function atkNoteOptions(sel){let h='<option value="auto"'+(sel==="auto"?" selected":"")+'>Automática (una nota cómoda dentro del rango de cada alumno)</option>';for(let m=36;m<=84;m++){const n=atkNoteName(m);h+='<option value="'+n+'"'+(n===sel?" selected":"")+'>'+n+'</option>'}return h}
-function atkCfg(ex){ex=ex||{};const num=(v,d,a,b)=>Math.max(a,Math.min(b,+v||d));return {note:ex.note||ATK_DEFAULTS.note,reps:Math.round(num(ex.reps,ATK_DEFAULTS.reps,1,10)),durS:num(ex.durS,ATK_DEFAULTS.durS,1,6),vowel:ex.vowel||ATK_DEFAULTS.vowel,limitPct:num(ex.limitPct,ATK_DEFAULTS.limitPct,5,150),tips:Array.isArray(ex.tips)?ex.tips:ATK_TIPS_DEFAULT,d:ex.d||ATK_DESC_DEFAULT}}
+function atkCfg(ex){ex=ex||{};const num=(v,d,a,b)=>Math.max(a,Math.min(b,+v||d));return {note:ex.note||ATK_DEFAULTS.note,reps:Math.round(num(ex.reps,ATK_DEFAULTS.reps,1,10)),durS:num(ex.durS,ATK_DEFAULTS.durS,1,6),vowel:ex.vowel||ATK_DEFAULTS.vowel,vowels:Array.isArray(ex.vowels)&&ex.vowels.length?ex.vowels:String(ex.vowel||ATK_DEFAULTS.vowel).split(/[ ,;]+/).filter(v=>["A","E","I","O","U"].includes(v.toUpperCase())).map(v=>v.toUpperCase()),limitPct:num(ex.limitPct,ATK_DEFAULTS.limitPct,5,150),tips:Array.isArray(ex.tips)?ex.tips:ATK_TIPS_DEFAULT,d:ex.d||ATK_DESC_DEFAULT}}
 /* la nota de referencia siempre cae dentro del rango vocal del alumno (usa S, el rango efectivo de la ficha) */
 function atkPickNote(ex){
   const lo=+S.low,hi=+S.high;let m=(ex.note&&ex.note!=="auto")?noteToMidi(ex.note):null;
@@ -4703,13 +4703,13 @@ function atkDrawRef(cv,forced,limitPct){
 async function startAttackRun(ex,hostEl,opts){
   opts=opts||{};const host=hostEl||document.getElementById("stg2");if(!host)return;host.hidden=false;
   try{stopAll()}catch(_){}
-  const cfg=atkCfg(ex),V=String(cfg.vowel||"A").toUpperCase();
+  const cfg=atkCfg(ex),vowels=(cfg.vowels&&cfg.vowels.length?cfg.vowels:[String(cfg.vowel||"A").toUpperCase()]);let V=vowels[0];
   if(!(await atkPrepRange())){host.innerHTML='<div class="card" style="margin:12px 0"><b>⛔ Falta el rango vocal.</b><p class="mu">Para practicar este ejercicio la nota de referencia tiene que estar dentro del rango vocal. '+(teacher&&!stu?'Creá tu ficha en FICHAS → “＋ Crear MI ficha (profe)” y marcá tu pecho y tu cabeza en el piano.':'Pedile a tu profe que cargue tu rango vocal en tu ficha.')+'</p><div class="row"><button data-a="close">'+(opts.preview?"Cerrar":"VOLVER A EJERCICIOS")+'</button></div></div>';
     const cb=host.querySelector('[data-a="close"]');if(cb)cb.onclick=()=>{host.innerHTML="";if(!opts.preview){const l=document.getElementById("exl");if(l)l.hidden=false;try{keepAwake(false)}catch(_){}}};return}
-  const midi=atkPickNote(ex||{}),noteTxt=atkNoteName(midi);
+  let midi=atkPickNote(ex||{}),noteTxt=atkNoteName(midi);
   host.innerHTML='<div class="card" id="atk-panel" style="margin:12px 0;border:2px solid var(--ac)"><h3>'+esc((ex&&ex.n)||"Ver el sonido")+'</h3>'
-   +'<p><b>Nota de referencia: '+noteTxt+'</b> <span class="mu">(dentro de tu rango vocal)</span></p>'
-   +'<p class="mu">Escuchá la nota y cantá <b>'+cfg.reps+' veces la vocal “'+esc(V)+'”</b> sobre esa nota, <b>'+String(cfg.durS).replace(".",",")+' segundos</b> cada una, con un silencio en el medio.</p>'
+   +'<label style="display:block;margin:8px 0"><b>Elegí tu nota de referencia</b><select data-a="picknote" style="width:100%">'+Array.from({length:Math.max(1,Math.floor(S.high-S.low)+1)},(_,i)=>Math.round(S.low)+i).map(n=>'<option value="'+n+'"'+(n===midi?' selected':'')+'>'+atkNoteName(n)+'</option>').join("")+'</select><span class="mu">Podés elegir cualquier nota dentro de tu rango vocal.</span></label>' 
+   +'<p class="mu">Escuchá la nota y cantá <b>'+Math.max(cfg.reps,vowels.length)+' veces, siguiendo la secuencia “'+esc(vowels.join(' · '))+'”</b> sobre esa nota, <b>'+String(cfg.durS).replace(".",",")+' segundos</b> cada una, con un silencio en el medio.</p>'
    +'<p class="mu">'+esc(cfg.d)+'</p>'
    +(cfg.tips.length?'<ul class="mu" style="margin:4px 0 8px 18px">'+cfg.tips.map(t=>'<li>'+esc(t)+'</li>').join("")+'</ul>':'')
    +'<div style="display:flex;gap:10px;margin:6px 0"><div style="flex:1;text-align:center"><canvas data-a="refA" style="width:100%;height:70px;background:#10213f;border-radius:10px"></canvas><b style="color:#f4906b">⚠ Ataque forzado</b><div class="mu">el comienzo sobresale</div></div><div style="flex:1;text-align:center"><canvas data-a="refB" style="width:100%;height:70px;background:#10213f;border-radius:10px"></canvas><b style="color:#2fb995">✅ Ataque controlado</b><div class="mu">no pasa la línea</div></div></div>'
@@ -4719,9 +4719,9 @@ async function startAttackRun(ex,hostEl,opts){
    +'<div class="mu" style="margin-top:6px">Usá auriculares para que el micrófono no capte la nota de referencia. La medida es una guía: compara el volumen del comienzo con el del resto de cada vocal.</div></div>';
   const q=s=>host.querySelector('[data-a="'+s+'"]'),cv=q("cv"),msg=q("msg"),hist=q("hist"),go=q("go");
   setTimeout(()=>{atkDrawRef(q("refA"),true,cfg.limitPct);atkDrawRef(q("refB"),false,cfg.limitPct)},30);
-  q("note").onclick=()=>{try{tone(midi,1.5)}catch(_){}};
+  q("picknote").onchange=()=>{midi=+q("picknote").value;noteTxt=atkNoteName(midi)};q("note").onclick=()=>{try{tone(midi,1.5)}catch(_){}};
   let ctx=null,stream=null,proc=null,src=null,chunks=[],total=0,state="idle",nf=0,calib=[],blk=[],segs=[],raf=0,sr=44100,bd=.023,onB=-1,lastAbove=-1,cons=0,toneEnd=0,scale=.05,all=null;
-  const win=Math.max(14,cfg.reps*(cfg.durS+1.6)+3);
+  const repsTotal=Math.max(cfg.reps,vowels.length),win=Math.max(14,repsTotal*(cfg.durS+1.6)+3);
   const sizeCv=()=>{const dpr=window.devicePixelRatio||1,W=cv.clientWidth||300,H=cv.clientHeight||190;if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}const c=cv.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);return {c,W,H}};
   const cleanup=()=>{cancelAnimationFrame(raf);try{if(proc){proc.onaudioprocess=null;proc.disconnect()}}catch(_){}try{src&&src.disconnect()}catch(_){}try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(_){}try{ctx&&ctx.close()}catch(_){}proc=src=stream=ctx=null};
   const median=a=>{const s=a.slice().sort((x,y)=>x-y);return s.length?s[Math.floor(s.length/2)]:0};
@@ -4753,7 +4753,7 @@ async function startAttackRun(ex,hostEl,opts){
   const handleBlock=(r,j)=>{
     const thrOn=Math.max(nf*5,.012),thrOff=Math.max(nf*3,.007);
     if(state==="wait"){
-      if(r>thrOn){cons++;if(cons>=2){onB=j-1;lastAbove=j;state="sing";msg.style.color="";msg.textContent="Cantando…"}}else cons=0;
+      if(r>thrOn){cons++;if(cons>=2){onB=j-1;lastAbove=j;V=vowels[segs.length%vowels.length];state="sing";msg.style.color="";msg.textContent="Cantando la "+V+"…"}}else cons=0;
     }else if(state==="sing"){
       if(r>thrOff)lastAbove=j;
       if(j-lastAbove>=10||(j-onB)*bd>cfg.durS+2.2)endSeg(j);
@@ -4767,15 +4767,15 @@ async function startAttackRun(ex,hostEl,opts){
     segs.push(s);onB=-1;cons=0;
     let t;
     if(!res.ok)t="⚠ "+V+i+": la vocal fue muy corta. Sostenela "+String(cfg.durS).replace(".",",")+" segundos.";
-    else if(res.forced)t="⚠ "+V+i+": ataque forzado, el comienzo fue "+res.pct+"% más fuerte que el resto. Soltá un poco de aire antes y dejá crecer el sonido sin empujar.";
+    else if(res.forced)t="⚠ "+V+i+": el comienzo superó la línea punteada.";
     else t="✅ "+V+i+": ataque controlado ("+(res.pct>=0?"+":"")+res.pct+"%).";
     if(res.ok&&res.durS<cfg.durS*.7)t+=" Sostenela un poco más ("+String(cfg.durS).replace(".",",")+" s).";
     msg.style.color=(!res.ok||res.forced)?"#c2410c":"#15803d";
-    if(segs.length>=cfg.reps){finishAll(t);return}
-    msg.textContent=t+"  Silencio y cantá la "+V+" "+(segs.length+1)+" de "+cfg.reps+".";state="wait";
+    if(segs.length>=repsTotal){finishAll(t);return}
+    msg.textContent=t+" Intentá de nuevo. Mantenete a la misma distancia del micrófono y tratá de que el ataque y todo el sonido no queden por encima de la línea punteada. Silencio y seguí con la vocal "+vowels[segs.length%vowels.length]+".";state="wait";
     hist.textContent=histTxt();
   };
-  const histTxt=()=>"Resultados: "+segs.map((s,i)=>V+(i+1)+(!s.res.short?(s.res.forced?" ⚠ +"+s.res.pct+"%":" ✅ "+(s.res.pct>=0?"+":"")+s.res.pct+"%"):" (corta)")).join(" · ");
+  const histTxt=()=>"Resultados: "+segs.map((s,i)=>vowels[i%vowels.length]+(i+1)+(!s.res.short?(s.res.forced?" ⚠ +"+s.res.pct+"%":" ✅ "+(s.res.pct>=0?"+":"")+s.res.pct+"%"):" (corta)")).join(" · ");
   const finishAll=last=>{
     cleanup();state="done";draw();go.disabled=false;go.textContent="🎙 REPETIR";
     const okN=segs.filter(s=>!s.res.forced&&!s.res.short).length;
@@ -4814,9 +4814,9 @@ function attackEditor(host){
   const roster=Object.entries(RO||{});
   const chk=(cls,v,label)=>'<label class="rcl '+cls+'" style="display:flex"><input type="checkbox" value="'+esc(v)+'"> '+esc(label)+'</label>';
   host.innerHTML='<div class="teo-block"><h3>🔊 NUEVO EJERCICIO · VER EL SONIDO</h3>'
-   +'<p class="mu">Suena una nota de referencia dentro del rango vocal del alumno y el alumno canta una vocal varias veces con silencio en el medio. Mientras canta ve el dibujo de su voz; la app compara el volumen del comienzo de cada vocal con el del resto de esa misma vocal y le marca si el ataque fue forzado.</p>'
+   +'<p class="mu">Suena una nota de referencia dentro del rango vocal del alumno y el alumno canta la secuencia de vocales elegida, con silencio entre cada una. Mientras canta ve el dibujo de su voz; la app compara el volumen del comienzo de cada vocal con el del resto de esa misma vocal y le marca si el ataque fue forzado.</p>'
    +'<label>Nombre del ejercicio<input data-k="name" placeholder="Ej: 5 A de 2 segundos sin ataque forzado" style="width:100%"></label>'
-   +'<div class="row" style="margin-top:8px"><label style="flex:2;min-width:180px">Nota de referencia<select data-k="note" style="width:100%">'+atkNoteOptions(ATK_DEFAULTS.note)+'</select></label><label style="flex:1">Vocal<select data-k="vowel">'+["A","E","I","O","U"].map(v=>'<option>'+v+'</option>').join("")+'</select></label></div>'
+   +'<div class="row" style="margin-top:8px"><label style="flex:2;min-width:180px">Nota de referencia<select data-k="note" style="width:100%">'+atkNoteOptions(ATK_DEFAULTS.note)+'</select></label></div><div style="margin-top:8px"><b>Vocales (en el orden seleccionado)</b><div class="row" data-k="vowels">'+["A","E","I","O","U"].map(v=>'<label class="rcl"><input type="checkbox" value="'+v+'" '+(v==="A"?"checked":"")+'>'+v+'</label>').join("")+'</div></div>'
    +'<div class="row" style="margin-top:8px"><label style="flex:1">Cantidad de vocales<input data-k="reps" type="number" min="1" max="10" value="5"></label><label style="flex:1">Duración de cada una (segundos)<input data-k="dur" type="number" min="1" max="6" step="0.5" value="2"></label><label style="flex:1">Tolerancia del comienzo (%)<input data-k="limit" type="number" min="5" max="150" value="30"></label></div>'
    +'<p class="mu">Si la nota elegida queda fuera del rango del alumno, se sube o baja de octava para que entre. La tolerancia es cuánto puede sobresalir el comienzo sobre el resto de la vocal antes de marcarlo como ataque forzado (30% es un valor de arranque: ajustalo probándolo con tu voz).</p>'
    +'<label style="display:block;margin-top:8px">Consigna<textarea data-k="desc" rows="3" style="width:100%"></textarea></label>'
@@ -4825,6 +4825,7 @@ function attackEditor(host){
    +'<details class="teo-block nv-assign" style="margin-top:10px"><summary><b>👥 ¿A QUIÉN LE LLEGA Y DÓNDE SE GUARDA?</b></summary>'
    +'<b style="display:block;margin-top:8px">📁 Categoría</b><div data-k="cat" style="margin:6px 0"></div>'
    +'<b>Niveles</b> <button type="button" data-k="alllv" style="margin-left:6px">Todos</button><div class="row" data-k="lvs" style="margin:6px 0">'+lvNames.map((n,i)=>chk("atk-lv",i+1,(i+1)+" · "+n)).join("")+'</div>'
+   +'<b>Grupos (opcional)</b><div data-k="groups" style="margin:6px 0">'+((getLocalStore().studentGroups||[]).map(g=>chk("atk-gr",g.id,g.name||"Grupo")).join("")||'<span class="mu">Todavía no hay grupos creados.</span>')+'</div>'
    +'<b>Alumnos individuales (opcional)</b><div class="row" style="margin:6px 0"><input type="search" data-k="q" placeholder="🔍 Buscar alumno…" style="flex:1;min-width:140px"></div>'
    +'<div data-k="stus" style="max-height:190px;overflow:auto;border:1px solid var(--bd);border-radius:12px;padding:6px 8px">'+(roster.map(([sid,r])=>chk("atk-st",sid,((r.name||"Alumno")+" "+(r.surname||"")).trim())).join("")||'<span class="mu">Todavía no hay alumnos cargados.</span>')+'</div></details>'
    +'<div class="row" style="margin-top:12px"><button type="button" class="p" data-k="save">💾 GUARDAR EJERCICIO</button><button type="button" data-k="cancel">Cancelar</button></div><div class="mu" data-k="st" style="margin-top:6px"></div></div>';
@@ -4834,17 +4835,18 @@ function attackEditor(host){
   q("alllv").onclick=()=>host.querySelectorAll(".atk-lv input").forEach(c=>c.checked=true);
   q("q").oninput=()=>{const t=q("q").value.trim().toLowerCase();q("stus").querySelectorAll("label").forEach(l=>l.style.display=l.textContent.toLowerCase().includes(t)?"flex":"none")};
   q("cancel").onclick=()=>{host.innerHTML=""};
-  const draft=()=>({id:"draft",k:"attack",n:q("name").value.trim()||"Ver el sonido",d:q("desc").value.trim()||ATK_DESC_DEFAULT,tips:q("tips").value.split("\n").map(t=>t.trim()).filter(Boolean),note:q("note").value,reps:q("reps").value,durS:q("dur").value,vowel:q("vowel").value,limitPct:q("limit").value});
+  const draft=()=>({id:"draft",k:"attack",n:q("name").value.trim()||"Ver el sonido",d:q("desc").value.trim()||ATK_DESC_DEFAULT,tips:q("tips").value.split("\n").map(t=>t.trim()).filter(Boolean),note:q("note").value,reps:q("reps").value,durS:q("dur").value,vowel:(q("vowels").querySelector("input:checked")||{value:"A"}).value,vowels:[...q("vowels").querySelectorAll("input:checked")].map(x=>x.value),limitPct:q("limit").value});
   q("hear").onclick=async()=>{const ok=await atkPrepRange(),d=draft();let m;if(ok)m=atkPickNote(atkCfg(d));else{m=d.note&&d.note!=="auto"?noteToMidi(d.note):60;if(m==null)m=60}try{tone(m,1.5)}catch(_){}q("st").textContent="Suena "+atkNoteName(m)+(ok?" (dentro de tu rango)":" (no tenés rango cargado: suena la nota tal cual)");};
   q("try").onclick=()=>{const pv=q("preview");startAttackRun(draft(),pv,{preview:true});pv.scrollIntoView({behavior:"smooth",block:"start"})};
   q("save").onclick=()=>{
     const st0=q("st"),name=q("name").value.trim();
     if(!name){st0.textContent="Escribí el nombre del ejercicio.";return}
-    const lvs=[...host.querySelectorAll(".atk-lv input:checked")].map(c=>+c.value),sids=[...host.querySelectorAll(".atk-st input:checked")].map(c=>c.value);
+    const lvs=[...host.querySelectorAll(".atk-lv input:checked")].map(c=>+c.value),sids0=[...host.querySelectorAll(".atk-st input:checked")].map(c=>c.value),gids=[...host.querySelectorAll(".atk-gr input:checked")].map(c=>c.value),stNow=getLocalStore(),gStudents=gids.flatMap(gid=>(stNow.studentGroups||[]).find(g=>String(g.id)===String(gid))?.students||[]),sids=[...new Set([...sids0,...gStudents].map(String))];
+    sids.forEach(sid=>{const rr=(RO||{})[sid];if(rr){const lv=(rr.lv||0)+1;if(!lvs.includes(lv))lvs.push(lv)}});
     if(!lvs.length){st0.textContent="Abrí “¿A quién le llega y dónde se guarda?” y elegí al menos un nivel.";host.querySelector("details.nv-assign").open=true;return}
     const cat=(cp.get()||"ATAQUES").trim(),d=draft(),cfg=atkCfg(d);
     exEnsureCat(cat);
-    const base=Date.now(),made=lvs.map((lv,i)=>({id:"atk_"+base+"_"+i,cat,lv,k:"attack",n:name,d:d.d,tips:d.tips,note:d.note,reps:cfg.reps,durS:cfg.durS,vowel:cfg.vowel,limitPct:cfg.limitPct}));
+    const base=Date.now(),made=lvs.map((lv,i)=>({id:"atk_"+base+"_"+i,cat,lv,k:"attack",n:name,d:d.d,tips:d.tips,note:d.note,reps:cfg.reps,durS:cfg.durS,vowel:cfg.vowel,vowels:cfg.vowels,limitPct:cfg.limitPct}));
     const st=getLocalStore();st.customExercises=(st.customExercises||[]).concat(made);st.roster=st.roster||RO;
     const touched=[];
     sids.forEach(sid=>{const r=st.roster[sid];if(!r)return;if(!Array.isArray(r.customExercises))r.customExercises=ALL().filter(x=>x.lv<=((r.lv||0)+1)).map(x=>x.id);const L=(r.lv||0)+1,pick=made.find(m=>m.lv===L)||made[0];if(!r.customExercises.includes(pick.id))r.customExercises.push(pick.id);touched.push(sid)});
@@ -4853,7 +4855,7 @@ function attackEditor(host){
     try{exCloudPushRoster(touched)}catch(_){}
     try{renderExall()}catch(_){}
     toast("Ejercicio guardado en “"+cat+"” ✅ Lo ves en la pestaña EJERCICIOS.",6000);
-    host.innerHTML='<div class="mu" style="margin:8px 0">✅ Guardado “'+esc(name)+'” en la categoría “'+esc(cat)+'”'+(sids.length?' · asignado también a '+sids.length+' alumno(s)':'')+'. Ya lo ves en la pestaña EJERCICIOS.</div>';
+    host.innerHTML='<div class="mu" style="margin:8px 0">✅ Guardado “'+esc(name)+'” en la categoría “'+esc(cat)+'”'+(sids.length?' · asignado a '+sids.length+' alumno(s)'+(gids.length?' de '+gids.length+' grupo(s)':''):'')+'. Ya lo ves en la pestaña EJERCICIOS.</div>';
   };
 }
 /*ATK-END*/
@@ -7387,7 +7389,7 @@ function openProExerciseEditor(s){
       <div class="row"><button type="button" id="pexe-addrow">＋ Agregar nota</button><button type="button" id="pexe-visual" class="p">🎹 Abrir en el editor visual (como NUEVA VOC)</button></div></div>`:""}
     ${s.k==="relax"?`<div class="card" id="pexe-rcard" style="background:#fff;margin-top:8px;padding:10px"><b>🧘 PASOS DE LA RUTINA (lo que se ve en el video)</b><p class="mu">Cada paso tiene una <b>imagen ilustrativa</b> (la subís vos) y el <b>texto</b> que dice. Podés agregar, quitar y reordenar los pasos. Si un paso no tiene imagen, se muestra el muñeco. Tocá “Guardar cambios” al terminar.</p><div id="pexe-rsteps"></div><div class="row"><button type="button" class="p" id="pexe-radd">＋ Agregar paso</button></div></div>`:""}
     ${s.k==="relax"?`<div class="card" style="background:#fff;margin-top:8px;padding:10px"><b>🎵 Música de la radio</b><p class="mu">Subí canciones por género: cuando el alumno elige ese género, suenan estas (si no hay, suena la música instrumental de la app). Hasta 12 MB cada una. Con la nube activada las escuchan todos los alumnos. <b>Los alumnos ven solo el género y el número</b> (por ejemplo LO-FI 01, LO-FI 02), nunca el nombre de la canción.</p><div id="rad-mount"></div></div>`:""}
-    ${s.k==="attack"?(()=>{const c=atkCfg(s);return `<div class="card" style="background:#fff;margin-top:8px;padding:10px"><b>🔊 Parámetros de “Ver el sonido”</b><div class="row" style="margin-top:6px"><label style="flex:2;min-width:180px">Nota de referencia<select id="pexe-note" style="width:100%">${atkNoteOptions(c.note)}</select></label><label style="flex:1">Vocal<select id="pexe-vowel">${["A","E","I","O","U"].map(v=>`<option${v===c.vowel?" selected":""}>${v}</option>`).join("")}</select></label></div><div class="row" style="margin-top:6px"><label style="flex:1">Cantidad de vocales<input type="number" id="pexe-reps" min="1" max="10" value="${c.reps}"></label><label style="flex:1">Duración de cada una (s)<input type="number" id="pexe-dur" min="1" max="6" step="0.5" value="${c.durS}"></label><label style="flex:1">Tolerancia del comienzo (%)<input type="number" id="pexe-limit" min="5" max="150" value="${c.limitPct}"></label></div><label style="display:block;margin-top:6px">Consignas para que el ataque no sea forzado (una por línea)<textarea id="pexe-tips" rows="4" style="width:100%">${esc(c.tips.join("\n"))}</textarea></label><p class="mu">La nota se adapta al rango vocal de cada alumno. La tolerancia es cuánto puede sobresalir el comienzo sobre el resto de la vocal antes de marcarlo como forzado.</p></div>`})():""}
+    ${s.k==="attack"?(()=>{const c=atkCfg(s);return `<div class="card" style="background:#fff;margin-top:8px;padding:10px"><b>🔊 Parámetros de “Ver el sonido”</b><div class="row" style="margin-top:6px"><label style="flex:2;min-width:180px">Nota de referencia<select id="pexe-note" style="width:100%">${atkNoteOptions(c.note)}</select></label><label style="flex:1">Vocales (separadas por coma)<input id="pexe-vowel" value="${esc((c.vowels||[c.vowel]).join(", "))}"></label></div><div class="row" style="margin-top:6px"><label style="flex:1">Cantidad de vocales<input type="number" id="pexe-reps" min="1" max="10" value="${c.reps}"></label><label style="flex:1">Duración de cada una (s)<input type="number" id="pexe-dur" min="1" max="6" step="0.5" value="${c.durS}"></label><label style="flex:1">Tolerancia del comienzo (%)<input type="number" id="pexe-limit" min="5" max="150" value="${c.limitPct}"></label></div><label style="display:block;margin-top:6px">Consignas para que el ataque no sea forzado (una por línea)<textarea id="pexe-tips" rows="4" style="width:100%">${esc(c.tips.join("\n"))}</textarea></label><p class="mu">La nota se adapta al rango vocal de cada alumno. La tolerancia es cuánto puede sobresalir el comienzo sobre el resto de la vocal antes de marcarlo como forzado.</p></div>`})():""}
     <div class="row" style="margin-top:8px">
       <button class="p" id="pexe-save-desc">💾 Guardar cambios</button>
       <button id="pexe-rec-sample">🎙 GRABAR MUESTRA</button>

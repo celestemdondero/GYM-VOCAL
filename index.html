@@ -7451,12 +7451,15 @@ function openAssignExerciseModal(s){
 function openProExerciseEditor(s){
   const body = $("#exall-body");
   if(!body) return;
+  /* si se venía del buscador, el área del editor estaba oculta */
+  body.style.display="";const _res=$("#exall-search-res");if(_res)_res.innerHTML="";
+  if(s.k==="harmonyVideo"&&window.hvEdit){PRO_OPEN_EX_ID=null;goTab("nuev");setTimeout(()=>window.hvEdit(s),220);return}
   if(s.k==="voc"){
     const ex=Object.assign({},s);
     PRO_OPEN_EX_ID=null;
     window.__gymVisualEditReturn=true;
     goTab("nuev");
-    setTimeout(()=>{if(window.cvmEdit)window.cvmEdit(ex)},220);
+    setTimeout(()=>{if(window.cvmEdit)window.cvmEdit(ex);let p=document.getElementById('cvm');while(p){if(p.tagName==='DETAILS')p.open=true;p=p.parentElement}},220);
     return;
   }
   const samples = getProSamplesStore();
@@ -15260,6 +15263,7 @@ function mountTeacher(){
   <div class="row" style="align-items:end"><label style="flex:2">O pegar link de YouTube, TikTok o Instagram<input type="url" id="hv-link" placeholder="https://..."></label><label style="flex:1">Formato del link<select id="hv-fmt"><option value="">Automático</option><option value="v">Vertical</option><option value="h">Horizontal</option><option value="c">Cuadrado</option></select></label><button type="button" class="p" id="hv-load">CARGAR VIDEO</button></div>
   <div class="hv" id="hv-player"></div>
   <label>Nombre del ejercicio<input type="text" id="hv-name"></label>
+  <label>Consigna<textarea id="hv-desc" rows="3" placeholder="Armonizá cantando junto al video. Usá auriculares."></textarea></label>
   <details class="nv-assign"><summary>👥 ¿A QUIÉN LE LLEGA Y DÓNDE SE GUARDA?</summary><div id="hv-assign"></div>
   <label>Subcategoría (existente o nueva)<input type="text" id="hv-sub" list="hv-subs"><datalist id="hv-subs"></datalist></label></details>
   <button type="button" class="p" id="hv-save">💾 GUARDAR EJERCICIO</button><div class="mu" id="hv-sst"></div>`;
@@ -15274,13 +15278,34 @@ function mountTeacher(){
     E('hv-subs').innerHTML=[...new Set(Object.values(S.exerciseSubcategories||{}).flat())].map(x=>`<option value="${h(x)}">`).join('');
     E('hv-newcat').onclick=()=>{const n=(prompt('Nombre de la nueva categoría:')||'').trim().toUpperCase();if(!n)return;extra.push(n);const S2=getLocalStore();S2.exerciseCategories=[...new Set([...(S2.exerciseCategories||[]),n])];setLocalStore(S2);assign({lv:checked('lv'),cat:[...checked('cat'),n],stu:checked('stu'),grp:checked('grp')})};
   }
-  const saved=()=>(getLocalStore().exercises||[]).filter(x=>x.k==='harmonyVideo'&&x.hv);
-  function listOld(){E('hv-old').innerHTML='<option value="">— Nuevo ejercicio —</option>'+[...new Map(saved().map(x=>[x.hvGroup,x])).values()].map(x=>`<option value="${h(x.hvGroup)}">${h(x.name)}</option>`).join('')}
-  E('hv-old').onchange=()=>{
-    const all=saved().filter(x=>x.hvGroup===E('hv-old').value),x=all[0];editing=x?.hvGroup||null;file=null;E('hv-file').value='';
-    const d=x?JSON.parse(JSON.stringify(x.hv)):{url:'',link:'',fmt:'',notes:[]};Object.assign(pl.data,d);
-    E('hv-link').value=d.link;E('hv-fmt').value=d.fmt;E('hv-name').value=x?.name||'';E('hv-sub').value=x?.harmonySubcat||'';
-    assign({lv:x?.hvAud.lv||[],cat:x?.hvAud.cat||[],stu:x?.hvAud.stu||[],grp:x?.hvAud.grp||[]});pl.load();
+  const keyOf=e=>e.hvGroup||[e.name||e.n,e.harmonyVideoUrl,e.harmonyVideoLink].join('|');
+  /* cada entrada con los datos que hoy se ven (nombre, categoría, nivel y consigna ya editados) */
+  const saved=()=>{const now=new Map(ALL().map(x=>[x.id,x]));return(getLocalStore().exercises||[]).filter(e=>e.k==='harmonyVideo'&&now.has('x'+e.id)).map(e=>({raw:e,key:keyOf(e),v:now.get('x'+e.id)}))};
+  function listOld(){E('hv-old').innerHTML='<option value="">— Nuevo ejercicio —</option>'+[...new Map(saved().map(x=>[x.key,x])).values()].map(x=>`<option value="${h(x.key)}">${h(x.v.n)}</option>`).join('')}
+  /* ejercicios armados con la versión anterior: se pasan a notas sobre el video */
+  function dataOf(v){
+    if(v.hv)return JSON.parse(JSON.stringify(v.hv));
+    const beat=(+v.tp||600)/1000;let at=Math.max(0,+v.harmonyMelodyOffset||0);
+    const seq=Array.isArray(v.scoreSeq)&&v.scoreSeq.length?v.scoreSeq:(v.sm||[]).map((x,i)=>({s:x,d:v.dv?.[i]||1,t:v.lb?.[i]||''}));
+    const notes=[];seq.forEach(n=>{const d=(+n.d||1)*beat;if(!n.r)notes.push({s:at,d,m:60+(+n.s||0),t:n.t||''});at+=d});
+    return{url:v.harmonyVideoUrl||'',link:v.harmonyVideoLink||'',fmt:'',notes};
+  }
+  let oldName='';
+  function open(key,fallback){
+    const all=saved().filter(x=>x.key===key),x=all[0],v=x?.v||fallback,prev=x?.raw.hvAud||{};
+    editing=x?key:null;oldName=v?.n||'';file=null;E('hv-file').value='';
+    const d=v?dataOf(v):{url:'',link:'',fmt:'',notes:[]};Object.assign(pl.data,d);
+    E('hv-link').value=d.link||'';E('hv-fmt').value=d.fmt||'';E('hv-name').value=v?.n||'';E('hv-desc').value=v?.d||'';E('hv-sub').value=v?subOf(v):'';
+    const items=all.length?all.map(a=>a.v):v?[v]:[],cats=[...new Set(items.map(i=>i.cat))];extra.push(...cats);
+    assign({lv:[...new Set(items.map(i=>+i.lv||1))],cat:cats,stu:prev.stu||[],grp:prev.grp||[]});pl.load();
+    E('hv-save').textContent=v?'💾 GUARDAR CAMBIOS':'💾 GUARDAR EJERCICIO';say('');
+  }
+  E('hv-old').onchange=()=>open(E('hv-old').value);
+  window.hvEdit=ex=>{
+    let p=E('hv-player');while(p){if(p.tagName==='DETAILS')p.open=true;p=p.parentElement}
+    listOld();const list=saved(),m=list.find(x=>x.v.id===ex.id)||list.find(x=>x.v.n===ex.n);
+    E('hv-old').value=m?m.key:'';open(m?m.key:null,ex);
+    E('hv-name').scrollIntoView({behavior:'smooth',block:'center'});
   };
   E('hv-file').onchange=()=>{file=E('hv-file').files[0]||null;if(!file)return;Object.assign(pl.data,{url:URL.createObjectURL(file),link:''});E('hv-link').value='';pl.load()};
   E('hv-load').onclick=()=>{file=null;E('hv-file').value='';Object.assign(pl.data,{url:'',link:E('hv-link').value.trim(),fmt:E('hv-fmt').value});pl.load()};
@@ -15296,14 +15321,19 @@ function mountTeacher(){
     try{
       if(file){if(!FB_STORAGE)throw new Error('Firebase Storage no está disponible.');say('Subiendo video…');const snap=await FB_STORAGE.ref().child('harmony-videos/'+Date.now()+'_'+file.name.replace(/[^\w.-]/g,'_')).put(file,{contentType:file.type||'video/mp4'});d.url=await snap.ref.getDownloadURL();file=null;pl.load()}
       const group=editing||'hv'+Date.now(),base=Date.now(),sub=E('hv-sub').value.trim(),notes=[...d.notes].sort((a,b)=>a.s-b.s),name=E('hv-name').value.trim()||'Armonizar con video',min=Math.min(...notes.map(n=>n.m));
-      let k=0;const entries=[];
-      levels.forEach(lv=>aud.cat.forEach(cat=>entries.push({id:'vc'+base+'_'+(k++),name,cat,lv,k:'harmonyVideo',hvGroup:group,hvAud:aud,harmonySubcat:sub,hv:{url:d.url,link:d.link,fmt:d.fmt,notes},offsets:notes.map(n=>n.m-min),desc:'Armonizá cantando junto al video. Usá auriculares.'})));
-      const S=getLocalStore();S.exercises=(S.exercises||[]).filter(x=>x.hvGroup!==group).concat(entries);S.roster=S.roster||RO;
+      let k=0;const entries=[],desc=E('hv-desc').value.trim()||'Armonizá cantando junto al video. Usá auriculares.';
+      const before=editing?saved().filter(x=>x.key===editing):[],used=new Set();
+      const keepId=(lv,cat)=>{const m=before.find(x=>!used.has(x.raw.id)&&(+x.v.lv||1)===+lv&&x.v.cat===cat);if(!m)return null;used.add(m.raw.id);return m.raw.id};
+      levels.forEach(lv=>aud.cat.forEach(cat=>entries.push({id:keepId(lv,cat)||'vc'+base+'_'+(k++),name,cat,lv,k:'harmonyVideo',hvGroup:group,hvAud:aud,harmonySubcat:sub,hv:{url:d.url,link:d.link,fmt:d.fmt,notes},offsets:notes.map(n=>n.m-min),desc})));
+      const S=getLocalStore();S.exercises=(S.exercises||[]).filter(x=>!(x.k==='harmonyVideo'&&(keyOf(x)===group||keyOf(x)===editing))).concat(entries);S.roster=S.roster||RO;
+      entries.forEach(x=>{const id='x'+x.id;if(S.exOvr)delete S.exOvr[id];delete OVR[id];if(S.exSubcat)delete S.exSubcat[id]});
+      /* copias hechas con «asignar»: reciben los mismos cambios */
+      if(editing)(S.customExercises||[]).forEach(c=>{if(c.k==='harmonyVideo'&&c.n===oldName){Object.assign(c,{n:name,d:desc,hv:entries[0].hv,harmonySubcat:sub});if(S.exOvr)delete S.exOvr[c.id];delete OVR[c.id];if(S.exSubcat)delete S.exSubcat[c.id]}});
       if(sub){S.exerciseSubcategories=S.exerciseSubcategories||{};aud.cat.forEach(c=>S.exerciseSubcategories[c]=[...new Set([...(S.exerciseSubcategories[c]||[]),sub])])}
       const touched=[...students];
-      students.forEach(i=>{const r=S.roster[i];if(!r)return;if(!Array.isArray(r.customExercises))r.customExercises=ALL().filter(x=>x.lv<=((r.lv||0)+1)).map(x=>x.id);entries.forEach(x=>r.customExercises.push('x'+x.id))});
+      students.forEach(i=>{const r=S.roster[i];if(!r)return;if(!Array.isArray(r.customExercises))r.customExercises=ALL().filter(x=>x.lv<=((r.lv||0)+1)).map(x=>x.id);entries.forEach(x=>{if(!r.customExercises.includes('x'+x.id))r.customExercises.push('x'+x.id)})});
       if(aud.lv.length)entries.forEach(x=>exAssignToLevelStudents(['x'+x.id],x.lv,S).forEach(i=>touched.push(i)));
-      setLocalStore(S);EX=S.exercises;RO=S.roster;editing=group;
+      setLocalStore(S);EX=S.exercises;RO=S.roster;CUSTOM_EX=S.customExercises||CUSTOM_EX;editing=group;oldName=name;
       try{exCloudPushRoster(touched)}catch(_){}try{renderExall()}catch(_){}
       listOld();E('hv-old').value=group;say('✅ Guardado. Ya aparece en 🎤 Ejercicios.');
     }catch(e){say('No se guardó: '+(e.message||'error al subir el video')+' Revisá la conexión y probá de nuevo.')}

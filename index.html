@@ -15115,7 +15115,7 @@ function player(root,data,edit){
   <canvas></canvas><input type="range" class="hv-scroll" min="0" step=".1" value="0" aria-label="Recorrer el tiempo">
   <div class="hv-vol"><label>🎬 Video <b></b><input type="range" data-v="video" min="0" max="1" step=".01" value=".8"></label><label>🎵 Notas guía <b></b><input type="range" data-v="guide" min="0" max="1" step=".01" value=".4"></label></div>
   <div class="row"><button type="button" data-a="up">▲ Ver más agudo</button><button type="button" data-a="down">▼ Ver más grave</button><button type="button" data-a="zin">🔍＋</button><button type="button" data-a="zout">🔍－</button></div>
-  ${edit?`<div class="row"><button type="button" class="p" data-a="detect">🪄 DETECTAR MELODÍA DEL VIDEO</button></div>
+  ${edit?`<div class="row"><button type="button" class="p" data-a="detect">🪄 DETECTAR MELODÍA DEL VIDEO</button></div><div class="hv-det" role="status" style="font-weight:800;margin:6px 0"></div>
   <p class="mu">Tocá la grilla para crear una nota; arrastrá su borde derecho para alargarla. Para elegir varias: Shift (o Ctrl) + clic, o activá «Elegir varias» y tocá notas o dibujá un recuadro. Arrastrando una se mueven todas. Las flechas ↑ ↓ del teclado cambian el tono y ← → el tiempo.</p>
   <div class="row"><button type="button" data-a="multi">☐ Elegir varias</button><button type="button" data-a="all">Elegir todas</button><button type="button" data-a="tup">⬆ Subir tono</button><button type="button" data-a="tdown">⬇ Bajar tono</button></div>
   <label>Letra / palabra / sílaba de la nota elegida<input type="text" class="hv-text" maxlength="40"></label>
@@ -15123,7 +15123,7 @@ function player(root,data,edit){
   <div class="mu hv-st" style="font-weight:800"></div>`;
   const q=s=>root.querySelector(s),frame=q('.hv-frame'),cv=q('canvas'),g=cv.getContext('2d'),scroll=q('.hv-scroll'),st=q('.hv-st'),info=q('.hv-info');
   let video=null,iframe=null,kind='',ext={t:0,at:0,on:false,dur:0},manual={t:0,at:0,on:false};
-  let multi=false,boxSel=null,drag=null,busy=false,view=0,pps=70,lo=48,last=0,raf=0,mic=null,ac=null,an=null,trace=[],hit=0,tot=0,undo=[];
+  let multi=false,boxSel=null,drag=null,busy=false,srcFile=null,view=0,pps=70,lo=48,last=0,raf=0,mic=null,ac=null,an=null,trace=[],hit=0,tot=0,undo=[];
   const picked=new Set(),N=()=>data.notes,vol=k=>+q(`[data-v=${k}]`).value;
   if(N().length)lo=Math.max(24,Math.min(...N().map(n=>n.m))-6);
   /* Las notas guía pasan por una ganancia propia: el control actúa al instante, incluso sobre la nota que suena */
@@ -15253,27 +15253,53 @@ function player(root,data,edit){
     if(a==='early'||a==='late'){keep();N().forEach(x=>x.s=Math.max(0,x.s+(a==='late'?.1:-.1)))}
     if(a==='detect')detect();
   }
+  async function listen(url,say){
+    const c=A();await c.resume();const v=document.createElement('video');v.playsInline=true;v.preload='auto';if(!url.startsWith('blob:'))v.crossOrigin='anonymous';v.src=url;
+    const src=c.createMediaElementSource(v),an2=c.createAnalyser();an2.fftSize=2048;src.connect(an2);
+    const mute=c.createGain();mute.gain.value=0;an2.connect(mute);mute.connect(c.destination);
+    await v.play();const F=[],b=new Float32Array(an2.fftSize);
+    await new Promise((ok,no)=>{const id=setInterval(()=>{
+      if(v.error){clearInterval(id);return no(v.error)}
+      an2.getFloatTimeDomainData(b);let e=0;for(const z of b)e+=z*z;
+      const f=Math.sqrt(e/b.length)>.006?detectPitch(b,c.sampleRate):0,i=Math.max(0,Math.round((v.currentTime-.02)/.02)),m=f>0?69+12*Math.log2(f/440):null;
+      for(let j=F.length;j<i;j++)F[j]=i-F.length<6?m:null;F[i]=m;
+      say('🪄 Escuchando el video… '+Math.round(v.currentTime/(v.duration||1)*100)+'% (no cierres esta pantalla)');
+      if(v.ended){clearInterval(id);ok()}
+    },20)});
+    src.disconnect();return Array.from(F,z=>z??null);
+  }
   /* Detección automática de la melodía a partir del audio del video */
   async function detect(){
-    if(busy)return;const url=data.url,say=t=>info.textContent=t;
+    if(busy)return;const url=data.url,say=t=>{const el=q('.hv-det');(el||info).textContent=t};
     if(!url)return say('La detección automática funciona con un video adjuntado como archivo, no con links.');
     if(N().length&&!confirm('Las notas que hay se van a reemplazar por las detectadas. ¿Seguir?'))return;
     busy=true;say('🪄 Leyendo el audio…');
     try{
-      const SR=16000,oc=new(window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,SR);
-      const ab=await oc.decodeAudioData(await(await fetch(url)).arrayBuffer());
-      const x=new Float32Array(ab.length);for(let c=0;c<ab.numberOfChannels;c++){const d=ab.getChannelData(c);for(let i=0;i<x.length;i++)x[i]+=d[i]/ab.numberOfChannels}
-      const sr=ab.sampleRate,W0=Math.round(sr*.05),TMAX=Math.round(sr/70),TMIN=Math.round(sr/1000),hop=Math.round(sr*.02),F=[],cm=new Float32Array(TMAX+1);
-      for(let p=0,k=0;p+W0+TMAX<x.length;p+=hop,k++){
-        if(k%150===0){say('🪄 Detectando melodía… '+Math.round(p/x.length*100)+'%');await new Promise(r=>setTimeout(r))}
-        let e=0;for(let i=0;i<W0;i++)e+=x[p+i]*x[p+i];
-        if(Math.sqrt(e/W0)<.012){F.push(null);continue}
-        let sum=0,best=0;cm[0]=1;
-        for(let t=1;t<=TMAX;t++){let d=0;for(let i=0;i<W0;i++){const v=x[p+i]-x[p+i+t];d+=v*v}sum+=d;cm[t]=sum?d*t/sum:1}
-        for(let t=TMIN;t<TMAX;t++)if(cm[t]<.2){while(t+1<TMAX&&cm[t+1]<cm[t])t++;best=t;break}
-        if(!best){F.push(null);continue}
-        const y0=cm[best-1],y1=cm[best],y2=cm[best+1],den=y0-2*y1+y2,tau=best+(den?(y0-y2)/(2*den):0);
-        F.push(69+12*Math.log2(sr/tau/440));
+      let F,hop,W0,sr,buf=null,dec=null;
+      /* 1) el archivo recién elegido; 2) si no, el video guardado en la nube */
+      try{buf=srcFile?await srcFile.arrayBuffer():await(await fetch(url)).arrayBuffer()}
+      catch(_){return say('No pude descargar el video guardado. Volvé a elegir el archivo en «Adjuntar video» y tocá este botón de nuevo (tus notas no se borran hasta que confirmes).')}
+      try{const oc=new(window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,44100);dec=await new Promise((ok,no)=>{const r=oc.decodeAudioData(buf,ok,no);r?.catch?.(no)})}catch(_){}
+      if(dec){
+        const k=Math.max(1,Math.round(dec.sampleRate/14700)),x=new Float32Array(Math.floor(dec.length/k));
+        for(let c=0;c<dec.numberOfChannels;c++){const d=dec.getChannelData(c);for(let i=0;i<x.length;i++){let v=0;for(let j=0;j<k;j++)v+=d[i*k+j];x[i]+=v/k/dec.numberOfChannels}}
+        sr=dec.sampleRate/k;W0=Math.round(sr*.05);hop=Math.round(sr*.02);F=[];
+        const TMAX=Math.round(sr/70),TMIN=Math.round(sr/1000),cm=new Float32Array(TMAX+1);
+        for(let p=0,n=0;p+W0+TMAX<x.length;p+=hop,n++){
+          if(n%150===0){say('🪄 Detectando melodía… '+Math.round(p/x.length*100)+'%');await new Promise(r=>setTimeout(r))}
+          let e=0;for(let i=0;i<W0;i++)e+=x[p+i]*x[p+i];
+          if(Math.sqrt(e/W0)<.006){F.push(null);continue}
+          let sum=0,best=0,low=TMIN;cm[0]=1;
+          for(let t=1;t<=TMAX;t++){let d=0;for(let i=0;i<W0;i++){const v=x[p+i]-x[p+i+t];d+=v*v}sum+=d;cm[t]=sum?d*t/sum:1}
+          for(let t=TMIN;t<TMAX;t++){if(cm[t]<cm[low])low=t;if(cm[t]<.2){while(t+1<TMAX&&cm[t+1]<cm[t])t++;best=t;break}}
+          if(!best&&cm[low]<.4)best=low;
+          if(!best){F.push(null);continue}
+          const y0=cm[best-1],y1=cm[best],y2=cm[best+1],den=y0-2*y1+y2,tau=best+(den?(y0-y2)/(2*den):0);
+          F.push(69+12*Math.log2(sr/tau/440));
+        }
+      }else{
+        /* El navegador no puede abrir el audio de una sola vez: se escucha el video entero (sin sonar) */
+        F=await listen(url,say);sr=1000;hop=20;W0=0;
       }
       const sm=F.map((v,i)=>{if(v==null)return null;const w=F.slice(Math.max(0,i-3),i+4).filter(z=>z!=null).sort((a,b)=>a-b);return w[w.length>>1]});
       const notes=[];let cur=null;
@@ -15284,7 +15310,7 @@ function player(root,data,edit){
       keep();data.notes=notes;picked.clear();showText();
       lo=Math.max(24,Math.min(72,Math.min(...notes.map(n=>n.m))-4));view=Math.max(0,notes[0].s-1);scroll.max=length();scroll.value=view;
       say('🪄 Detecté '+notes.length+' notas. Revisalas y corregí lo que haga falta antes de guardar.');
-    }catch(e){console.error(e);say('No pude leer el audio de este video. Adjuntá el archivo de nuevo (MP4 es el más seguro) y probá otra vez.')}
+    }catch(e){console.error(e);say('No pude leer el audio de este video ('+(e?.name||'error')+'). Probá tocar el botón otra vez o convertirlo a MP4.')}
     finally{busy=false}
   }
   root.onclick=e=>{const a=e.target.dataset?.a;if(!a)return;
@@ -15320,7 +15346,7 @@ function player(root,data,edit){
     cv.onpointerup=cv.onpointercancel=()=>{drag=null;boxSel=null};
   }
   load();applyVol();loop();
-  return{load,pause,detect,get data(){return data},stop(){pause();micOff()}};
+  return{load,pause,detect,setFile:f=>{srcFile=f;const el=q('.hv-det');if(el)el.textContent=''},get data(){return data},stop(){pause();micOff()}};
 }
 
 /* ---- Alumno ---- */
@@ -15371,7 +15397,7 @@ function mountTeacher(){
   let oldName='';
   function open(key,fallback){
     const all=saved().filter(x=>x.key===key),x=all[0],v=x?.v||fallback,prev=x?.raw.hvAud||{};
-    editing=x?key:null;oldName=v?.n||'';file=null;E('hv-file').value='';
+    editing=x?key:null;oldName=v?.n||'';file=null;E('hv-file').value='';pl.setFile(null);
     const d=v?dataOf(v):{url:'',link:'',fmt:'',notes:[]};Object.assign(pl.data,d);
     E('hv-link').value=d.link||'';E('hv-fmt').value=d.fmt||'';E('hv-name').value=v?.n||'';E('hv-desc').value=v?.d||'';E('hv-sub').value=v?subOf(v):'';
     const items=all.length?all.map(a=>a.v):v?[v]:[],cats=[...new Set(items.map(i=>i.cat))];extra.push(...cats);
@@ -15385,8 +15411,8 @@ function mountTeacher(){
     E('hv-old').value=m?m.key:'';open(m?m.key:null,ex);
     E('hv-name').scrollIntoView({behavior:'smooth',block:'center'});
   };
-  E('hv-file').onchange=()=>{file=E('hv-file').files[0]||null;if(!file)return;Object.assign(pl.data,{url:URL.createObjectURL(file),link:''});E('hv-link').value='';pl.load();if(!pl.data.notes.length)pl.detect()};
-  E('hv-load').onclick=()=>{file=null;E('hv-file').value='';Object.assign(pl.data,{url:'',link:E('hv-link').value.trim(),fmt:E('hv-fmt').value});pl.load()};
+  E('hv-file').onchange=()=>{file=E('hv-file').files[0]||null;if(!file)return;Object.assign(pl.data,{url:URL.createObjectURL(file),link:''});E('hv-link').value='';pl.load();pl.setFile(file);if(!pl.data.notes.length)pl.detect()};
+  E('hv-load').onclick=()=>{pl.setFile(null);file=null;E('hv-file').value='';Object.assign(pl.data,{url:'',link:E('hv-link').value.trim(),fmt:E('hv-fmt').value});pl.load()};
   E('hv-fmt').onchange=()=>{pl.data.fmt=E('hv-fmt').value;pl.load()};
   E('hv-save').onclick=async()=>{
     const d=pl.data,aud={lv:checked('lv').map(Number),cat:checked('cat'),stu:checked('stu'),grp:checked('grp')},S0=getLocalStore();

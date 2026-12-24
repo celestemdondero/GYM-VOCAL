@@ -455,6 +455,12 @@ window.addEventListener('load', function(){
   }
 });
 </script>
+<style>
+/* subcategorías: más chicas, turquesa y corridas hacia adentro */
+details.subcat{margin:6px 0 6px 14px!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+details.subcat>summary{font-size:.88em!important;padding:7px 12px!important;min-height:0!important;background:#0f766e!important;color:#fff!important;border:1px solid #0f766e!important;border-radius:10px!important;cursor:pointer}
+details.subcat>summary .mu{color:#d1faf5!important}
+</style>
 </head>
 <body>
 
@@ -6523,7 +6529,7 @@ function addBySubcat(target,items,draw){
   items.forEach(x=>{const n=subOf(x);if(!n){loose.push(x);return}const k=n.toLocaleUpperCase("es");if(!groups.has(k))groups.set(k,{n,list:[]});groups.get(k).list.push(x)});
   draw(target,loose);
   groups.forEach(g=>{
-    const d=document.createElement("details");d.innerHTML=`<summary>📂 ${esc(g.n)} <span class="mu">(${g.list.length})</span></summary>`;
+    const d=document.createElement("details");d.className="subcat";d.innerHTML=`<summary>📂 ${esc(g.n)} <span class="mu">(${g.list.length})</span></summary>`;
     const b=document.createElement("div");b.style.padding="8px 4px";draw(b,g.list);d.append(b);target.append(d);
   });
 }

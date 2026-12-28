@@ -7334,7 +7334,8 @@ function openAssignExerciseModal(s){
       <div class="mu">Niveles</div>
       <div class="row" style="margin:4px 0 8px">${LV.map((lnm, idx) => `<label class="rcl"><input type="checkbox" class="pa-m-lv" value="${idx+1}"> ${idx+1} · ${esc(lnm)}</label>`).join("")}</div>
       <div class="mu">Alumnos</div>
-      <div class="row" style="margin:4px 0"><input type="search" id="pa-m-q" placeholder="🔍 Buscar alumno…" style="flex:1;min-width:120px"><button type="button" id="pa-m-all">Todos</button><button type="button" id="pa-m-none">Ninguno</button></div>
+      <label class="rcl" style="display:flex;margin:6px 0"><input type="checkbox" id="pa-m-everyone"> <b>Todos los alumnos, incluidos los que se incorporen en el futuro</b></label>
+      <div class="row" style="margin:4px 0"><input type="search" id="pa-m-q" placeholder="🔍 Buscar alumno…" style="flex:1;min-width:120px"><button type="button" id="pa-m-all">Seleccionar alumnos actuales</button><button type="button" id="pa-m-none">Ninguno</button></div>
       <div id="pa-m-stus" style="max-height:190px;overflow:auto;border:1px solid var(--bd);border-radius:12px;padding:6px 8px;margin-bottom:8px">${Object.entries(RO).map(([sid, sv]) => `<label class="rcl pa-m-row" data-q="${esc(((sv.name||"")+" "+(sv.surname||"")).toLowerCase())}" style="display:flex;margin:3px 0"><input type="checkbox" class="pa-m-stu" value="${esc(sid)}"> ${esc((sv.name||"Alumno") + " " + (sv.surname||""))} <span class="mu">· ${esc(LV[sv.lv||0]||"")}</span></label>`).join("") || '<span class="mu">Sin alumnos cargados</span>'}</div>
       <button type="button" class="p" id="pa-m-go" style="width:100%">＋ Agregar a lo seleccionado</button>
     </div>`;
@@ -7383,13 +7384,15 @@ function openAssignExerciseModal(s){
     [...sel.options].forEach(o => { if(o.value === cat) o.selected = true; });
     toast("Categoría “" + cat + "” creada. Tocá “Duplicar en categorías elegidas” para llevarle este ejercicio.", 6000);
   };
-  wrap.querySelector("#pa-m-all").onclick = () => wrap.querySelectorAll(".pa-m-row:not([hidden]) .pa-m-stu").forEach(c => c.checked = true);
-  wrap.querySelector("#pa-m-none").onclick = () => wrap.querySelectorAll(".pa-m-stu").forEach(c => c.checked = false);
+  wrap.querySelector("#pa-m-all").onclick = () => {wrap.querySelector("#pa-m-everyone").checked=false;wrap.querySelectorAll(".pa-m-row:not([hidden]) .pa-m-stu").forEach(c => c.checked = true)};
+  wrap.querySelector("#pa-m-none").onclick = () => {wrap.querySelector("#pa-m-everyone").checked=false;wrap.querySelectorAll(".pa-m-stu").forEach(c => c.checked = false)};
+  wrap.querySelector("#pa-m-everyone").onchange = e => {if(e.target.checked){wrap.querySelectorAll(".pa-m-lv,.pa-m-stu").forEach(c=>c.checked=false)}};
   wrap.querySelector("#pa-m-q").oninput = e => { const q = e.target.value.trim().toLowerCase(); wrap.querySelectorAll(".pa-m-row").forEach(r => { r.hidden = !!q && !(r.dataset.q || "").includes(q); }); };
   wrap.querySelector("#pa-m-go").onclick = () => {
-    const lvs = [...wrap.querySelectorAll(".pa-m-lv:checked")].map(x => +x.value);
-    const sids = [...wrap.querySelectorAll(".pa-m-stu:checked")].map(x => x.value);
-    if(!lvs.length && !sids.length){ toast("Marcá al menos un nivel o un alumno."); return; }
+    const everyone = wrap.querySelector("#pa-m-everyone").checked;
+    const lvs = everyone?[]:[...wrap.querySelectorAll(".pa-m-lv:checked")].map(x => +x.value);
+    const sids = everyone?[]:[...wrap.querySelectorAll(".pa-m-stu:checked")].map(x => x.value);
+    if(!everyone&&!lvs.length&&!sids.length){ toast("Marcá todos los alumnos, al menos un nivel o un alumno."); return; }
     const st = getLocalStore();
     st.roster = st.roster || RO;
     st.customExercises = st.customExercises || [];
@@ -7415,12 +7418,18 @@ function openAssignExerciseModal(s){
     };
     lvs.forEach(L => { const exId = idByLv.get(L); Object.keys(st.roster).forEach(sid => { const r = st.roster[sid]; if(((r.lv || 0) + 1) === L && Array.isArray(r.customExercises)) give(sid, exId); }); });
     sids.forEach(sid => give(sid, s.id));
-    exqAudEdit([s.id],sids,[],lvs);
+    if(everyone){
+      persistExerciseOverride(s.id,{audSet:true,all:true,allLevels:false,levels:[],groups:[],students:[]},[]);
+      Object.keys(st.roster).forEach(sid=>{const r=st.roster[sid];if(!r)return;if(!Array.isArray(r.customExercises))r.customExercises=[];if(!r.customExercises.includes(s.id))r.customExercises.push(s.id);touched.add(sid)});
+    }else{
+      exqAudEdit([s.id],sids,[],lvs);
+    }
     RO = st.roster;
     setLocalStore(st);
     try{ exCloudPushRoster([...touched]); }catch(_){}
-    toast("Listo ✅ " + (copies ? copies + " copia(s) en otros niveles · " : "") + touched.size + " alumno(s) con el ejercicio en su lista.", 6000);
-    wrap.remove(); renderExall();
+    try{syncPushSoon()}catch(_){}
+    toast("Listo: " + (everyone?"asignado a todos los alumnos":"destinatarios actualizados") + " · " + touched.size + " alumno(s) actualizado(s).", 6000);
+    wrap.remove(); renderExall();try{renderEx()}catch(_){}
   };
   $("#pa-cats-all").onclick=()=>[...$("#pa-cats").options].forEach(o=>o.selected=true);
   $("#pa-cats-none").onclick=()=>[...$("#pa-cats").options].forEach(o=>o.selected=false);
@@ -8190,7 +8199,8 @@ function exqChips(left,row,x,fkc,allItems){
       });
       RO=st.roster;setLocalStore(st);try{exCloudPushRoster(touched);syncPushSoon()}catch(_){}
       p.remove();document.querySelectorAll(".exq-chips").forEach(c=>{if(c.dataset.k===box.dataset.k)c._paint()});
-      toast("Destinatarios actualizados ✅");
+      try{syncPushSoon()}catch(_){}try{renderEx()}catch(_){}try{renderExall()}catch(_){}
+      toast("Destinatarios actualizados y pestaña EJERCICIOS refrescada.");
     };
   };
   box.onclick=e=>e.stopPropagation();left.append(box);box._paint();

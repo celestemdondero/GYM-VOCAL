@@ -8163,47 +8163,64 @@ function exqAud(items){
 function exqChips(left,row,x,fkc,allItems){
   const fam=()=>{const a=ALL(),k=fkc(x),ids=new Set(allItems.filter(q=>fkc(q)===k).map(q=>q.id));return a.filter(q=>ids.has(q.id))};
   const box=document.createElement("div");box.className="exq-chips";box.dataset.k=fkc(x);
-  box._paint=()=>{
-    const items=fam(),a=exqAud(items),groups=getLocalStore().studentGroups||[],name=id=>{const r=(RO||{})[id];return r?((r.name||"Alumno")+" "+(r.surname||"")).trim():""};
-    let t=[];
-    if(a.all)t=["🌐 Todos los alumnos"];
-    else if(a.explicit)t=[...a.levels.map(l=>"🏅 Nivel "+l),...a.groups.map(id=>{const g=groups.find(z=>String(z.id)===id);return g?"👥 "+g.name:""}),...a.students.map(id=>name(id)&&"👤 "+name(id))].filter(Boolean);
-    else t=["🏅 Por nivel",...exAssignInfo(items).students.map(n=>"👤 "+n)];
-    box.innerHTML=(t.length?t:["🚫 Nadie lo ve"]).map(v=>"<span>"+esc(v)+"</span>").join("");
-    const b=mk("button","👥 Cambiar",e=>{e.stopPropagation();open()});box.append(b);
-  };
-  const open=()=>{
-    const old=row.querySelector(".exq-panel");if(old){old.remove();return}
-    document.querySelectorAll(".exq-panel").forEach(p=>p.remove());
+  box.style.cssText="display:flex;align-items:center;gap:5px;margin-top:4px;flex-wrap:wrap";
+  const paint=()=>{
     const items=fam(),a=exqAud(items);
+    const all=a.all;
+    const st=RO||{};
+    let selected=[];
     if(!a.explicit){
-      const R=RO||{};a.students=Object.keys(R).filter(sid=>(R[sid]&&R[sid].customExercises||[]).some(id=>items.some(q=>q.id===id)));
-      if(!a.students.length)a.levels=[...new Set(items.map(q=>+q.lv||1))];
+      selected=Object.keys(st).filter(sid=>{const r=st[sid]||{};return Array.isArray(r.customExercises)&&items.some(q=>r.customExercises.includes(q.id))});
+      if(!selected.length)selected=Object.keys(st).filter(sid=>items.some(q=>(+q.lv||1)===((+st[sid]?.lv||0)+1)));
+    }else{
+      selected=Object.keys(st).filter(sid=>a.students.includes(sid)||(st[sid]&&a.levels.includes((+st[sid].lv||0)+1))||(getLocalStore().studentGroups||[]).some(g=>a.groups.includes(g.id)&&(g.students||[]).map(String).includes(String(sid))));
     }
-    const p=document.createElement("div");p.className="exq-panel card";p.onclick=e=>e.stopPropagation();
-    const host=document.createElement("div"),save=mk("button","Guardar cambios",null,"p"),cancel=mk("button","Cancelar",()=>p.remove());
-    const bar=document.createElement("div");bar.className="row";bar.append(save,cancel);p.append(host,bar);row.style.flexWrap="wrap";row.append(p);
-    const ui=window.exqAudienceUI(host,a);
-    save.onclick=()=>{
-      const v=ui.get(),aud={audSet:true,all:v.all,allLevels:false,levels:v.levels,groups:v.groups,students:v.students};
-      if(!ui.valid()&&!confirm("No elegiste a nadie. ¿Ocultar este ejercicio a todos los alumnos?"))return;
-      /* una copia por categoría lleva los destinatarios; las demás copias quedan vacías para no duplicar */
-      items.forEach((q,i)=>persistExerciseOverride(q.id,i?{...aud,all:false,levels:[],groups:[],students:[]}:aud,[]));
-      const st=getLocalStore();st.roster=st.roster||RO;const touched=[],ids=items.map(q=>q.id);
-      Object.entries(st.roster).forEach(([sid,r])=>{
-        if(!Array.isArray(r.customExercises))return;
-        const n=r.customExercises.filter(id=>!ids.includes(id));
-        const reach=v.all||v.students.includes(sid)||v.levels.includes((+r.lv||0)+1)||(st.studentGroups||[]).some(g=>v.groups.includes(g.id)&&(g.students||[]).map(String).includes(sid));
-        if(reach)n.push(ids[0]);
-        if(n.join()!==r.customExercises.join()){r.customExercises=n;touched.push(sid)}
+    box.innerHTML='';
+    const tag=document.createElement("span");tag.textContent=all?"TODOS":"PARTICULARES";
+    tag.style.cssText="font-size:10px;letter-spacing:.35px;font-weight:800;padding:2px 6px;border:1px solid var(--bd);border-radius:5px;color:var(--mu);line-height:1.4";
+    box.append(tag);
+    const details=document.createElement("details");details.style.cssText="display:inline-block;font-size:11px";
+      const summary=document.createElement("summary");summary.textContent="Ver / cambiar";summary.style.cssText="cursor:pointer;color:var(--mu);font-size:11px";details.append(summary);
+      const panel=document.createElement("div");panel.className="card";panel.style.cssText="position:relative;z-index:5;min-width:220px;max-width:300px;max-height:240px;overflow:auto;padding:8px;margin-top:5px;background:var(--cd);box-shadow:0 3px 12px #0002";
+      const search=document.createElement("input");search.type="search";search.placeholder="Buscar alumno…";search.style.cssText="width:100%;margin-bottom:6px";panel.append(search);
+      const list=document.createElement("div");
+      Object.entries(st).sort((a,b)=>((a[1].name||"")+" "+(a[1].surname||"")).localeCompare((b[1].name||"")+" "+(b[1].surname||""))).forEach(([sid,r])=>{
+        const label=document.createElement("label");label.style.cssText="display:flex;align-items:center;gap:6px;margin:3px 0;font-size:12px";label.dataset.q=((r.name||"")+" "+(r.surname||"")).toLowerCase();
+        const cb=document.createElement("input");cb.type="checkbox";cb.value=sid;cb.checked=all||selected.includes(sid);label.append(cb,document.createTextNode(((r.name||"Alumno")+" "+(r.surname||"")).trim()));list.append(label);
       });
-      RO=st.roster;setLocalStore(st);try{exCloudPushRoster(touched);syncPushSoon()}catch(_){}
-      p.remove();document.querySelectorAll(".exq-chips").forEach(c=>{if(c.dataset.k===box.dataset.k)c._paint()});
-      try{syncPushSoon()}catch(_){}try{renderEx()}catch(_){}try{renderExall()}catch(_){}
-      toast("Destinatarios actualizados y pestaña EJERCICIOS refrescada.");
-    };
+      search.oninput=()=>{const q=search.value.trim().toLowerCase();[...list.children].forEach(el=>el.hidden=!!q&&!el.dataset.q.includes(q))};
+      panel.append(list);
+      const actions=document.createElement("div");actions.style.cssText="display:flex;gap:5px;margin-top:7px;flex-wrap:wrap";
+      const allBtn=mk("button","Tildar todos",()=>{list.querySelectorAll('input').forEach(c=>c.checked=true)});
+      const noneBtn=mk("button","Destildar todos",()=>{list.querySelectorAll('input').forEach(c=>c.checked=false)});
+      const futureAll=mk("button","TODOS (también futuros)",()=>{saveAudience(true,[]);details.open=false},"p");
+      const save=mk("button","Guardar particulares",()=>{
+        const chosen=[...list.querySelectorAll('input:checked')].map(c=>c.value);
+        saveAudience(false,chosen);
+        details.open=false;
+      },"p");
+      actions.append(allBtn,noneBtn,save,futureAll);panel.append(actions);details.append(panel);box.append(details);
+    const edit=mk("button","Editar",()=>{details.open=!details.open;});
+    edit.style.cssText="padding:1px 6px;min-height:22px;font-size:10px";box.append(edit);
+    function saveAudience(isAll,students){
+      const aud={audSet:true,all:isAll,allLevels:false,levels:[],groups:[],students:isAll?[]:students};
+      const ids=items.map(q=>q.id);
+      items.forEach((q,i)=>persistExerciseOverride(q.id,i?{...aud,all:false,levels:[],groups:[],students:[]}:aud,[]));
+      const store=getLocalStore();store.roster=store.roster||RO;const touched=[];
+      Object.entries(store.roster).forEach(([sid,r])=>{
+        if(!r)return;
+        if(!Array.isArray(r.customExercises))r.customExercises=[];
+        const next=r.customExercises.filter(id=>!ids.includes(id));
+        if(isAll||students.includes(sid))next.push(ids[0]);
+        if(next.join("|")!==r.customExercises.join("|")){r.customExercises=next;touched.push(sid)}
+      });
+      RO=store.roster;setLocalStore(store);
+      try{exCloudPushRoster(touched);syncPushSoon()}catch(_){}
+      paint();try{renderEx()}catch(_){}try{renderExall()}catch(_){}
+      toast("Destinatarios actualizados.");
+    }
   };
-  box.onclick=e=>e.stopPropagation();left.append(box);box._paint();
+  box.onclick=e=>e.stopPropagation();left.append(box);paint();
 }
 function exqByCat(list,get=v=>v){
   const O=getLocalStore().exerciseOrder||{},out=list.slice(),cats=new Set(list.map(v=>String(get(v).cat||"Sin categoría")));

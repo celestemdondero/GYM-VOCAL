@@ -3302,7 +3302,7 @@ function rhyFix(ids){
 /* ===== Categorías: elegir, crear, mover ejercicios y borrar categorías ===== */
 function exCatChoices(exclude){
   const st=getLocalStore(),CN=st.catNames||{},nm=c=>CN[c]||c;
-  const base=["RELAJACIÓN","SEMIOCLUIDOS","AFINACIÓN","APERTURA DE MANDÍBULA","MATICES","ATAQUES","INTERVALOS","VELOCIDAD","ARTICULACIÓN","YODEL","TWANG","CIRCUITOS COMPLEJOS","DISTORSIONES","RÍTMICOS"].map(nm);
+  const base=["RELAJACIÓN","SEMIOCLUIDOS","AFINACIÓN","APERTURA DE MANDÍBULA","MATICES","ATAQUES","INTERVALOS","VELOCIDAD","ARTICULACIÓN","YODEL","TWANG","CIRCUITOS COMPLEJOS","RESISTENCIA RESPIRATORIA","DISTORSIONES","RÍTMICOS"].map(nm);
   let used=[];try{used=ALL().map(x=>String(x.cat||"")).concat(songRhythmTeacherEntries().map(x=>String(x.cat||"")))}catch(_){}
   const hidden=new Set(st.hiddenExerciseCategories||[]),ex=new Set([].concat(exclude||[]).map(String));
   return [...new Set([...base,...(st.exerciseCategories||[]),...used].filter(Boolean))].filter(c=>!ex.has(c)&&(!hidden.has(c)||used.includes(c)));
@@ -3418,6 +3418,7 @@ function songRhythmExerciseEntries(){
   const groups=Array.isArray(st.studentGroups)?st.studentGroups:[];
   return items.filter(r=>{
     if(!r||r.audio==='local')return false;
+    if(RS&&RS.planOnly&&(RS.planExacto||[]).includes('songrh_'+r.id))return true;
     if(r.all)return true;
     if((r.students||[]).map(String).includes(me))return true;
     if((r.levels||[]).some(x=>levels.has(+x)))return true;
@@ -4189,7 +4190,7 @@ function kMdv(s,id){
       await sleep(1600);
 
       let goodCount=0;
-      for(const p of["Subí el volumen con apoyo 📈","Bajá el volumen suavemente 📉"]){
+      for(const p of["Subí el volumen 📈","Bajá el volumen suavemente 📉"]){
         if(run!==id)return res(false);
         lab.textContent=`Nota ${passedNotes+1}/${totalNeeded} [${ln(t)}] - ${p}`;
         await sleep(2400);
@@ -4687,6 +4688,7 @@ function exerciseAudienceMatches(x){
 }
 function myIds(){
   const items=ALL();
+  if((!teacher||stu)&&RS&&RS.planOnly&&Array.isArray(RS.planExacto)){const have=new Set(items.map(x=>x.id));return RS.planExacto.filter(id=>have.has(id))}
   const explicitlyAssigned=items.filter(exerciseHasExplicitAudience);
   const visibleExplicit=explicitlyAssigned.filter(exerciseAudienceMatches);
   const explicitIds=new Set(explicitlyAssigned.map(x=>x.id));
@@ -5949,7 +5951,7 @@ function renderNuevaVoc(){
       <label style="flex:1">Asignar a Nivel<select id="nv-level"><option value="1">1 · Peso Pluma</option><option value="2">2 · En Forma</option><option value="3">3 · Gym Rat</option><option value="4">4 · Atleta</option><option value="5">5 · Bestia Vocal</option></select></label>
       <label style="flex:1">O Alumno Particular<select id="nv-student"><option value="">-- Todo el nivel --</option>${Object.entries(RO).map(([sid,sv])=>`<option value="${sid}">${esc(sv.name)} ${esc(sv.surname||"")}</option>`).join("")}</select></label>
     </div>
-    <label style="margin-top:8px">Asignar a Categorías (podés elegir varias)<select id="nv-category" multiple size="5" style="width:100%">${[...new Set(["RELAJACIÓN","SEMIOCLUIDOS","AFINACIÓN","APERTURA DE MANDÍBULA","MATICES","ATAQUES","INTERVALOS","ARTICULACIÓN","YODEL","TWANG","CIRCUITOS COMPLEJOS","DISTORSIONES","RÍTMICOS",...(getLocalStore().exerciseCategories||[])])].map(c=>`<option>${esc(c)}</option>`).join("")}</select></label>
+    <label style="margin-top:8px">Asignar a Categorías (podés elegir varias)<select id="nv-category" multiple size="5" style="width:100%">${[...new Set(["RELAJACIÓN","SEMIOCLUIDOS","AFINACIÓN","APERTURA DE MANDÍBULA","MATICES","ATAQUES","INTERVALOS","ARTICULACIÓN","YODEL","TWANG","CIRCUITOS COMPLEJOS","RESISTENCIA RESPIRATORIA","DISTORSIONES","RÍTMICOS",...(getLocalStore().exerciseCategories||[])])].map(c=>`<option>${esc(c)}</option>`).join("")}</select></label>
      <div class="row" style="margin-top:6px"><button type="button" id="nv-cat-all">Todas</button><button type="button" id="nv-cat-none">Ninguna</button><button type="button" id="nv-add-category">＋ Crear categoría</button></div>
      <div class="card" style="background:var(--a2);margin-top:10px;padding:10px"><b>Asignación</b><p class="mu">Podés asignar a varios niveles y/o alumnos.</p><div class="row" id="nv-levels">${LV.map((n,i)=>`<label class="rcl"><input type="checkbox" value="${i+1}" ${i===0?"checked":""}> Nivel ${i+1}</label>`).join("")}</div><div class="row" id="nv-students">${Object.entries(RO).map(([sid,v])=>`<label class="rcl"><input type="checkbox" value="${esc(sid)}"> ${esc((v.name||"Alumno")+" "+(v.surname||""))}</label>`).join("")}</div></div>
     
@@ -6080,7 +6082,7 @@ function renderPendingExercises(){
       <div class="card" style="background:var(--a2);margin-bottom:12px" id="ex-card-${idx}">
         <label>Nombre<input type="text" id="ex-name-${idx}" value="${esc(ex.name)}"></label>
         <div class="row" style="margin-top:6px">
-          <label>Categorías (podés elegir varias)<select id="ex-cats-${idx}" multiple size="4" style="min-width:180px">${[...new Set(["RELAJACIÓN","SEMIOCLUIDOS","AFINACIÓN","APERTURA DE MANDÍBULA","MATICES","ATAQUES","INTERVALOS","ARTICULACIÓN","YODEL","TWANG","CIRCUITOS COMPLEJOS","DISTORSIONES","RÍTMICOS",...(getLocalStore().exerciseCategories||[])])].map(c=>`<option${(ex.cats||[ex.cat]).includes(c)?" selected":""}>${esc(c)}</option>`).join("")}</select></label>
+          <label>Categorías (podés elegir varias)<select id="ex-cats-${idx}" multiple size="4" style="min-width:180px">${[...new Set(["RELAJACIÓN","SEMIOCLUIDOS","AFINACIÓN","APERTURA DE MANDÍBULA","MATICES","ATAQUES","INTERVALOS","ARTICULACIÓN","YODEL","TWANG","CIRCUITOS COMPLEJOS","RESISTENCIA RESPIRATORIA","DISTORSIONES","RÍTMICOS",...(getLocalStore().exerciseCategories||[])])].map(c=>`<option${(ex.cats||[ex.cat]).includes(c)?" selected":""}>${esc(c)}</option>`).join("")}</select></label>
           <div class="row" style="margin:0"><button type="button" onclick="selectAiExerciseCategories(${idx},true)">Todas</button><button type="button" onclick="selectAiExerciseCategories(${idx},false)">Ninguna</button></div>
           <label>BPM<input type="number" id="ex-bpm-${idx}" value="85" style="width:90px"></label>
           <label>Batería<select id="ex-drum-${idx}">${GN.map(g=>`<option value="${g[0]}">${g[0]}</option>`).join("")}</select></label>
@@ -6957,6 +6959,8 @@ async function showAl(){
     <div id="ficha-pruebas">${attemptsHtml(atts)}</div>
 
     <h2 style="margin-top:16px">🎛 Selección de Ejercicios Particulares para este Alumno</h2>
+    <label class="rcl"><input type="checkbox" id="stu-plan-only"> <b>PLANILLA EXCLUSIVA:</b> ve SOLO los ejercicios tildados</label>
+    <div class="row"><button type="button" id="stu-plan-none">DESTILDAR TODOS</button><span class="mu" id="stu-plan-count"></span></div>
     <div id="stu-ex-picker" style="max-height:280px;overflow-y:auto;border:1px solid var(--bd);padding:10px;border-radius:12px;background:var(--a2)"></div>
 
     <h3 style="margin-top:14px">🔗 Adjudicar esta ficha: a un alumno o a mí misma</h3>
@@ -7076,8 +7080,8 @@ async function showAl(){
   const renderPickerForLevel = (lvIdx) => {
     pickerHost.innerHTML="";
     const defaultIds = ALL().filter(s=>s.lv<=(lvIdx+1)).map(s=>s.id);
-    const currentSel = r.customExercises || defaultIds;
-    const allExs = ALL();
+    const currentSel = pickerKeep || (r.planOnly ? (r.planExacto||[]) : (r.customExercises || defaultIds));
+    const allExs = [...new Map(ALL().concat(songRhythmTeacherEntries()).map(e=>[e.id,e])).values()];
     const sortedExs = [...allExs.filter(e=>e.lv===(lvIdx+1)), ...allExs.filter(e=>e.lv!==(lvIdx+1))];
 
     sortedExs.forEach(ex=>{
@@ -7090,9 +7094,15 @@ async function showAl(){
     });
   };
 
-  renderPickerForLevel(r.lv||0);
+  let pickerKeep=null;
+  const onlyBox=$("#stu-plan-only");onlyBox.checked=!!r.planOnly;
+  const countPlan=()=>{$("#stu-plan-count").textContent=pickerHost.querySelectorAll("input:checked").length+" ejercicios tildados"};
+  renderPickerForLevel(r.lv||0);countPlan();
+  pickerHost.onchange=countPlan;
+  $("#stu-plan-none").onclick=()=>{pickerHost.querySelectorAll("input").forEach(i=>i.checked=false);onlyBox.checked=true;countPlan()};
   $("#alv").onchange = (e) => {
-    renderPickerForLevel(+e.target.value);
+    pickerKeep=onlyBox.checked?[...pickerHost.querySelectorAll("input:checked")].map(i=>i.value):null;
+    renderPickerForLevel(+e.target.value);pickerKeep=null;countPlan();
   };
 
   let newPhoto=null;
@@ -7105,7 +7115,7 @@ async function showAl(){
     const birthVal = $("#abirth").value.trim();
     const newAge = computeAge(birthVal, r.age||22);
 
-    const rData={...r,name:$("#anm").value.trim().toUpperCase(),surname:$("#asn").value.trim().toUpperCase(),birth:birthVal,sex:$("#asex").value,showCycle:!!$("#acyc").checked,age:newAge,lv:+$("#alv").value,cls:$("#acl").value,customExercises:checkedIds,migRun:true,migRun2:true};
+    const rData={...r,name:$("#anm").value.trim().toUpperCase(),surname:$("#asn").value.trim().toUpperCase(),birth:birthVal,sex:$("#asex").value,showCycle:!!$("#acyc").checked,age:newAge,lv:+$("#alv").value,cls:$("#acl").value,customExercises:checkedIds,planOnly:$("#stu-plan-only").checked,planExacto:$("#stu-plan-only").checked?checkedIds:[],migRun:true,migRun2:true};
     const vData={
       ...v,
       note:$("#anote").value.trim(),
@@ -7494,7 +7504,7 @@ function openAssignExerciseModal(s){
     </div>
     <div style="margin-top:10px">
       <label>Asignar también a categorías (podés elegir varias)
-        <select id="pa-cats" multiple size="5" style="width:100%">${[...new Set(["RELAJACIÓN","SEMIOCLUIDOS","AFINACIÓN","APERTURA DE MANDÍBULA","MATICES","ATAQUES","INTERVALOS","ARTICULACIÓN","YODEL","TWANG","CIRCUITOS COMPLEJOS","DISTORSIONES","RÍTMICOS",...(getLocalStore().exerciseCategories||[]),s.cat])].map(c=>`<option${c===s.cat?" selected":""}>${esc(c)}</option>`).join("")}</select>
+        <select id="pa-cats" multiple size="5" style="width:100%">${[...new Set(["RELAJACIÓN","SEMIOCLUIDOS","AFINACIÓN","APERTURA DE MANDÍBULA","MATICES","ATAQUES","INTERVALOS","ARTICULACIÓN","YODEL","TWANG","CIRCUITOS COMPLEJOS","RESISTENCIA RESPIRATORIA","DISTORSIONES","RÍTMICOS",...(getLocalStore().exerciseCategories||[]),s.cat])].map(c=>`<option${c===s.cat?" selected":""}>${esc(c)}</option>`).join("")}</select>
       </label>
       <div class="row"><button type="button" id="pa-cats-all">Todas</button><button type="button" id="pa-cats-none">Ninguna</button><button type="button" id="pa-new-cat">＋ Nueva categoría</button><button type="button" class="p" id="pa-add-cats">＋ Duplicar en categorías elegidas</button></div>
     </div>
@@ -8617,7 +8627,7 @@ function renderExall(){
   catManager.innerHTML='<summary>🗂️ CATEGORÍAS DISPONIBLES · AGREGAR / QUITAR</summary><p class="mu">Desactivar una categoría la quita de los selectores de creación; no borra los ejercicios existentes.</p><div class="row"><input id="ex-new-category" type="text" placeholder="Nueva categoría"><button type="button" id="ex-add-category" class="p">＋ Agregar</button></div><div id="ex-category-list"></div>';
   body.append(catManager);
   const catList=catManager.querySelector("#ex-category-list");
-  const allCats=[...new Set(["RELAJACIÓN","SEMIOCLUIDOS","AFINACIÓN","APERTURA DE MANDÍBULA","MATICES","ATAQUES","INTERVALOS","VELOCIDAD","ARTICULACIÓN","YODEL","TWANG","CIRCUITOS COMPLEJOS","DISTORSIONES","RÍTMICOS",...(getLocalStore().exerciseCategories||[]),...allItems.map(x=>String(x.cat||"Sin categoría"))])];
+  const allCats=[...new Set(["RELAJACIÓN","SEMIOCLUIDOS","AFINACIÓN","APERTURA DE MANDÍBULA","MATICES","ATAQUES","INTERVALOS","VELOCIDAD","ARTICULACIÓN","YODEL","TWANG","CIRCUITOS COMPLEJOS","RESISTENCIA RESPIRATORIA","DISTORSIONES","RÍTMICOS",...(getLocalStore().exerciseCategories||[]),...allItems.map(x=>String(x.cat||"Sin categoría"))])];
   const hiddenCats=new Set(getLocalStore().hiddenExerciseCategories||[]);
   allCats.forEach(cat=>{
     const row=document.createElement("div");row.className="ex";
@@ -13461,7 +13471,7 @@ function simulateEmailActivation(){
 const NN=['Do','Do#','Re','Re#','Mi','Fa','Fa#','Sol','Sol#','La','La#','Si'];
 const BASE=['1','2b','2','3b','3','4','4#','5','6b','6','7b','7'];
 const SCALES={major:['Mayor',[0,2,4,5,7,9,11]],minor:['Menor natural',[0,2,3,5,7,8,10]],harm:['Menor armónica',[0,2,3,5,7,8,11]],dor:['Dórica',[0,2,3,5,7,9,10]],mix:['Mixolidia',[0,2,4,5,7,9,10]],pmaj:['Pentatónica mayor',[0,2,4,7,9]],pmin:['Pentatónica menor',[0,3,5,7,10]],blues:['Blues',[0,3,5,6,7,10]],chrom:['Cromática',[0,1,2,3,4,5,6,7,8,9,10,11]]};
-const CATS=["RELAJACIÓN","SEMIOCLUIDOS","AFINACIÓN","APERTURA DE MANDÍBULA","MATICES","ATAQUES","INTERVALOS","VELOCIDAD","ARTICULACIÓN","YODEL","TWANG","CIRCUITOS COMPLEJOS","DISTORSIONES","RÍTMICOS"];
+const CATS=["RELAJACIÓN","SEMIOCLUIDOS","AFINACIÓN","APERTURA DE MANDÍBULA","MATICES","ATAQUES","INTERVALOS","VELOCIDAD","ARTICULACIÓN","YODEL","TWANG","CIRCUITOS COMPLEJOS","RESISTENCIA RESPIRATORIA","DISTORSIONES","RÍTMICOS"];
 const MAXSTEPS=160;   /* hasta 40 compases de 4/4 */
 const E=id=>document.getElementById(id);
 const mod=n=>((n%12)+12)%12;
@@ -13609,7 +13619,8 @@ const HTML=`
   <div class="row"><span class="mu">Duración de la nota nueva (pulsos):</span>
     <button class="chip on" data-d="1">1</button><button class="chip" data-d="2">2</button><button class="chip" data-d="3">3</button><button class="chip" data-d="4">4</button></div>
   <div class="row"><label style="flex:1">DURACIÓN EXACTA (nota nueva o nota seleccionada)
-    <select id="cvm-dur"><option value="0.0625">1/16 DE PULSO · SEMIFUSA</option><option value="0.125">⅛ DE PULSO · FUSA</option><option value="0.25">¼ DE PULSO</option><option value="0.3333">⅓ DE PULSO · TRESILLO</option><option value="0.5">½ PULSO</option><option value="0.75">¾ DE PULSO</option><option value="1" selected>1 PULSO</option><option value="1.25">PULSO Y CUARTO</option><option value="1.5">PULSO Y MEDIO</option><option value="1.75">PULSO Y TRES CUARTOS</option><option value="2">2 PULSOS</option><option value="2.5">2 PULSOS Y MEDIO</option><option value="3">3 PULSOS</option><option value="4">4 PULSOS</option></select></label></div>
+    <select id="cvm-dur"><option value="0.0625">1/16 DE PULSO · SEMIFUSA</option><option value="0.125">⅛ DE PULSO · FUSA</option><option value="0.25">¼ DE PULSO</option><option value="0.3333">⅓ DE PULSO · TRESILLO</option><option value="0.5">½ PULSO</option><option value="0.75">¾ DE PULSO</option><option value="1" selected>1 PULSO</option><option value="1.25">PULSO Y CUARTO</option><option value="1.5">PULSO Y MEDIO</option><option value="1.75">PULSO Y TRES CUARTOS</option><option value="2">2 PULSOS</option><option value="2.5">2 PULSOS Y MEDIO</option><option value="3">3 PULSOS</option><option value="4">4 PULSOS</option><option value="6">6 PULSOS</option><option value="8">8 PULSOS</option><option value="12">12 PULSOS</option><option value="16">16 PULSOS</option></select></label></div>
+  <div id="cvm-scale-tag" style="position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:inline-block;background:var(--cd,#fff);border:1px solid var(--bd,#ccc);border-radius:99px;padding:3px 12px;margin:4px 0;font-size:.8rem;font-weight:800">🎼 Escala: —</div>
   <div id="cvm-edwrap"><canvas id="cvm-ed"></canvas></div>
   <input type="range" id="cvm-scr" min="0" max="0" value="0" step="1" hidden aria-label="Recorrer la secuencia">
   <div class="mu" id="cvm-scrhint" style="font-size:.74rem;text-align:center" hidden>↔ Mové la barra para recorrer todas las notas</div>
@@ -13857,7 +13868,21 @@ function staffPreview(){
   cvp._geo=r;M._pgNow=r.page;
   const inf=E('cvm-st-pginfo');if(inf)inf.textContent=(r.B.pages.length>1?'Página '+(r.page+1)+' de '+r.B.pages.length+' · ':'')+'Compases '+r.P.mFrom+(r.P.mTo>r.P.mFrom?'–'+r.P.mTo:'')+' de '+Math.max(1,r.B.nMeas)+' (máx. 40)';
 }
+function paintScaleTag(){
+  const el=E('cvm-scale-tag');if(!el)return;
+  const ns=M.notes.filter(n=>!n.r).map(n=>n.s);
+  if(!ns.length){el.textContent='🎼 Escala: —';return}
+  const NM=['Do','Do♯','Re','Mi♭','Mi','Fa','Fa♯','Sol','La♭','La','Si♭','Si'],pc=v=>((v%12)+12)%12;
+  /* tónica probable: última nota, primera o la más grave */
+  for(const t of [ns[ns.length-1],ns[0],Math.min(...ns)]){
+    const fits=k=>ns.every(s=>SCALES[k][1].includes(pc(s-t)));
+    const k=(M.scale!=='chrom'&&fits(M.scale))?M.scale:Object.keys(SCALES).find(x=>x!=='chrom'&&fits(x));
+    if(k){el.textContent='🎼 Escala: '+NM[pc(t)]+' · '+SCALES[k][0];return}
+  }
+  el.textContent='🎼 Escala: '+NM[pc(ns[0])]+' · Cromática';
+}
 function refresh(){
+  paintScaleTag();
   draw();
   try{staffPreview()}catch(_){}
   const parts=M.notes.map(n=>grado(n.s)+(n.d!==1?'('+n.d+')':'')+(n.g?' 〰':''));
@@ -14041,7 +14066,6 @@ function autoDetectScaleFromNotes(){
     M.scale = bestKey;
     const selEl = E('cvm-scale');
     if(selEl) selEl.value = bestKey;
-    toast("Escala actualizada automáticamente a: " + SCALES[bestKey][0]);
   }
 }
 async function aiComment(){
@@ -14488,9 +14512,10 @@ function wire(){
   const cv=E('cvm-ed');
   const normalizeSel=()=>{M.selected=[...new Set(M.selected)].filter(i=>i>=0&&i<M.notes.length).sort((a,b)=>a-b);if(!M.selected.length&&M.sel>=0)M.selected=[M.sel];refresh()};
   E('cvm-copy').onclick=()=>{normalizeSel();if(!M.selected.length){toast('Seleccioná las notas que querés copiar.');return}M.clipboard=M.selected.map(i=>({...M.notes[i]}));toast('Fragmento copiado: '+M.clipboard.length+' notas.')};
-  E('cvm-paste').onclick=()=>{if(!M.clipboard.length){toast('Primero copiá un fragmento.');return}const add=M.clipboard.slice(0,Math.max(0,MAXSTEPS-total()));if(!add.length){toast('La secuencia llegó al máximo de '+MAXSTEPS+' pulsos.');return}snap_();const at=M.sel>=0?M.sel+1:M.notes.length;M.notes.splice(at,0,...add.map(n=>({...n})));M.selected=add.map((_,i)=>at+i);M.sel=at;refresh();toast('Fragmento pegado.')};
-  const shiftSelection=d=>{normalizeSel();if(!M.selected.length)return;snap_();M.selected.forEach(i=>M.notes[i].s+=d);M.sel=M.selected[0];refresh()};
+  E('cvm-paste').onclick=()=>{if(!M.clipboard.length){toast('Primero copiá un fragmento.');return}const add=M.clipboard.slice(0,Math.max(0,MAXSTEPS-total()));if(!add.length){toast('La secuencia llegó al máximo de '+MAXSTEPS+' pulsos.');return}snap_();const at=M.selected.length?Math.max(...M.selected)+1:(M.sel>=0?M.sel+1:M.notes.length);M.notes.splice(at,0,...add.map(n=>({...n})));M.selected=add.map((_,i)=>at+i);M.sel=at;refresh();toast('Fragmento pegado.')};
+  const shiftSelection=d=>{normalizeSel();if(!M.selected.length)return;snap_();M.selected.forEach(i=>{const n=M.notes[i];n.s=Math.max(-24,Math.min(36,n.s+d));if(d>0)n.fl=false});if(!M.selected.includes(M.sel))M.sel=M.selected[0];refresh();try{autoDetectScaleFromNotes()}catch(_){}paintScaleTag()};
   E('cvm-upall').onclick=()=>shiftSelection(1);E('cvm-downall').onclick=()=>shiftSelection(-1);E('cvm-clear-sel').onclick=()=>{M.selected=[];refresh()};
+  let selBox=null;
   function hitEdgeAt(e){
     const r=cv.getBoundingClientRect(),G=M.geo;if(!G)return -1;
     const px=e.clientX-r.left, row=G.hi-Math.floor((e.clientY-r.top)/G.rh);
@@ -14513,9 +14538,8 @@ function wire(){
       if(e.shiftKey||e.ctrlKey||e.metaKey){M.selected=M.selected.includes(i)?M.selected.filter(x=>x!==i):M.selected.concat(i);M.sel=i;M.drag=null;pv(M.notes[i].s);refresh();return}
       M.sel=i;if(!M.selected.includes(i))M.selected=[i];M.drag={i,mode:'move',moved:false};pv(M.notes[i].s);
     } else {
-      if(total()>=MAXSTEPS){toast('Máximo '+MAXSTEPS+' pulsos');return}
-      snap_();const idx=insIdx(Math.max(0,p.col)),s=snapRow(p.row);
-      M.notes.splice(idx,0,{s,d:Math.min(M.dur,MAXSTEPS-total())});M.sel=idx;M.selected=[idx];M.drag={i:idx,mode:'move',moved:true};pv(s);
+      /* en un espacio vacío: arrastrar selecciona, un toque simple agrega la nota */
+      M.drag={mode:'box',x:e.clientX,y:e.clientY,p,moved:false,base:(e.shiftKey||e.ctrlKey||e.metaKey)?M.selected.slice():[]};return;
     }
     refresh();
   };
@@ -14524,6 +14548,16 @@ function wire(){
     if(!D){
       cv.style.cursor=hitEdgeAt(e)>=0?'ew-resize':'pointer';
       return;
+    }
+    if(D.mode==='box'){
+      if(!D.moved&&Math.hypot(e.clientX-D.x,e.clientY-D.y)<6)return;
+      D.moved=true;
+      const l=Math.min(D.x,e.clientX),t=Math.min(D.y,e.clientY),r=Math.max(D.x,e.clientX),b=Math.max(D.y,e.clientY);
+      if(!selBox){selBox=document.createElement('div');selBox.style.cssText='position:fixed;border:2px dashed #2563eb;background:rgba(96,165,250,.2);pointer-events:none;z-index:9999';document.body.append(selBox)}
+      Object.assign(selBox.style,{left:l+'px',top:t+'px',width:(r-l)+'px',height:(b-t)+'px'});
+      const R=cv.getBoundingClientRect(),G=M.geo,hit=[];let st=0;
+      M.notes.forEach((q,i)=>{const x1=R.left+G.L+st*G.cw,x2=x1+q.d*G.cw,y1=R.top+(G.hi-q.s)*G.rh;st+=q.d;if(x2>=l&&x1<=r&&y1+G.rh>=t&&y1<=b)hit.push(i)});
+      M.selected=[...new Set([...D.base,...hit])].sort((a,z)=>a-z);M.sel=M.selected.length?M.selected[0]:-1;refresh();return;
     }
     const n=M.notes[D.i];if(!n)return;
     const p=cell(e);
@@ -14548,7 +14582,29 @@ function wire(){
     else if(pr&&p.col<st-Math.floor(pr.d/2)){if(!D.moved){snap_();D.moved=true}M.notes.splice(D.i-1,2,n,pr);D.i--;M.sel=D.i;ch=true}
     if(ch)refresh();
   };
-  cv.onpointerup=cv.onpointercancel=()=>{const wasMoved=M.drag&&M.drag.moved;M.drag=null;if(wasMoved)autoDetectScaleFromNotes();};
+  cv.onpointerup=cv.onpointercancel=ev=>{
+    const D=M.drag;M.drag=null;if(selBox){selBox.remove();selBox=null}
+    if(!D)return;
+    if(D.mode==='box'){
+      if(D.moved||ev.type==='pointercancel')return;
+      if(total()>=MAXSTEPS){toast('Máximo '+MAXSTEPS+' pulsos');return}
+      snap_();const idx=insIdx(Math.max(0,D.p.col)),s=snapRow(D.p.row);
+      M.notes.splice(idx,0,{s,d:Math.min(M.dur,MAXSTEPS-total())});M.sel=idx;M.selected=[idx];pv(s);refresh();return;
+    }
+    if(D.moved)autoDetectScaleFromNotes();paintScaleTag();
+  };
+  /* Teclado: flechas = semitonos, Ctrl/Cmd+C y V = copiar y pegar. Solo si el último clic fue en este editor. */
+  let kbOn=false;
+  document.addEventListener('pointerdown',e=>{const step=cv.closest('.cv-step');kbOn=!!(step&&step.contains(e.target))},true);
+  document.addEventListener('keydown',e=>{
+    if(!kbOn||!cv.offsetParent||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)&&e.target.type!=='checkbox')return;
+    const key=e.key.toLowerCase(),mod_=e.ctrlKey||e.metaKey;
+    if(mod_&&key==='c'){e.preventDefault();E('cvm-copy').click()}
+    else if(mod_&&key==='v'){e.preventDefault();E('cvm-paste').click()}
+    else if(!mod_&&!e.altKey&&(e.key==='ArrowUp'||e.key==='ArrowDown')&&(M.selected.length||M.sel>=0)){
+      e.preventDefault();shiftSelection(e.key==='ArrowUp'?1:-1);if(M.notes[M.sel])pv(M.notes[M.sel].s);
+    }
+  });
   window.addEventListener('resize',draw);
   document.querySelectorAll('#cvm-nt button').forEach(b=>b.onclick=()=>{
     const i=M.sel,n=M.notes[i];if(!n)return;const a=b.dataset.a;snap_();

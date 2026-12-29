@@ -1084,7 +1084,7 @@ if(USE_CLOUD&&FB_DB&&abIsTeacher()){
 afterBackend();
 
 /* ===================== GUARDADO EN LA NUBE DE TODO LO DE LA PROFE ===================== */
-const SYNC_KEYS=["catNames","exerciseCategories","hiddenExerciseCategories","levelCategoryOrder","catOrder","exerciseOrder","profeFicha","articles","radioTracks","songRhythms","studentGroups","tabsCfg","exercises","exerciseSubcategories","exSubcat","customExercises","deletedExercises","exOvr","theoryClasses","theoryDocs","evaluations","profeResources","lvCfg","order","tests","genreNames"];
+const SYNC_KEYS=["exSubcatList","catNames","exerciseCategories","hiddenExerciseCategories","levelCategoryOrder","catOrder","exerciseOrder","profeFicha","articles","radioTracks","songRhythms","studentGroups","tabsCfg","exercises","exerciseSubcategories","exSubcat","customExercises","deletedExercises","exOvr","theoryClasses","theoryDocs","evaluations","profeResources","lvCfg","order","tests","genreNames"];
 const _SY={last:{},t:null,ready:false,busy:false};
 function syncBadge(t){try{let b=document.getElementById("sync-badge");if(!b){b=document.createElement("div");b.id="sync-badge";b.style.cssText="position:fixed;right:8px;bottom:8px;z-index:9999;font:700 11px sans-serif;background:rgba(15,10,30,.85);color:#fff;padding:4px 9px;border-radius:10px;pointer-events:none";document.body.append(b)}b.textContent=t;clearTimeout(b._t);b._t=setTimeout(()=>b.remove(),3500)}catch(_){}}
 function syncTs(){try{return JSON.parse(localStorage.getItem("GYM_SYNC_TS")||"{}")}catch(_){return{}}}
@@ -8312,13 +8312,22 @@ function exqHandle(row){
       clearInterval(timer);h.onpointermove=h.onpointerup=h.onpointercancel=null;row.classList.remove("exq-drag");
       const t=target;clear();if(!t||ev.type==="pointercancel")return;
       const d=row._d,to=t._d;
-      if(!to){if(t.dataset.dlv&&+t.dataset.dlv!==d.lv){moveExerciseToLevel(d.x.id,+t.dataset.dlv);exqRedraw()}return}
+      if(!to){
+        const box=t.parentElement,cat=box.dataset.cat,lv=+t.dataset.dlv||0;
+        if(cat!==undefined){
+          exqSetSub(d.x,box.dataset.sub||"");
+          if(String(cat)!==String(d.cat)){exMoveToCategory(d.x,cat);d.cat=cat}
+        }
+        if(lv&&lv!==d.lv&&d.x.k!=="rhythm")moveExerciseToLevel(d.x.id,lv);
+        if(cat!==undefined||lv){exqRedraw();try{renderEx()}catch(_){}toast("Movido ✅",2000)}
+        return}
+      const newSub=subOf(to.x)!==subOf(d.x);if(newSub)exqSetSub(d.x,subOf(to.x));
       const newCat=String(to.cat)!==String(d.cat),newLv=!d.merged&&to.lv!==d.lv;
       if((newCat||newLv)&&d.x.k==="rhythm"&&newLv){toast("En los rítmicos, el nivel se elige con el botón ＋.");return}
       if(newCat){exMoveToCategory(d.x,to.cat);d.cat=to.cat}
       if(newLv){moveExerciseToLevel(d.x.id,to.lv);d.lv=to.lv}
       after?t.after(row):t.before(row);exqSaveOrder(row);
-      if(newCat||newLv)exqRedraw();
+      if(newCat||newLv||newSub)exqRedraw();
       toast("Orden guardado ✅",2000);
     };
   };
@@ -8389,6 +8398,59 @@ function exqHearBtn(x){
   });
   btn.title="Escuchar vista previa";btn.style.cssText="font-weight:800;border:2px solid var(--ac)";return btn;
 }
+/* Categorías y subcategorías: crear, mostrar como carpetas y soltar ejercicios adentro */
+function exqSubList(cat){
+  const st=getLocalStore(),CN=st.catNames||{},out=[];
+  Object.entries(st.exSubcatList||{}).forEach(([k,v])=>{if((CN[k]||k)===cat)out.push(...v)});
+  return out;
+}
+function exqSetSub(x,name){
+  const ids=[x.id,...(x.k==="rhythm"?[]:exFamSiblings(x.id,true))],st=getLocalStore();
+  st.exSubcat=st.exSubcat||{};ids.forEach(id=>st.exSubcat[id]=name);setLocalStore(st);try{syncPushSoon()}catch(_){}
+}
+function exqFolders(){
+  const body=document.getElementById("exall-body");if(!body||EXALL_VIEW_MODE==="all"||!EXALL_VIEW_MODE)return;
+  const norm=n=>n.toLocaleUpperCase("es");
+  body.querySelectorAll("[data-cat]").forEach(box=>{
+    if(box.dataset.sub!==undefined)return;
+    const cat=box.dataset.cat,rows=[...box.children].filter(e=>e._d),folders=new Map();
+    const names=[...rows.map(r=>subOf(r._d.x)).filter(Boolean),...(box.dataset.empty?exqSubList(cat):[])];
+    names.forEach(n=>{
+      if(folders.has(norm(n)))return;
+      const d=document.createElement("details");d.className="subcat";d.dataset.cat=cat;d.dataset.sub=n;d.style.marginLeft="8px";
+      const sum=mk("summary","📂 "+n);
+      const del=mk("button","🗑",ev=>{
+        ev.preventDefault();ev.stopPropagation();
+        if(!confirm("¿Borrar la subcategoría “"+n+"”? Los ejercicios no se borran: quedan sueltos en "+cat+"."))return;
+        const st=getLocalStore();
+        ALL().forEach(x=>{if(String(x.cat||"Sin categoría")===cat&&norm(subOf(x))===norm(n)){st.exSubcat=st.exSubcat||{};st.exSubcat[x.id]=""}});
+        Object.keys(st.exSubcatList||{}).forEach(k=>{if(((st.catNames||{})[k]||k)===cat)st.exSubcatList[k]=st.exSubcatList[k].filter(v=>norm(v)!==norm(n))});
+        setLocalStore(st);syncPushSoon();exqRedraw();try{renderEx()}catch(_){}
+      });del.style.marginLeft="8px";del.title="Borrar subcategoría";
+      sum.append(del);d.append(sum);box.append(d);folders.set(norm(n),d);
+    });
+    rows.forEach(r=>{const n=subOf(r._d.x);if(n)folders.get(norm(n)).append(r)});
+  });
+}
+function exqCreateForm(cats){
+  const old=document.getElementById("exq-new");if(old){old.remove();return}
+  const f=document.createElement("div");f.id="exq-new";f.className="card";f.style.cssText="padding:10px;margin:6px 0;display:flex;flex-direction:column;gap:6px";
+  const inp=document.createElement("input");inp.placeholder="Nombre nuevo…";
+  const sel=document.createElement("select");
+  sel.add(new Option("Es una categoría nueva",""));cats.forEach(c=>sel.add(new Option("Subcategoría dentro de "+c,c)));
+  f.append(inp,sel,mk("button","Crear",()=>{
+    const name=inp.value.trim(),cat=sel.value;if(!name){inp.focus();return}
+    const st=getLocalStore();
+    if(cat){st.exSubcatList=st.exSubcatList||{};st.exSubcatList[cat]=[...new Set([...(st.exSubcatList[cat]||[]),name])]}
+    else{const c=name.toUpperCase();st.exerciseCategories=[...new Set([...(st.exerciseCategories||[]),c])];st.hiddenExerciseCategories=(st.hiddenExerciseCategories||[]).filter(v=>v!==c)}
+    setLocalStore(st);syncPushSoon();
+    EXALL_VIEW_MODE="categories";EXALL_QUERY="";exqRedraw();
+    const top=cat||name.toUpperCase();
+    document.querySelectorAll("#exall-body > details[data-cat]").forEach(d=>{if(d.dataset.cat===top){d.open=true;d.scrollIntoView({block:"center"})}});
+    toast("Creada ✅ Arrastrá ejercicios desde ⠿");
+  },"p"));
+  document.getElementById("exq-new-btn").after(f);inp.focus();
+}
 function renderExall(){
   if(exqHearStop)exqHearStop();
   const sec=$("#t-exall");if(!sec)return;
@@ -8403,6 +8465,7 @@ function renderExall(){
         <button id="btn-exview-all" class="${EXALL_VIEW_MODE==="all"?"p":""}">📚 Todos los ejercicios</button>
       </div>
     </div>
+    <button id="exq-new-btn" class="p" style="width:100%;margin:8px 0">➕ Crear categoría o subcategoría</button>
     <p class="mu">${EXALL_VIEW_MODE===""
       ? "Elegí cómo ver los ejercicios. Podés renombrar categorías con ✏️ y cambiar su orden con las flechas."
       : EXALL_VIEW_MODE==="all"
@@ -8427,6 +8490,7 @@ function renderExall(){
     if(found){openProExerciseEditor(found);return}
   }
   const globalCats=[...new Set(allItems.map(x=>String(x.cat||"Sin categoría")))];
+  $("#exq-new-btn").onclick=()=>{const st=getLocalStore(),hid=new Set(st.hiddenExerciseCategories||[]);exqCreateForm([...new Set([...globalCats,...(st.exerciseCategories||[]).filter(c=>!hid.has(c))])])};
   const orderBox=document.createElement("details");orderBox.className="card";
   orderBox.style.cssText="background:var(--a2);margin:8px 0;padding:8px 12px";
   orderBox.open=EXALL_CATS_OPEN;orderBox.ontoggle=()=>{EXALL_CATS_OPEN=orderBox.open};
@@ -8536,13 +8600,13 @@ function renderExall(){
       if(!group.length)return;
       const wrap=document.createElement("div");wrap.style.cssText="margin:8px 0 12px";
       const head=document.createElement("div");head.className="row";head.style.cssText="margin:4px 0;gap:6px";
-      const label=mk("b","📁 "+cat+" ("+group.length+")");label.style.flex="1";
+      wrap.dataset.cat=cat;wrap.dataset.empty="1";const label=mk("b","📁 "+cat+" ("+group.length+")");label.style.flex="1";
       const up=mk("button","↑",ev=>{ev.preventDefault();ev.stopPropagation();moveLevelCategoryOrder(lv,cat,-1)});up.title="Subir sección";up.disabled=i===0;
       const dn=mk("button","↓",ev=>{ev.preventDefault();ev.stopPropagation();moveLevelCategoryOrder(lv,cat,1)});dn.title="Bajar sección";dn.disabled=i===cats.length-1;
       const rn=mk("button","✏️",ev=>{ev.preventDefault();ev.stopPropagation();renameCategory(cat)});rn.title="Cambiar el nombre de la categoría";
       const dl=mk("button","🗑",ev=>{ev.preventDefault();ev.stopPropagation();exDeleteCategory(cat)});dl.title="Borrar la categoría";head.append(label,rn,dl,up,dn);wrap.append(head);
       if(nested){
-        const cd=document.createElement("details");cd.open=false;cd.append(mk("summary","Ver ejercicios de "+cat));
+        const cd=document.createElement("details");cd.open=false;cd.dataset.cat=cat;cd.dataset.empty="1";delete wrap.dataset.cat;cd.append(mk("summary","Ver ejercicios de "+cat));
         group.forEach(x=>cd.append(makeRow(x,`Nivel ${lv} · ${esc(cat)}`,lv,cat)));wrap.append(cd);
       }else group.forEach(x=>wrap.append(makeRow(x,`[${esc(cat)}] ${esc(x.d||"")}`,lv,cat)));
       parent.append(wrap);
@@ -8586,13 +8650,13 @@ function renderExall(){
     cats.forEach(cat=>{
       const d=document.createElement("details");d.open=false;
       const total=collapse(allItems.filter(x=>String(x.cat||"Sin categoría")===cat)).length;
-      const sum=mk("summary","📁 "+cat+" ("+total+" ejercicios)");
+      d.dataset.cat=cat;d.dataset.empty="1";const sum=mk("summary","📁 "+cat+" ("+total+" ejercicios)");
       const rn=mk("button","✏️",ev=>{ev.preventDefault();ev.stopPropagation();renameCategory(cat)});rn.title="Cambiar el nombre de la categoría";rn.style.marginLeft="8px";sum.append(rn);const dl=mk("button","🗑",ev=>{ev.preventDefault();ev.stopPropagation();exDeleteCategory(cat)});dl.title="Borrar la categoría";dl.style.marginLeft="6px";sum.append(dl);
       d.append(sum);
       LV.forEach((name,li)=>{
         const lv=li+1,group=orderedExercises(allItems.filter(x=>(+x.lv||1)===lv&&String(x.cat||"Sin categoría")===cat),lv,cat);
         if(!group.length)return;
-        const ld=document.createElement("details");ld.open=false;ld.style.marginLeft="8px";
+        const ld=document.createElement("details");ld.open=false;ld.style.marginLeft="8px";ld.dataset.cat=cat;
         const ls=mk("summary","🏅 Nivel "+lv+" · "+name+" ("+group.length+")");ld.append(ls);setDrop(ld,ls,lv);
         group.forEach(x=>ld.append(makeRow(x,`Nivel ${lv} · ${esc(cat)}`,lv,cat)));
         d.append(ld);
@@ -8612,7 +8676,7 @@ function renderExall(){
       const d=document.createElement("details");d.open=false;
       const list=LV.flatMap((_,li)=>orderedExercises(allItems.filter(x=>(+x.lv||1)===li+1&&String(x.cat||"Sin categoría")===cat),li+1,cat));
       const rowsCat=exqByCat(collapse(list),g=>g.primary);
-      const sumC=mk("summary","📁 "+cat+" ("+rowsCat.length+" ejercicios · todos los niveles)");
+      d.dataset.cat=cat;d.dataset.empty="1";const sumC=mk("summary","📁 "+cat+" ("+rowsCat.length+" ejercicios · todos los niveles)");
       const rnC=mk("button","✏️",ev=>{ev.preventDefault();ev.stopPropagation();renameCategory(cat)});rnC.title="Cambiar el nombre de la categoría";rnC.style.marginLeft="8px";
       const dlC=mk("button","🗑",ev=>{ev.preventDefault();ev.stopPropagation();exDeleteCategory(cat)});dlC.title="Borrar la categoría";dlC.style.marginLeft="6px";
       sumC.append(rnC,dlC);d.append(sumC);
@@ -8622,7 +8686,7 @@ function renderExall(){
     const hiddenC=new Set(getLocalStore().hiddenExerciseCategories||[]);
     (getLocalStore().exerciseCategories||[]).filter(c=>!globalCats.includes(c)&&!hiddenC.has(c)).forEach(cat=>{
       const d=document.createElement("details");d.open=false;
-      const sumE=mk("summary","📁 "+cat+" (0 ejercicios)");
+      d.dataset.cat=cat;d.dataset.empty="1";const sumE=mk("summary","📁 "+cat+" (0 ejercicios)");
       const rnE=mk("button","✏️",ev=>{ev.preventDefault();ev.stopPropagation();renameCategory(cat)});rnE.title="Cambiar el nombre de la categoría";rnE.style.marginLeft="8px";
       const dlE=mk("button","🗑",ev=>{ev.preventDefault();ev.stopPropagation();exDeleteCategory(cat)});dlE.title="Borrar la categoría";dlE.style.marginLeft="6px";
       sumE.append(rnE,dlE);d.append(sumE);
@@ -8637,6 +8701,7 @@ function renderExall(){
       appendGroups(d,lv,items,true);body.append(d);
     });
   }
+  exqFolders();
 }
 function getProfeResources(){
   const st = getLocalStore();

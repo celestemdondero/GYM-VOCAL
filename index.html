@@ -3127,14 +3127,13 @@ const BASE_STEPS=[
   {id:"sov8",cat:"SEMIOCLUIDOS",n:"SOVT Extremo con variaciones de presión",lv:4,k:"voc",sm:[0,2,4,5,7,9,11,12],tp:500,d:"Control avanzado de flujo."},
 
   {id:"afi1",cat:"AFINACIÓN",n:"¡Dale a la nota! (6 notas · 5 s cada una)",lv:1,k:"pitch",pts:6,d:"Sostené cada nota propuesta al menos 5 segundos (6 notas para completar)."},
+  {id:"afi_desaf",cat:"AFINACIÓN",n:"🕵️ ¿Quién está desafinado?",lv:1,all:true,k:"desafinado",d:"Cuatro instrumentos tocan la misma nota: descubrí cuál está corrido y si se fue para arriba o para abajo."},
+  {id:"afi_mem2",cat:"AFINACIÓN",n:"🧠 Memoria de intervalos · 2 notas",lv:1,all:true,k:"memoria",notes:2,d:"Escuchá 2 notas, memorizalas y cantalas."},
+  {id:"afi_mem3",cat:"AFINACIÓN",n:"🧠 Memoria de intervalos · 3 notas",lv:1,all:true,k:"memoria",notes:3,d:"Escuchá 3 notas, memorizalas y cantalas."},
   {id:"afi_mg",cat:"AFINACIÓN",n:"🎯 Dale al Blanco! (Diana Vertical de Afinación)",lv:1,k:"pitchgame",d:"Cantá la nota del centro: más agudo sube el dado, más grave baja, y mientras más lejos estés más lejos va del centro."},
   {id:"afi_run",cat:"AFINACIÓN",n:"🏃 CORRIENDO AL SHOW! (Control de registro y agilidad)",lv:1,k:"runner",d:"Tu voz guía al personaje con el micrófono. Antes de cada obstáculo suena la nota que DEBÉS AFINAR (si cantás cerca, no sirve): aguda para saltar piano, guitarra y batería; media-grave para agacharte ante el micrófono colgante, las luces y la lluvia de hojas con letras. Subí y bajá con glissandos suaves, sin quiebres, para trabajar el pasaje entre registros."},
   {id:"afi_rt",cat:"AFINACIÓN",n:"🎹 Reconocimiento Tonal (Escuchá y ubicá la nota en el piano)",lv:1,k:"tonerecog",d:"Escuchá la nota que suena en el piano y tocá la tecla correcta en el teclado virtual (6 aciertos)."},
-  {id:"afi_des",cat:"AFINACIÓN",n:"🕵️ ¿Quién está desafinado? (Encontrá al intruso)",lv:1,k:"detune",d:"Varios instrumentos tocan la MISMA nota, pero uno está desafinado. Encontralo y después decí si está pasado para arriba o para abajo de la nota. (6 rondas)"},
-{id:"afi_si2",cat:"AFINACIÓN",n:"🎤 Cantá el intervalo · 2 notas (escuchar → cantar)",lv:1,k:"singiv2",d:"Primero ESCUCHÁ el intervalo de 2 notas. Después cantalo vos nota por nota y mirá qué tan cerca estuviste de cada una, como en un SingScope. (5 intervalos)"},
-{id:"afi_si3",cat:"AFINACIÓN",n:"🎤 Cantá el intervalo · 3 notas (escuchar → cantar)",lv:2,k:"singiv3",d:"Primero ESCUCHÁ el intervalo de 3 notas. Después cantalo vos nota por nota y mirá qué tan cerca estuviste de cada una, como en un SingScope. (5 intervalos)"},
-{id:"afi_song",cat:"AFINACIÓN",n:"🎵 Fragmento de canción: ¿qué nota es la palabra?",lv:2,k:"songnote",d:"Escuchá un fragmento muy corto de una canción y decí qué nota canta la palabra marcada, tocándola en el teclado."},
-{id:"afi2",cat:"AFINACIÓN",n:"Escala diatónica mayor nota por nota",lv:1,k:"voc",sm:[0,2,4,5,7,9,11,12],tp:600,d:"Afinación grado por grado."},
+  {id:"afi2",cat:"AFINACIÓN",n:"Escala diatónica mayor nota por nota",lv:1,k:"voc",sm:[0,2,4,5,7,9,11,12],tp:600,d:"Afinación grado por grado."},
   {id:"afi3",cat:"AFINACIÓN",n:"Intervalos de tercera y quinta justa",lv:2,k:"iv",d:"Reconocimiento y afinación de saltos."},
   {id:"afi4",cat:"AFINACIÓN",n:"Arpegio mayor limpio",lv:2,k:"voc",sm:[0,4,7,12],tp:550,d:"Afinación armónica de tríadas."},
   {id:"afi5",cat:"AFINACIÓN",n:"Escala pentatónica mayor",lv:3,k:"voc",sm:[0,2,4,7,9,12],tp:520,d:"Escala pentatónica limpia."},
@@ -4551,259 +4550,117 @@ async function kHarmonyVideo(s,id){
   draw();
   await new Promise(resolve=>{const check=()=>{if(!host.isConnected){stop();resolve(true)}else if(!active&&panel.dataset.done==='1'){stop();resolve(true)}else setTimeout(check,250)};check()});stop();return true;
 }
-```js
-/* ===================== NUEVOS EJERCICIOS DE AFINACIÓN (agregados, sin tocar los existentes) ===================== */
-/* Sintetiza la misma nota con un timbre distinto por instrumento, con desvío opcional en cents */
-function instTone(m,cents,inst,vol=.24){
-  const c=A();if(c.state==="suspended")c.resume();
-  const f=m2f(m)*Math.pow(2,(cents||0)/1200),t=c.currentTime;
-  const out=c.createGain(),lp=c.createBiquadFilter();
-  lp.type="lowpass";lp.frequency.setValueAtTime(Math.min(3600,f*6),t);
-  out.gain.setValueAtTime(0.0001,t);
-  out.gain.linearRampToValueAtTime(vol,t+(inst.atk||.02));
-  out.gain.exponentialRampToValueAtTime(vol*.5,t+.5);
-  out.gain.exponentialRampToValueAtTime(0.0001,t+1.3);
-  out.connect(lp).connect(bus().in);
-  const shapes={piano:[["triangle",.75],["sine",.22],["sine",.06]],guitarra:[["sawtooth",.55],["triangle",.3],["sine",.1]],violin:[["sawtooth",.5],["sine",.35],["sine",.12]],trompeta:[["square",.4],["sawtooth",.3],["sine",.12]],flauta:[["sine",.8],["sine",.14],["sine",.04]],saxo:[["sawtooth",.6],["square",.18],["sine",.1]]};
-  (shapes[inst.k]||shapes.piano).forEach(([w,g],i)=>{
-    const o=c.createOscillator(),gg=c.createGain();
-    o.type=w;o.frequency.value=f*(i+1);gg.gain.value=g;
-    o.connect(gg).connect(out);o.start(t);o.stop(t+1.5);
+/* ===== AFINACIÓN: ¿quién está desafinado? + memoria de intervalos ===== */
+function kDesafinado(s,id){
+  return new Promise(res=>{
+    const box=$("#sinfo"),my=run,CENTS=[40,35,30,25,20,15];
+    const INST=[["🎻","Violín","sawtooth",4],["🎷","Clarinete","square",3],["🎺","Trompeta","sawtooth",7],["🪈","Flauta","sine",6]];
+    let r=0,good=0,nodes=[];
+    const hush=()=>{nodes.forEach(n=>{try{n.disconnect()}catch(_){}});nodes=[]};
+    const play=(f,type,bright,t0)=>{
+      const c=A();if(c.state==="suspended")c.resume();const t=c.currentTime+t0;
+      const o=c.createOscillator(),lp=c.createBiquadFilter(),g=c.createGain();
+      o.type=type;o.frequency.value=f;lp.type="lowpass";lp.frequency.value=f*bright;
+      g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.2,t+.08);g.gain.setValueAtTime(.2,t+1);g.gain.linearRampToValueAtTime(.0001,t+1.2);
+      o.connect(lp).connect(g).connect(bus().in);o.start(t);o.stop(t+1.25);nodes.push(g);
+    };
+    const round=()=>{
+      if(run!==my)return res(false);
+      const [ico,name,type,bright]=INST[Math.floor(Math.random()*INST.length)];
+      const base=m2f(57+Math.floor(Math.random()*13)),bad=Math.floor(Math.random()*4),up=Math.random()<.5;
+      const freq=i=>i===bad?base*Math.pow(2,(up?1:-1)*CENTS[r]/1200):base;
+      let pick=null;box.innerHTML="";
+      const msg=mk("p","Escuchá cada "+name.toLowerCase()+" y elegí el que está desafinado.");
+      const grid=document.createElement("div");grid.style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:8px";
+      const next=mk("div","","","row"),ask=mk("div","","","row"),sel=[];
+      for(let i=0;i<4;i++){
+        const card=document.createElement("div");card.className="card";card.style.cssText="text-align:center;margin:0;padding:10px";
+        card.append(mk("div",ico,"","big"));
+        const b=mk("button","Es este",()=>{pick=i;sel.forEach((q,j)=>q.className=j===i?"p":"");ask.hidden=false});sel.push(b);
+        card.append(mk("button","🔊 "+(i+1),()=>{hush();play(freq(i),type,bright,0)}),b);grid.append(card);
+      }
+      const answer=dir=>{
+        const okWho=pick===bad,okDir=dir===up;if(okWho&&okDir)good++;hush();
+        ask.hidden=true;grid.querySelectorAll("button").forEach(b=>{if(b.textContent==="Es este")b.disabled=true});
+        msg.textContent=(okWho?(okDir?"✅ ¡Perfecto! ":"🟡 Acertaste cuál, pero no la dirección. "):"❌ No era ese. ")+"El desafinado era el "+(bad+1)+": estaba un poquito "+(up?"ARRIBA ⬆️":"ABAJO ⬇️")+".";
+        next.append(mk("button",r<CENTS.length-1?"Siguiente ▶":"Terminar ("+good+" de "+CENTS.length+") ✅",()=>{if(++r<CENTS.length)round();else{hush();res(true)}},"p"));
+      };
+      ask.append(mk("b","¿Para dónde se fue?"),mk("button","⬆️ Arriba",()=>answer(true)),mk("button","⬇️ Abajo",()=>answer(false)));ask.hidden=true;
+      box.append(mk("b","Ronda "+(r+1)+" de "+CENTS.length),msg,
+        mk("button","▶ Escuchar los 4",()=>{hush();for(let i=0;i<4;i++)play(freq(i),type,bright,i*1.35)},"p"),grid,ask,next);
+    };
+    round();
   });
 }
-/* 🕵️ ¿Quién está desafinado? */
-function kDetuneActivity(s,id){
+function kMemoria(s,id){
   return new Promise(res=>{
-    const b=$("#sinfo");b.innerHTML="";
-    const INSTR=[{k:"piano",e:"🎹",n:"Piano"},{k:"guitarra",e:"🎸",n:"Guitarra"},{k:"violin",e:"🎻",n:"Violín"},{k:"trompeta",e:"🎺",n:"Trompeta"},{k:"flauta",e:"🪈",n:"Flauta"},{k:"saxo",e:"🎷",n:"Saxo"}];
-    const NEEDED=6;let score=0,round=0,base=60,detIdx=0,detCents=0,detDir=1,phase="find",nInst=4;
-    const statusBox=mk("div","","","big");statusBox.style.textAlign="center";
-    const hint=mk("div","Escuchá a cada instrumento: todos tocan la MISMA nota, pero uno está desafinado.","","mu");hint.style.textAlign="center";
-    const fb=mk("div","","","big");fb.style.cssText="min-height:1.6em;font-size:1.05rem;text-align:center";
-    const grid=document.createElement("div");grid.className="grid";grid.style.cssText="max-width:430px;margin:10px auto";
-    const ctrl=document.createElement("div");ctrl.className="row";ctrl.style.justifyContent="center";
-    const dirRow=document.createElement("div");dirRow.className="row";dirRow.style.justifyContent="center";
-    b.append(statusBox,hint,grid,ctrl,dirRow,fb);
-    const cards=[];
-    const playCard=i=>{instTone(base,i===detIdx?detCents:0,INSTR[i%INSTR.length])};
-    const playAll=()=>{for(let i=0;i<nInst;i++)setTimeout(()=>{if(run===id)instTone(base,i===detIdx?detCents:0,INSTR[i%INSTR.length])},i*720)};
-    const buildGrid=()=>{
-      grid.innerHTML="";cards.length=0;
-      for(let i=0;i<nInst;i++){
-        const inst=INSTR[i%INSTR.length];
-        const card=document.createElement("button");
-        card.style.cssText="display:flex;flex-direction:column;align-items:center;gap:2px;font-size:1.6rem;min-height:64px";
-        card.innerHTML="<span>"+inst.e+"</span><small style='font-size:.62rem'>"+inst.n+"</small>";
-        card.onclick=()=>{if(run!==id||phase!=="find")return;playCard(i);pick(i)};
-        grid.append(card);cards.push(card);
+    const box=$("#sinfo"),my=run,N=s.notes||2,ROUNDS=5,SLOT=1800,scores=[];
+    const NN=["Do","Do#","Re","Re#","Mi","Fa","Fa#","Sol","Sol#","La","La#","Si"],nm=m=>NN[m%12]+(Math.floor(m/12)-1);
+    const make=()=>{
+      for(let k=0;k<50;k++){
+        const rel=[0];
+        while(rel.length<N){const iv=[2,3,4,5,7][Math.floor(Math.random()*5)];rel.push(rel[rel.length-1]+(Math.random()<.5?iv:-iv))}
+        const lo=Math.min(...rel),span=Math.max(...rel)-lo;
+        if(span<=S.high-S.low){const root=S.low-lo+Math.floor(Math.random()*(S.high-S.low-span+1));return rel.map(v=>root+v)}
       }
+      return[S.low,S.low+2,S.low+4].slice(0,N);
     };
-    const pick=i=>{
-      if(i===detIdx){
-        cards[i].style.borderColor="var(--ok)";cards[i].style.background="rgba(5,150,105,.15)";
-        phase="dir";fb.innerHTML='<span class="ok">¡Ahí está! 🎯 Ahora escuchalo otra vez y decí: ¿está pasado para arriba o para abajo?</span>';
-        dirRow.innerHTML="";
-        dirRow.append(
-          mk("button","⬆️ Pasado para arriba (más agudo)",()=>answer(1),"p"),
-          mk("button","⬇️ Pasado para abajo (más grave)",()=>answer(-1),"p"),
-          mk("button","🔊 Volver a escuchar",()=>instTone(base,detCents,INSTR[detIdx%INSTR.length]))
-        );
-      }else{
-        cards[i].style.borderColor="var(--no)";
-        fb.innerHTML='<span class="no">Ese está afinado 👂 Seguí escuchando a los demás…</span>';
-        setTimeout(()=>{if(cards[i])cards[i].style.borderColor=""},550);
-      }
+    const round=()=>{
+      if(run!==my)return res(false);
+      const notes=make();box.innerHTML="";
+      const msg=mk("p","Escuchá las "+N+" notas y memorizalas. Después cantalas en orden.");
+      const cv=document.createElement("canvas");cv.width=680;cv.height=260;cv.style.cssText="width:100%;background:#0f0a1e;border-radius:14px";
+      const g=cv.getContext("2d"),lo=Math.min(...notes)-3,hi=Math.max(...notes)+3,w=cv.width/N;
+      const y=m=>250-(Math.max(lo,Math.min(hi,m))-lo)/(hi-lo)*240;
+      let pts=[];
+      const draw=reveal=>{
+        g.clearRect(0,0,cv.width,cv.height);g.font="16px sans-serif";
+        for(let i=0;i<N;i++){g.fillStyle="#c4b5fd";g.fillText("Nota "+(i+1),i*w+8,20);if(i){g.fillStyle="#ffffff33";g.fillRect(i*w,0,1,cv.height)}
+          if(reveal){g.fillStyle="#ef4444";g.fillRect(i*w+6,y(notes[i])-7,w-12,14);g.fillStyle="#fff";g.fillText(nm(notes[i]),i*w+10,y(notes[i])-12)}}
+        g.strokeStyle="#facc15";g.lineWidth=3;g.beginPath();let prev=null;
+        pts.forEach(p=>{const X=p.t/(SLOT*N)*cv.width,Y=y(p.m);if(prev&&p.t-prev.t<150)g.lineTo(X,Y);else g.moveTo(X,Y);prev=p});g.stroke();
+      };
+      const listen=mk("button","🔊 Escuchar",()=>{
+        listen.disabled=sing.disabled=true;notes.forEach((m,i)=>tone(m,.9,i*1.05));
+        setTimeout(()=>{if(run===my){listen.disabled=sing.disabled=false;listen.textContent="🔊 Escuchar otra vez"}},N*1050+400);
+      },"p");
+      const sing=mk("button","🎤 Cantar",async()=>{
+        listen.disabled=sing.disabled=true;out.innerHTML="";pts=[];draw(false);msg.textContent="Preparate…";
+        let t0=Infinity;
+        try{await startMic(f=>{const t=performance.now()-t0;if(f>0&&t>=0&&t<SLOT*N){pts.push({t,m:f2m(f)});draw(false)}})}
+        catch(e){msg.textContent=micMsg(e);listen.disabled=sing.disabled=false;return}
+        t0=performance.now()+700;
+        setTimeout(()=>{if(run===my)msg.textContent="¡Cantá! Una nota por casillero."},700);
+        setTimeout(()=>{
+          if(run!==my)return res(false);
+          handler=null;cancelAnimationFrame(raf);draw(true);listen.disabled=sing.disabled=false;
+          let total=0,heard=0;
+          notes.forEach((m,i)=>{
+            const v=pts.filter(p=>p.t>=i*SLOT+450&&p.t<(i+1)*SLOT).map(p=>p.m).sort((a,b)=>a-b);
+            if(v.length<5){out.append(mk("div","Nota "+(i+1)+" ("+nm(m)+"): no te escuché"));return}
+            heard++;const c=Math.round((v[v.length>>1]-m)*100),a=Math.abs(c);total+=Math.max(0,100-a/2);
+            out.append(mk("div","Nota "+(i+1)+" ("+nm(m)+"): "+(a<=25?"🎯 ¡Justo!":a<=50?"🟢 Muy cerca":a<=100?"🟡 Cerca":"🔴 Lejos")+(a>25?" · "+(a>=100?(a/100).toFixed(1)+" semitonos ":a+" cents ")+(c>0?"arriba":"abajo"):"")));
+          });
+          if(!heard){msg.textContent="No llegó tu voz. Revisá el micrófono y probá de nuevo.";return}
+          const pct=Math.round(total/N);msg.textContent="Precisión: "+pct+"%. En rojo lo que sonó, en amarillo tu voz.";
+          sing.textContent="🎤 Probar de nuevo";
+          nav.innerHTML="";nav.append(mk("button",scores.length<ROUNDS-1?"Siguiente ▶":"Terminar ✅",()=>{scores.push(pct);if(scores.length<ROUNDS)round();else res(true)},"p"));
+        },700+SLOT*N+100);
+      });
+      const bar=mk("div","","","row"),out=mk("div",""),nav=mk("div","","","row");bar.append(listen,sing);
+      box.append(mk("b","Ronda "+(scores.length+1)+" de "+ROUNDS),msg,bar,cv,out,nav);draw(false);
     };
-    const answer=dir=>{
-      if(dir===detDir){
-        score++;dirRow.innerHTML="";
-        toast("✅ ¡Correcto! Estaba "+(detDir>0?"pasado para arriba ⬆️":"pasado para abajo ⬇️")+" ("+Math.abs(detCents)+" cents)");
-        next();
-      }else{
-        fb.innerHTML='<span class="no">Casi… escuchá otra vez con atención 👂</span>';
-        instTone(base,detCents,INSTR[detIdx%INSTR.length]);
-      }
-    };
-    const next=()=>{
-      round++;dirRow.innerHTML="";fb.innerHTML="&nbsp;";phase="find";
-      if(round>NEEDED){handler=null;statusBox.textContent="🏆 ¡Juego del desafinado completado! Acertaste "+score+" de "+NEEDED+".";setTimeout(()=>res(true),800);return}
-      statusBox.textContent="Ronda "+round+" de "+NEEDED+" · Acertadas: "+score;
-      nInst=round<=2?4:(round<=4?5:6);
-      base=S.low+2+Math.floor(Math.random()*Math.max(1,S.high-S.low-4));
-      detIdx=Math.floor(Math.random()*nInst);
-      detDir=Math.random()<.5?1:-1;
-      const ease=round<=2?30:(round<=4?22:15);
-      detCents=Math.round(ease+Math.random()*12)*detDir;
-      buildGrid();playAll();
-    };
-    ctrl.append(mk("button","▶ Tocar a todos",playAll,"p"));
-    next();
-  });
-}
-/* 🎤 Cantá el intervalo (2 o 3 notas): escuchar → cantar → feedback de precisión */
-function kSingIvActivity(s,id,nNotes){
-  return new Promise(res=>{
-    const b=$("#sinfo");b.innerHTML="";
-    const ROUNDS=5;
-    let round=0,idx=0,recording=false,samples=[],recTimer=null;
-    const statusBox=mk("div","","","big");statusBox.style.textAlign="center";
-    const hint=mk("div","Fase 1: ESCUCHÁ el intervalo entero. Fase 2: cantalo vos, nota por nota.","","mu");hint.style.textAlign="center";
-    const notesLbl=mk("div","","","big");notesLbl.style.cssText="font-size:1.9rem;letter-spacing:6px;text-align:center;margin:6px 0";
-    const meterWrap=document.createElement("div");meterWrap.style.cssText="max-width:420px;margin:6px auto";
-    const bar=document.createElement("div");bar.className="bar";bar.innerHTML="<b></b><i style='left:50%'></i>";
-    const liveLbl=mk("div","&nbsp;","","mu");liveLbl.style.textAlign="center";
-    meterWrap.append(bar,liveLbl);
-    const fb=mk("div","","","big");fb.style.cssText="min-height:1.6em;font-size:1.05rem;text-align:center";
-    const ctrl=document.createElement("div");ctrl.className="row";ctrl.style.justifyContent="center";
-    b.append(statusBox,hint,notesLbl,meterWrap,fb,ctrl);
-    const nameOf=m=>{m=Math.round(m);return nn(m)+" ("+ln(m)+")"};
-    const qual=c=>{c=Math.abs(c);return c<=10?"¡Clavada! 🎯":c<=25?"Muy cerca ✨":c<=50?"Cerca 👍":"Lejos 💪"};
-    function play(){seq.forEach((m,i)=>setTimeout(()=>{if(run===id)tone(m,.7,0,.26)},i*820))}
-    function stopRec(){recording=false;handler=null;if(recTimer){clearTimeout(recTimer);recTimer=null}}
-    let seq=[];
-    function sing(){
-      if(recording||idx>=seq.length)return;
-      recording=true;samples=[];
-      statusBox.textContent="🎤 Cantando… sostene la nota "+nameOf(seq[idx]);
-      fb.innerHTML="&nbsp;";
-      startMic(f=>{
-        if(!recording||run!==id)return;
-        if(f>0){
-          const m=f2m(f),c=(m-seq[idx])*100;
-          samples.push(m);
-          liveLbl.textContent="Estás en "+nameOf(m)+" · "+(c>=0?"+":"")+Math.round(c)+" cents respecto de "+nameOf(seq[idx]);
-          bar.querySelector("i").style.left=(50+Math.max(-50,Math.min(50,c))*.48)+"%";
-        }
-      }).then(()=>{recTimer=setTimeout(finishNote,3200)})
-        .catch(()=>{recording=false;fb.innerHTML='<span class="no">Necesito el micrófono para este ejercicio.</span>'});
-    }
-    function finishNote(){
-      stopRec();
-      if(run!==id)return;
-      if(samples.length<6){fb.innerHTML='<span class="no">No te escuché bien 🎤 Acercate al micrófono y cantá la misma nota de nuevo.</span>';return}
-      const ds=samples.map(m=>(m-seq[idx])*100).sort((a,b)=>a-b),dev=ds[ds.length>>1];
-      idx++;
-      if(idx<seq.length){
-        fb.innerHTML='<span class="ok">Nota '+(idx)+" de "+seq.length+": "+(dev>=0?"+":"")+Math.round(dev)+' cents · '+qual(dev)+'</span><span class="mu"> Ahora cantá la siguiente.</span>';
-        btnSing.textContent="🎤 Cantar (nota "+(idx+1)+")";
-      }else{
-        fb.innerHTML='<span class="ok">Última nota: '+(dev>=0?"+":"")+Math.round(dev)+' cents · '+qual(dev)+'</span><span class="mu"> ¿Querés volver a escuchar el intervalo para comparar de memoria?</span>';
-        statusBox.textContent="Intervalo "+round+" de "+ROUNDS+" · ¡Listo! 🎉";
-        btnSing.disabled=true;
-        ctrl.innerHTML="";
-        ctrl.append(mk("button","🔁 Otro intervalo",()=>{ctrl.innerHTML="";ctrl.append(btnListen,btnSing);next()},"p"),mk("button","🔊 Escucharlo de nuevo",play));
-        return;
-      }
-    }
-    function next(){
-      round++;idx=0;fb.innerHTML="&nbsp;";
-      liveLbl.textContent="&nbsp;";bar.querySelector("i").style.left="50%";
-      if(round>ROUNDS){handler=null;notesLbl.textContent="";statusBox.textContent="🏆 ¡Completaste los "+ROUNDS+" intervalos!";setTimeout(()=>res(true),800);return}
-      statusBox.textContent="Intervalo "+round+" de "+ROUNDS+" · Fase 1: ESCUCHÁ";
-      const pool=[2,3,4,5,7,9,12];
-      let cur=S.low+2+Math.floor(Math.random()*Math.max(1,(S.high-S.low)-14));
-      seq=[cur];
-      for(let i=1;i<nNotes;i++){
-        let st,tries=0;
-        do{st=pool[Math.floor(Math.random()*pool.length)];tries++}while(cur+st>S.high&&tries<20);
-        if(cur+st>S.high)st=2;
-        cur+=st;seq.push(cur);
-      }
-      notesLbl.textContent=seq.map(m=>nameOf(m)).join(" → ");
-      btnSing.textContent="🎤 Cantar (nota 1)";btnSing.disabled=true;
-      play();
-      setTimeout(()=>{if(run===id){btnSing.disabled=false;statusBox.textContent="Intervalo "+round+" de "+ROUNDS+" · Fase 2: CANTALO VOS 🎤"}},seq.length*820+300);
-    }
-    const btnListen=mk("button","🔊 Escuchar intervalo",play);
-    const btnSing=mk("button","🎤 Cantar (nota 1)",sing,"p");
-    ctrl.append(btnListen,btnSing);
-    next();
-  });
-}
-/* 🎵 Fragmento de canción: ¿qué nota es la palabra? */
-function kSongNoteActivity(s,id){
-  return new Promise(res=>{
-    const b=$("#sinfo");b.innerHTML="";
-    let cfg={sentence:"",word:"",pc:null},audioURL=null;
-    try{const st=getLocalStore();if(st.songNoteCfg)cfg={...cfg,...st.songNoteCfg}}catch(_){}
-    const setup=document.createElement("details");
-    setup.innerHTML="<summary>⚙️ Preparar el ejercicio (subir fragmento + palabra + nota correcta)</summary>";
-    const inner=document.createElement("div");inner.className="card";inner.style.boxShadow="none";
-    inner.innerHTML='<p class="mu">Subí un fragmento MUY corto (unos segundos). La pregunta y la nota quedan guardadas para las próximas veces; el audio queda disponible mientras no cierres la página.</p>'
-      +'<input type="file" accept="audio/*" id="sn-file" style="margin:6px 0">'
-      +'<input type="text" id="sn-sent" placeholder="Oración o letra del fragmento" value="'+esc(cfg.sentence||"")+'" style="margin:6px 0">'
-      +'<input type="text" id="sn-word" placeholder="¿Sobre qué palabra preguntamos?" value="'+esc(cfg.word||"")+'" style="margin:6px 0">'
-      +'<select id="sn-note" style="margin:6px 0"><option value="">Nota correcta…</option>'+["Do","Do#","Re","Re#","Mi","Fa","Fa#","Sol","Sol#","La","La#","Si"].map((n,i)=>'<option value="'+i+'"'+(cfg.pc===i?" selected":"")+'>'+n+'</option>').join("")+'</select>'
-      +'<div class="row"><button type="button" id="sn-save" class="p">Guardar pregunta</button><span class="mu" id="sn-audio-name">Sin audio cargado</span></div>';
-    setup.append(inner);
-    const statusBox=mk("div","","","big");statusBox.style.textAlign="center";
-    const q=mk("div","","","mu");q.style.textAlign="center";
-    const wordLbl=mk("div","","","big");wordLbl.style.cssText="font-size:1.05rem;text-align:center;margin:8px 0";
-    const ctrl=document.createElement("div");ctrl.className="row";ctrl.style.justifyContent="center";
-    const grid=document.createElement("div");grid.className="grid";grid.style.cssText="max-width:460px;margin:8px auto";
-    const fb=mk("div","","","big");fb.style.cssText="min-height:1.6em;font-size:1.05rem;text-align:center";
-    b.append(setup,statusBox,q,wordLbl,ctrl,grid,fb);
-    inner.querySelector("#sn-file").onchange=e=>{
-      const f=e.target.files&&e.target.files[0];if(!f)return;
-      const rd=new FileReader();
-      rd.onload=()=>{audioURL=rd.result;inner.querySelector("#sn-audio-name").textContent="Audio cargado ✅ ("+f.name+")"};
-      rd.readAsDataURL(f);
-    };
-    inner.querySelector("#sn-save").onclick=()=>{
-      cfg.sentence=inner.querySelector("#sn-sent").value.trim();
-      cfg.word=inner.querySelector("#sn-word").value.trim();
-      const nv=inner.querySelector("#sn-note").value;
-      cfg.pc=nv===""?null:+nv;
-      try{const st=getLocalStore();st.songNoteCfg=cfg;setLocalStore(st)}catch(_){}
-      renderQ();toast(cfg.pc==null?"Guardé la pregunta, pero falta elegir la nota correcta ⚠️":"Pregunta guardada ✅");
-    };
-    function modelMidi(){let m=S.low+((cfg.pc-(S.low%12))+12)%12;if(m>S.high)m-=12;return m}
-    function playAudio(){
-      if(!audioURL){toast("Primero subí el audio en ⚙️ Preparar el ejercicio");return}
-      try{const a=new Audio(audioURL);a.play()}catch(_){toast("No se pudo reproducir el audio")}
-    }
-    function renderQ(){
-      q.textContent=cfg.sentence?("“"+cfg.sentence+"”"):"(Todavía no hay pregunta cargada: abrí ⚙️ Preparar el ejercicio arriba.)";
-      wordLbl.textContent=cfg.word?(cfg.pc==null?"Falta elegir la nota correcta en ⚙️.":"¿Qué nota canta la palabra “"+cfg.word+"”? Tocala abajo 👇"):"";
-      statusBox.textContent="";
-    }
-    function answer(m,btn){
-      tone(m,.7);
-      if(cfg.pc==null)return;
-      if(((m%12)+12)%12===cfg.pc){
-        btn.style.background="var(--ok)";btn.style.color="#fff";btn.style.borderColor="transparent";
-        fb.innerHTML='<span class="ok">✅ ¡Correcto! La palabra “'+esc(cfg.word)+'” va en '+nn(m)+" ("+ln(m)+")</span>";
-        statusBox.textContent="🏆 ¡Muy bien! Probá con otro fragmento desde ⚙️ cuando quieras.";
-        toast("✅ ¡Correcto! Es "+nn(m));
-      }else{
-        btn.style.background="var(--no)";btn.style.color="#fff";
-        fb.innerHTML='<span class="no">Esa no… escuchá el fragmento otra vez y probá de nuevo 👂</span>';
-        setTimeout(()=>{btn.style.background="";btn.style.color="";btn.style.borderColor=""},600);
-      }
-    }
-    function buildKb(){
-      grid.innerHTML="";
-      for(let m=S.low;m<=S.high;m++){
-        const bt=mk("button",nn(m),()=>answer(m,bt));
-        bt.style.cssText="min-height:44px;font-weight:800";
-        grid.append(bt);
-      }
-    }
-    ctrl.append(
-      mk("button","🔊 Escuchar fragmento",playAudio,"p"),
-      mk("button","🎹 Nota modelo (pista)",()=>{if(cfg.pc==null){toast("Falta elegir la nota correcta en ⚙️");return}tone(modelMidi(),1.2)})
-    );
-    buildKb();renderQ();
+    round();
   });
 }
 const KIND={
+  desafinado:kDesafinado, memoria:kMemoria,
   harmonyVideo:kHarmonyVideo,
   relax:kRelax, harm:kHarm, voc:(s,id)=>{window.__sovt=/SEMIOCLUIDO/i.test(String((s&&s.cat)||""));window.__lb=(s&&s.lb)||null;window.__vw=(s&&s.vw)||null;window.__fl=(s&&s.fl)||null;window.__mt=(s&&s.meter)||4;window.__rs=(s&&s.rs)||null;window.__tl=(s&&s.tl)||null;return playKeys(s.sm,id,s.tp||620,"both","s",s.dur,s.ch,s.gl,s.dv,s.gv)},
   pitch:kPitch, pitchgame:kPitchMinigame, runner:kRunner, tonerecog:kToneRecogActivity, jaw:kJaw, mdv:kMdv, yod:kYod, iv:kIv, tl:kTl, txt:kTxt,
   rhythm:(s,id)=>startRhythmRun(s,id),
   chk:()=>new Promise(r=>{$("#sinfo").innerHTML="";$("#sinfo").append(mk("button","Completado ✅",()=>r(true),"p"))})
 };
-  detune:kDetuneActivity, singiv2:(s,id)=>kSingIvActivity(s,id,2), singiv3:(s,id)=>kSingIvActivity(s,id,3), songnote:kSongNoteActivity,
 
 function setVX(){
   if(teacher&&!stu){try{const _st=getLocalStore(),_pf=_st.profeFicha;VXo=(_pf&&_st.vox&&_st.vox[_pf])||{}}catch(_){VXo={}}}
@@ -8620,6 +8477,7 @@ let exqHearStop=null;
 function exqDemo(x){
   /* muestra corta para los tipos que arman sus notas en el momento */
   const l=a=>a.map(v=>({s:v,d:1}));
+  if(x.k==="memoria")return l(x.notes===3?[0,4,7]:[0,7]);
   if(x.k==="yod")return l((x.pat||["c","h"]).map(v=>v==="h"?7:-4));
   if(x.k==="iv")return l((x.on||[4,7]).flatMap(v=>[0,v]));
   if(x.k==="mdv")return[{s:0,d:4}];

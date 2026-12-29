@@ -8358,14 +8358,24 @@ function exqDelete(x,merged){
   toast("Ejercicio eliminado ✅");
 }
 let exqHearStop=null;
+function exqDemo(x){
+  /* muestra corta para los tipos que arman sus notas en el momento */
+  const l=a=>a.map(v=>({s:v,d:1}));
+  if(x.k==="yod")return l((x.pat||["c","h"]).map(v=>v==="h"?7:-4));
+  if(x.k==="iv")return l((x.on||[4,7]).flatMap(v=>[0,v]));
+  if(x.k==="mdv")return[{s:0,d:4}];
+  if(x.k==="harm")return l([0,2,4,2,0,4,5,7,5,4]);
+  return[];
+}
 function exqHearBtn(x){
-  const seq=Array.isArray(x.scoreSeq)&&x.scoreSeq.length?x.scoreSeq:(Array.isArray(x.sm)?x.sm.filter(v=>typeof v==="number").map(v=>({s:v,d:1})):[]);
+  let seq=Array.isArray(x.scoreSeq)&&x.scoreSeq.length?x.scoreSeq:(Array.isArray(x.sm)?x.sm.filter(v=>typeof v==="number").map(v=>({s:v,d:1})):[]);
+  if(!seq.length)seq=exqDemo(x);
   if(!x.harmonyVideoUrl&&!seq.some(n=>!n.r))return null;
-  const btn=mk("button","🔊",ev=>{
+  const btn=mk("button","🔊 Escuchar",ev=>{
     ev.preventDefault();ev.stopPropagation();
-    const same=btn.textContent==="⏹";if(exqHearStop)exqHearStop();if(same)return;
+    const same=btn.textContent==="⏹ Parar";if(exqHearStop)exqHearStop();if(same)return;
     let timer=0,kill;
-    const stop=()=>{clearTimeout(timer);kill();btn.textContent="🔊";exqHearStop=null};
+    const stop=()=>{clearTimeout(timer);kill();btn.textContent="🔊 Escuchar";exqHearStop=null};
     if(x.harmonyVideoUrl){
       const a=new Audio(x.harmonyVideoUrl);a.play().catch(()=>toast("No se pudo reproducir"));
       a.onended=stop;kill=()=>a.pause();timer=setTimeout(stop,15000);
@@ -8375,9 +8385,9 @@ function exqHearBtn(x){
       for(const n of seq){const d=(+n.d||1)*beat;if(!n.r)tone(60+(+n.s||0),d*.92,t,.2,out);t+=d;if(t>12)break}
       timer=setTimeout(stop,t*1000+400);
     }
-    btn.textContent="⏹";exqHearStop=stop;
+    btn.textContent="⏹ Parar";exqHearStop=stop;
   });
-  btn.title="Escuchar vista previa";return btn;
+  btn.title="Escuchar vista previa";btn.style.cssText="font-weight:800;border:2px solid var(--ac)";return btn;
 }
 function renderExall(){
   if(exqHearStop)exqHearStop();

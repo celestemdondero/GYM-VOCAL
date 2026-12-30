@@ -1084,7 +1084,7 @@ if(USE_CLOUD&&FB_DB&&abIsTeacher()){
 afterBackend();
 
 /* ===================== GUARDADO EN LA NUBE DE TODO LO DE LA PROFE ===================== */
-const SYNC_KEYS=["exSubcatList","catNames","exerciseCategories","hiddenExerciseCategories","levelCategoryOrder","catOrder","exerciseOrder","profeFicha","articles","radioTracks","songRhythms","studentGroups","tabsCfg","exercises","exerciseSubcategories","exSubcat","customExercises","deletedExercises","exOvr","theoryClasses","theoryDocs","evaluations","profeResources","lvCfg","order","tests","genreNames"];
+const SYNC_KEYS=["exSubcatList","catNames","exerciseCategories","hiddenExerciseCategories","levelCategoryOrder","catOrder","exerciseOrder","profeFicha","articles","radioTracks","songRhythms","studentGroups","tabsCfg","exercises","exerciseSubcategories","exSubcat","customExercises","deletedExercises","exOvr","theoryClasses","theoryDocs","evaluations","profeResources","lvCfg","order","tests","genreNames","catNotes","subOrder"];
 const _SY={last:{},t:null,ready:false,busy:false};
 function syncBadge(t){try{let b=document.getElementById("sync-badge");if(!b){b=document.createElement("div");b.id="sync-badge";b.style.cssText="position:fixed;right:8px;bottom:8px;z-index:9999;font:700 11px sans-serif;background:rgba(15,10,30,.85);color:#fff;padding:4px 9px;border-radius:10px;pointer-events:none";document.body.append(b)}b.textContent=t;clearTimeout(b._t);b._t=setTimeout(()=>b.remove(),3500)}catch(_){}}
 function syncTs(){try{return JSON.parse(localStorage.getItem("GYM_SYNC_TS")||"{}")}catch(_){return{}}}
@@ -3305,7 +3305,7 @@ function exCatChoices(exclude){
   const base=["RELAJACIÓN","SEMIOCLUIDOS","AFINACIÓN","APERTURA DE MANDÍBULA","MATICES","ATAQUES","INTERVALOS","VELOCIDAD","ARTICULACIÓN","YODEL","TWANG","CIRCUITOS COMPLEJOS","RESISTENCIA RESPIRATORIA","DISTORSIONES","RÍTMICOS"].map(nm);
   let used=[];try{used=ALL().map(x=>String(x.cat||"")).concat(songRhythmTeacherEntries().map(x=>String(x.cat||"")))}catch(_){}
   const hidden=new Set(st.hiddenExerciseCategories||[]),ex=new Set([].concat(exclude||[]).map(String));
-  return [...new Set([...base,...(st.exerciseCategories||[]),...used].filter(Boolean))].filter(c=>!ex.has(c)&&(!hidden.has(c)||used.includes(c)));
+  return [...new Set([...base,...(st.exerciseCategories||[]),...used].filter(Boolean))].filter(c=>!ex.has(c)&&(!hidden.has(c)||used.includes(c))).map(nm).filter((c,i,a)=>a.indexOf(c)===i);
 }
 function exEnsureCat(name){
   const st=getLocalStore();
@@ -3502,6 +3502,7 @@ function renameCategory(oldName){
   setLocalStore(st);
   try{renderExall()}catch(_){}
   try{renderEx()}catch(_){}
+  try{window.__cvmCats&&window.__cvmCats()}catch(_){}
   toast("Categoría renombrada: “"+oldName+"” → “"+nn+"” ✅");
 }
 
@@ -4321,7 +4322,7 @@ function calcSpeechSimilarity(expected, spoken){
 function kTl(s,id){
   return new Promise(async res=>{
     const b=$("#sinfo");b.innerHTML="";
-    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    const SR=await litSR();
     if(!SR){b.textContent="Dictado no soportado en este navegador. Probá con Chrome o Edge.";res(false);return}
 
     const gearRow=document.createElement("div");gearRow.className="row";gearRow.style.justifyContent="flex-end";
@@ -4440,7 +4441,7 @@ const LIT_C=["y sintió que el porvenir se desplegaba como un pergamino indescif
 function kTxt(s,id){
   return new Promise(async res=>{
     const b=$("#sinfo");b.innerHTML="";
-    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    const SR=await litSR();
     if(!SR){b.textContent="Dictado no soportado.";res(false);return}
     const gearRow=document.createElement("div");gearRow.className="row";gearRow.style.justifyContent="flex-end";
     renderMicSettingsGear(gearRow);
@@ -4515,7 +4516,7 @@ async function kHarmonyVideo(s,id){
   const canvas=panel.querySelector('canvas'),g=canvas.getContext('2d'),status=panel.querySelector('[data-status]'),startBtn=panel.querySelector('[data-start]'),syncBtn=panel.querySelector('[data-sync]');
   const resize=()=>{const r=canvas.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.max(320,Math.round(r.width*dpr));canvas.height=Math.round(230*dpr)};resize();
   let semi=0,shiftNode=null,shiftReady=null;
-  if(media){
+  if(media||s.harmonyVideoLink){
     const bar=document.createElement('div');bar.className='row';bar.style.cssText='margin:8px 0;gap:8px;align-items:center;justify-content:center';
     const lbl=mk('b','Tono original');
     const setup=async()=>{
@@ -4532,12 +4533,12 @@ async function kHarmonyVideo(s,id){
     };
     const change=async step=>{
       const next=Math.max(-12,Math.min(12,semi+step));if(next===semi)return;
-      try{lbl.textContent='Preparando…';await (shiftReady||(shiftReady=setup()));semi=next;shiftNode.pitchSemitones.value=semi;lastGuideIndex=-1}
+      try{lbl.textContent='Preparando…';if(media)await (shiftReady||(shiftReady=setup()));semi=next;if(shiftNode)shiftNode.pitchSemitones.value=semi;lastGuideIndex=-1}
       catch(_){shiftReady=null;toast('No se pudo cambiar el tono de este video')}
       lbl.textContent=semi?('Tono '+(semi>0?'+':'')+semi+' semitono'+(Math.abs(semi)>1?'s':'')):'Tono original';draw();
     };
     bar.append(mk('button','− Bajar',()=>change(-1)),lbl,mk('button','+ Subir',()=>change(1)));
-    media.after(bar);
+    if(media)media.after(bar);else{bar.append(mk('div','Con un video por link cambian las notas y la guía, pero no el audio. Para que cambie el audio, el video tiene que subirse como archivo.','','mu'));info.after(bar)}
   }
   const midiAt=t=>{const beatTime=(t-harmonyOffset)*1000/msBeat;const n=beatTime<0?null:notes.find(x=>beatTime>=x.at&&beatTime<x.at+x.d);return n?n.m+semi:null};
   const yFor=m=>{const lo=Math.min(48,...notes.map(n=>n.m+semi)),hi=Math.max(84,...notes.map(n=>n.m+semi));return canvas.height-18-(Math.max(lo,Math.min(hi,m))-lo)/(hi-lo)*(canvas.height-36)};
@@ -6697,7 +6698,7 @@ function addBySubcat(target,items,draw){
   const loose=[],groups=new Map();
   items.forEach(x=>{const n=subOf(x);if(!n){loose.push(x);return}const k=n.toLocaleUpperCase("es");if(!groups.has(k))groups.set(k,{n,list:[]});groups.get(k).list.push(x)});
   draw(target,loose);
-  groups.forEach(g=>{
+  subSorted(items[0]&&items[0].cat,[...groups.values()],g=>g.n).forEach(g=>{
     const d=document.createElement("details");d.className="subcat";d.innerHTML=`<summary>📂 ${esc(g.n)} <span class="mu">(${g.list.length})</span></summary>`;
     const b=document.createElement("div");b.style.padding="8px 4px";draw(b,g.list);d.append(b);target.append(d);
   });
@@ -8532,7 +8533,7 @@ function exqDemo(x){
   return[];
 }
 function exqHearBtn(x){
-  let seq=Array.isArray(x.scoreSeq)&&x.scoreSeq.length?x.scoreSeq:(Array.isArray(x.sm)?x.sm.filter(v=>typeof v==="number").map(v=>({s:v,d:1})):[]);
+  let seq=Array.isArray(x.scoreSeq)&&x.scoreSeq.length?x.scoreSeq:(Array.isArray(x.sm)?x.sm.map((v,i)=>({s:v,d:(x.dv&&+x.dv[i])||1})).filter(n=>typeof n.s==="number"):[]);
   if(!seq.length)seq=exqDemo(x);
   if(!x.harmonyVideoUrl&&!seq.some(n=>!n.r))return null;
   const btn=mk("button","🔊 Escuchar",ev=>{
@@ -13506,7 +13507,7 @@ function simulateEmailActivation(){
 (function(){
 const NN=['Do','Do#','Re','Re#','Mi','Fa','Fa#','Sol','Sol#','La','La#','Si'];
 const BASE=['1','2b','2','3b','3','4','4#','5','6b','6','7b','7'];
-const SCALES={major:['Mayor',[0,2,4,5,7,9,11]],minor:['Menor natural',[0,2,3,5,7,8,10]],harm:['Menor armónica',[0,2,3,5,7,8,11]],dor:['Dórica',[0,2,3,5,7,9,10]],mix:['Mixolidia',[0,2,4,5,7,9,10]],pmaj:['Pentatónica mayor',[0,2,4,7,9]],pmin:['Pentatónica menor',[0,3,5,7,10]],blues:['Blues',[0,3,5,6,7,10]],chrom:['Cromática',[0,1,2,3,4,5,6,7,8,9,10,11]]};
+const SCALES={major:['Mayor (jónica)',[0,2,4,5,7,9,11]],minor:['Menor natural (eólica)',[0,2,3,5,7,8,10]],harm:['Menor armónica',[0,2,3,5,7,8,11]],mel:['Menor melódica',[0,2,3,5,7,9,11]],harmaj:['Mayor armónica',[0,2,4,5,7,8,11]],dor:['Dórica',[0,2,3,5,7,9,10]],phr:['Frigia',[0,1,3,5,7,8,10]],lyd:['Lidia',[0,2,4,6,7,9,11]],mix:['Mixolidia',[0,2,4,5,7,9,10]],loc:['Locria',[0,1,3,5,6,8,10]],phrd:['Frigia dominante',[0,1,4,5,7,8,10]],pmaj:['Pentatónica mayor',[0,2,4,7,9]],pmin:['Pentatónica menor',[0,3,5,7,10]],blues:['Blues menor',[0,3,5,6,7,10]],bluesM:['Blues mayor',[0,2,3,4,7,9]],whole:['Tonos enteros',[0,2,4,6,8,10]],dimWH:['Disminuida (tono-semitono)',[0,2,3,5,6,8,9,11]],dimHW:['Disminuida (semitono-tono)',[0,1,3,4,6,7,9,10]],chrom:['Cromática',[0,1,2,3,4,5,6,7,8,9,10,11]]};
 const CATS=["RELAJACIÓN","SEMIOCLUIDOS","AFINACIÓN","APERTURA DE MANDÍBULA","MATICES","ATAQUES","INTERVALOS","VELOCIDAD","ARTICULACIÓN","YODEL","TWANG","CIRCUITOS COMPLEJOS","RESISTENCIA RESPIRATORIA","DISTORSIONES","RÍTMICOS"];
 const MAXSTEPS=160;   /* hasta 40 compases de 4/4 */
 const E=id=>document.getElementById(id);
@@ -13697,7 +13698,7 @@ const HTML=`
   <label>Nombre<input type="text" id="cvm-name" placeholder="Ej: Arpegio 1 3 5 3 1"></label>
   <details class="nv-assign" id="cvm-assign-wrap"><summary>👥 ¿A QUIÉN LE LLEGA Y DÓNDE SE GUARDA? (niveles, categorías y alumnos)</summary>
   <details class="cv-dd" id="cvm-lvs"></details>
-  <details class="cv-dd" id="cvm-cats"></details>
+  <details class="cv-dd" id="cvm-cats"></details><label>Subcategoría (opcional)<select id="cvm-subsel"><option value="">Sin subcategoría</option></select></label>
   <details class="cv-dd" id="cvm-students"></details>
   <details class="cv-dd" id="cvm-groups"></details>
   </details>
@@ -14286,7 +14287,7 @@ async function save(){
   const base=Date.now();let k=0;
   targetLevels.forEach(lv=>cats.forEach(cat=>{
     const id='vc'+base+'_'+(k++);
-    entries.push({id,name,cat,lv,tp,meter:M.meter||4,swing:!!E('cvm-swing')?.checked,...(isHarmony?{k:'harmonyVideo',harmonyVideoUrl,harmonyVideoName,harmonyVideoLink,harmonySubcat:harmonySubcatValue,harmonyMelodyOffset:+(E('cvm-harmony-offset')?.value||0)}:{}),offsets:off.slice(),dv:dvs(),gv:gvs(),...(lbs()?{lb:lbs()}:{}),...(fls()?{fl:fls()}:{}),...(rss()?{rs:rss()}:{}),...(tls()?{tl:tls()}:{}),scoreSeq:M.notes.map(n=>({s:n.s,d:n.d,g:!!n.g,l:!!n.l,t:n.t||"",fl:!!n.fl,r:!!n.r})),...((E('cvm-staff-only')&&E('cvm-staff-only').checked)?{vw:'staff'}:((E('cvm-staff-on')&&E('cvm-staff-on').checked)?{vw:'both'}:{})),desc:'Creada por la profe en NUEVA VOC. Patrón: '+M.notes.map(n=>grado(n.s)+(n.d!==1?'('+n.d+')':'')+(n.g?' 〰':'')).join(' ')});
+    entries.push({id,name,cat,lv,tp,harmonySubcat:nvSub(id),meter:M.meter||4,swing:!!E('cvm-swing')?.checked,...(isHarmony?{k:'harmonyVideo',harmonyVideoUrl,harmonyVideoName,harmonyVideoLink,harmonySubcat:harmonySubcatValue,harmonyMelodyOffset:+(E('cvm-harmony-offset')?.value||0)}:{}),offsets:off.slice(),dv:dvs(),gv:gvs(),...(lbs()?{lb:lbs()}:{}),...(fls()?{fl:fls()}:{}),...(rss()?{rs:rss()}:{}),...(tls()?{tl:tls()}:{}),scoreSeq:M.notes.map(n=>({s:n.s,d:n.d,g:!!n.g,l:!!n.l,t:n.t||"",fl:!!n.fl,r:!!n.r})),...((E('cvm-staff-only')&&E('cvm-staff-only').checked)?{vw:'staff'}:((E('cvm-staff-on')&&E('cvm-staff-on').checked)?{vw:'both'}:{})),desc:'Creada por la profe en NUEVA VOC. Patrón: '+M.notes.map(n=>grado(n.s)+(n.d!==1?'('+n.d+')':'')+(n.g?' 〰':'')).join(' ')});
     ovr['x'+id]={ch:ch.slice()};
   }));
   const st=getLocalStore();st.exercises=(st.exercises||[]).concat(entries);st.exOvr=Object.assign({},st.exOvr||{},ovr);st.roster=st.roster||RO;
@@ -14309,7 +14310,7 @@ function wire(){
   ddInit('cvm-lvs','NIVELES',LV.map((n,i)=>({v:i+1,t:(i+1)+' · '+n})));
   const cvmCatsInit=(nuevaCat)=>{
     let extra=[],hidden=[];try{extra=(getLocalStore().exerciseCategories||[]).map(x=>String(x).toUpperCase());hidden=getLocalStore().hiddenExerciseCategories||[]}catch(_){}
-    const all=[...new Set([...CATS,...extra])].filter(c=>!hidden.includes(c));
+    const all=exCatChoices();window.__cvmCats=cvmCatsInit;
     const keep=new Set([...E('cvm-cats').querySelectorAll('input:checked')].map(i=>i.value));
     if(nuevaCat)keep.add(nuevaCat);
     ddInit('cvm-cats','CATEGORÍAS',all.map(c=>({v:c,t:c})));
@@ -15981,6 +15982,112 @@ const prev=window.renderNuevaVoc;
 window.renderNuevaVoc=function(){const r=prev.apply(this,arguments);try{mountTeacher()}catch(e){console.error(e)}return r};
 try{mountTeacher()}catch(e){console.error(e)}
 })();
+</script>
+<style>
+@media(max-width:600px){
+ body{font-size:14px} h1{font-size:1.4rem} h2{font-size:1.15rem} h3{font-size:1rem}
+ .card,.teo-block{padding:10px!important;margin:8px 0!important}
+ .ex{padding:8px!important;gap:6px} summary{padding:8px 10px!important;font-size:.95rem}
+ button,select{font-size:.9rem!important;padding:8px 12px!important;min-height:40px}
+ .big{font-size:1.05rem!important}
+}
+.catnote{font-size:.85rem;font-style:italic;opacity:.8;margin:4px 8px 8px;white-space:pre-line}
+</style>
+<script>
+/* Transcripción literal: graba y pide a la IA que escriba lo que suena, sin corregir */
+async function litSR(){
+  try{await ensureCloudCfg()}catch(_){}
+  if(!getGemKey()||!window.MediaRecorder)return window.SpeechRecognition||window.webkitSpeechRecognition;
+  return class{
+    async start(){
+      this.off=false;
+      try{
+        const st=await navigator.mediaDevices.getUserMedia({audio:true});
+        if(this.off){st.getTracks().forEach(t=>t.stop());return}
+        const chunks=[],m=this.m=new MediaRecorder(st);
+        m.ondataavailable=e=>chunks.push(e.data);
+        m.onstop=async()=>{
+          st.getTracks().forEach(t=>t.stop());if(this.off)return;
+          try{
+            const blob=new Blob(chunks,{type:m.mimeType});
+            const box=document.querySelector('#sinfo');
+            if(box){box.querySelector('audio.mio')?.remove();const a=document.createElement('audio');a.className='mio';a.controls=true;a.src=URL.createObjectURL(blob);a.style.width='100%';box.append(a)}
+            const ac=new (window.AudioContext||window.webkitAudioContext)(),buf=await ac.decodeAudioData(await blob.arrayBuffer());ac.close();
+            const data=pcmToWavB64(buf.getChannelData(0),buf.sampleRate,buf.length);
+            const txt=await gemRequest(getGemKey(),[{inlineData:{mimeType:'audio/wav',data}},{text:'Transcribí en español EXACTAMENTE los sonidos pronunciados. No corrijas ni completes palabras: si se traba, repite, omite o cambia una sílaba, escribilo tal cual suena. Devolvé solo la transcripción; si no hay voz, devolvé vacío.'}],{gen:{temperature:0},json:false});
+            const res=[Object.assign([{transcript:String(txt||'').trim()}],{isFinal:true})];
+            if(!this.off&&res[0][0].transcript)this.onresult?.({results:res,resultIndex:0});
+          }catch(e){this.onerror?.({error:'transcripción'})}
+          this.onend?.();
+        };
+        m.start();
+      }catch(e){this.onerror?.({error:'micrófono'});this.onend?.()}
+    }
+    stop(){if(this.m&&this.m.state!=='inactive')this.m.stop();else{this.off=true;this.onend?.()}}
+    abort(){this.off=true;if(this.m&&this.m.state!=='inactive')this.m.stop()}
+  };
+}
+/* Subcategorías: orden, nombre y selector */
+function subSorted(cat,list,name){
+  const o=(getLocalStore().subOrder||{})[cat]||[],i=x=>{const n=o.indexOf(name(x));return n<0?999:n};
+  return list.sort((a,b)=>i(a)-i(b));
+}
+function nvSub(id){
+  const v=document.getElementById('cvm-subsel')?.value||'';
+  if(v){const s=getLocalStore();s.exSubcat=s.exSubcat||{};s.exSubcat[id]=v;setLocalStore(s)}
+  return v;
+}
+function subRename(cat,old){
+  const nn=(prompt('Nuevo nombre de la subcategoría:',old)||'').trim();if(!nn||nn===old)return;
+  const s=getLocalStore(),sw=v=>v===old?nn:v,mine=c=>((s.catNames||{})[c]||c)===cat;
+  ALL().forEach(x=>{if(String(x.cat||'Sin categoría')===cat&&subOf(x)===old){s.exSubcat=s.exSubcat||{};s.exSubcat[x.id]=nn}});
+  [s.exSubcatList,s.exerciseSubcategories,s.subOrder].forEach(o=>Object.keys(o||{}).forEach(c=>{if(mine(c)&&Array.isArray(o[c]))o[c]=o[c].map(sw)}));
+  setLocalStore(s);syncPushSoon();exqRedraw();try{renderEx()}catch(_){}
+}
+function subDrag(h,d){
+  h.style.cssText='cursor:grab;touch-action:none;padding:4px 10px';
+  h.onclick=e=>{e.preventDefault();e.stopPropagation()};
+  h.onpointerdown=e=>{
+    e.preventDefault();h.setPointerCapture(e.pointerId);
+    h.onpointermove=ev=>{
+      const t=[...d.parentNode.children].find(n=>n!==d&&n.dataset.sub!==undefined&&ev.clientY>n.getBoundingClientRect().top&&ev.clientY<n.getBoundingClientRect().bottom);
+      if(t)d.parentNode.insertBefore(d,d.compareDocumentPosition(t)&4?t.nextSibling:t);
+    };
+    h.onpointerup=h.onpointercancel=()=>{
+      h.onpointermove=null;const s=getLocalStore();s.subOrder=s.subOrder||{};
+      s.subOrder[d.dataset.cat]=[...d.parentNode.children].filter(n=>n.dataset.sub!==undefined).map(n=>n.dataset.sub);
+      setLocalStore(s);syncPushSoon();
+    };
+  };
+}
+/* Aclaraciones de categoría, controles de subcategoría y selector en NUEVA VOC */
+function uiExtra(){
+  const s=getLocalStore(),notes=s.catNotes||{};
+  document.querySelectorAll('#exall-body [data-cat]:not([data-sub])').forEach(box=>{
+    if(box.querySelector(':scope>.catbtn'))return;
+    const c=box.dataset.cat,b=mk('button',notes[c]?'✏️ Aclaración: '+notes[c]:'✏️ Agregar aclaración',()=>{
+      const v=prompt('Aclaración que verá el alumno antes de los ejercicios (vacío para quitarla):',(getLocalStore().catNotes||{})[c]||'');if(v===null)return;
+      const x=getLocalStore();x.catNotes=x.catNotes||{};x.catNotes[c]=v.trim();setLocalStore(x);syncPushSoon();b.textContent=v.trim()?'✏️ Aclaración: '+v.trim():'✏️ Agregar aclaración';
+    });
+    b.className='catbtn';b.style.cssText='display:block;text-align:left;font-size:.8rem';box.prepend(b);
+    const subs=[...box.querySelectorAll(':scope>details[data-sub]')];
+    subSorted(c,subs,n=>n.dataset.sub).forEach(d=>box.append(d));
+    subs.forEach(d=>{const sum=d.querySelector('summary'),h=mk('button','☰');subDrag(h,d);sum.append(mk('button','✏️',e=>{e.preventDefault();e.stopPropagation();subRename(c,d.dataset.sub)}),h)});
+  });
+  document.querySelectorAll('summary').forEach(sum=>{
+    if(!sum.textContent.startsWith('📁 ')||sum.closest('#exall-body')||sum.parentNode.querySelector(':scope>.catnote'))return;
+    const c=sum.textContent.slice(3).replace(/\s*\(\d+[^)]*\)\s*$/,'').trim();
+    if(notes[c])sum.after(mk('div',notes[c],'','catnote'));
+  });
+  const sel=document.getElementById('cvm-subsel');
+  if(sel){
+    const all=new Set();[s.exSubcatList,s.exerciseSubcategories].forEach(o=>Object.values(o||{}).forEach(v=>[].concat(v).forEach(n=>all.add(String(n&&n.name||n)))));
+    ALL().forEach(x=>{if(subOf(x))all.add(subOf(x))});
+    const key=[...all].sort().join('|');
+    if(sel.dataset.k!==key){sel.dataset.k=key;const v=sel.value;sel.length=1;[...all].sort().forEach(n=>sel.add(new Option(n,n)));sel.value=all.has(v)?v:''}
+  }
+}
+let uiT=0;new MutationObserver(()=>{clearTimeout(uiT);uiT=setTimeout(()=>{try{uiExtra()}catch(e){console.warn(e)}},80)}).observe(document.documentElement,{childList:true,subtree:true});
 </script>
 </body>
 </html>

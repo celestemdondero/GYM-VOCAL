@@ -8472,12 +8472,12 @@ function exqHandle(row){
           exqSetSub(d.x,box.dataset.sub||"");
           if(String(cat)!==String(d.cat)){exMoveToCategory(d.x,cat);d.cat=cat}
         }
-        if(lv&&lv!==d.lv&&d.x.k!=="rhythm")moveExerciseToLevel(d.x.id,lv);
+        if(lv&&lv!==d.lv&&d.x.k!=="rhythm"&&d.x.k!=="songRhythm")moveExerciseToLevel(d.x.id,lv);
         if(cat!==undefined||lv){exqRedraw();try{renderEx()}catch(_){}toast("Movido ✅",2000)}
         return}
       const newSub=subOf(to.x)!==subOf(d.x);if(newSub)exqSetSub(d.x,subOf(to.x));
       const newCat=String(to.cat)!==String(d.cat),newLv=!d.merged&&to.lv!==d.lv;
-      if((newCat||newLv)&&d.x.k==="rhythm"&&newLv){toast("En los rítmicos, el nivel se elige con el botón ＋.");return}
+      if(newLv&&(d.x.k==="rhythm"||d.x.k==="songRhythm")){toast("En los rítmicos, el nivel se elige desde sus botones, no arrastrando.");return}
       if(newCat){exMoveToCategory(d.x,to.cat);d.cat=to.cat}
       if(newLv){moveExerciseToLevel(d.x.id,to.lv);d.lv=to.lv}
       after?t.after(row):t.before(row);exqSaveOrder(row);
@@ -8737,7 +8737,7 @@ function renderExall(){
     });subBtn.title="Poner en una subcategoría";
     r.dataset.exid=x.id;r.style.flexWrap="wrap";const hear=exqHearBtn(x);r.append(left,...(noArrows?[]:[up,dn]),plus,mvBtn,subBtn,edit,...(hear?[hear]:[]),play);
     if(!isSR&&x.k!=="rhythm"){const del=mk("button","🗑",ev=>{ev.preventDefault();ev.stopPropagation();exqDelete(x,merged)});del.title="Eliminar ejercicio";r.append(del)}
-    if(!isSR){exqChips(left,r,x,fkc,allItems);r.draggable=false;if(!noArrows){r._d={x,lv,cat,merged:!!merged||EXALL_VIEW_MODE==="all"||EXALL_VIEW_MODE==="categories"};exqHandle(r);if(r._d.merged){up.disabled=dn.disabled=false;up.onclick=e=>{e.stopPropagation();exqStep(r,-1)};dn.onclick=e=>{e.stopPropagation();exqStep(r,1)}}}}
+    if(!isSR)exqChips(left,r,x,fkc,allItems);r.draggable=false;{if(!noArrows){r._d={x,lv,cat,merged:!!merged||EXALL_VIEW_MODE==="all"||EXALL_VIEW_MODE==="categories"};exqHandle(r);if(r._d.merged){up.disabled=dn.disabled=false;up.onclick=e=>{e.stopPropagation();exqStep(r,-1)};dn.onclick=e=>{e.stopPropagation();exqStep(r,1)}}}}
     if(x.k==="rhythm"){const del=mk("button","🗑",ev=>{ev.preventDefault();ev.stopPropagation();if(!confirm("¿Eliminar este ejercicio rítmico?"))return;const st=getLocalStore();st.exercises=(st.exercises||[]).filter(z=>String(z.id)!==String(x.xid||String(x.id).replace(/^x/,"")));setLocalStore(st);EX=st.exercises;syncPushSoon();renderExall()});del.title="Eliminar ejercicio";r.append(del)}if(isSR){const del=mk("button","🗑",ev=>{ev.preventDefault();ev.stopPropagation();if(!confirm("¿Eliminar este ejercicio de ritmo en canciones? Los alumnos dejan de verlo."))return;window.songRhDelete(x.songRhythmId).then(()=>renderExall())});del.title="Eliminar ejercicio";r.append(del)}
     return r;
   };

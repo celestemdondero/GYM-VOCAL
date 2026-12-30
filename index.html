@@ -8546,9 +8546,14 @@ function exqHearBtn(x){
       a.onended=stop;kill=()=>a.pause();timer=setTimeout(stop,15000);
     }else{
       const c=A(),out=c.createGain();out.connect(bus().in);kill=()=>out.disconnect();
-      const beat=Math.max(.2,Math.min(1.5,(+x.tp||600)/1000));let t=0;
+      const beat=x.k==="rhythm"&&+x.bpm?60/x.bpm:Math.max(.2,Math.min(1.5,(+x.tp||600)/1000));let t=0;
       for(const n of seq){const d=(+n.d||1)*beat;if(!n.r)tone(60+(+n.s||0),d*.92,t,.2,out);t+=d;if(t>12)break}
       timer=setTimeout(stop,t*1000+400);
+      if(x.drumStyle&&(x.drumOn||(x.k==="rhythm"&&x.drumOn!==false))){
+        const meter=x.meter===3?3:4,pat=patFor(x.drumStyle,meter),sub=beat/4,t0=c.currentTime,end=t;let i=0;
+        const tick=()=>{while(i*sub<end-.01&&i*sub<c.currentTime-t0+.15){const w=Math.max(0,t0+i*sub-c.currentTime);["k","s","h","t","r"].forEach((tp,j)=>{if(stepOn(pat,j,i%(meter*4),meter*4))hit(tp,w)});i++}};
+        tick();const iv=setInterval(tick,40),k0=kill;kill=()=>{clearInterval(iv);k0()};
+      }
     }
     btn.textContent="⏹ Parar";exqHearStop=stop;
   });
@@ -14287,7 +14292,7 @@ async function save(){
   const base=Date.now();let k=0;
   targetLevels.forEach(lv=>cats.forEach(cat=>{
     const id='vc'+base+'_'+(k++);
-    entries.push({id,name,cat,lv,tp,harmonySubcat:nvSub(id),meter:M.meter||4,swing:!!E('cvm-swing')?.checked,...(isHarmony?{k:'harmonyVideo',harmonyVideoUrl,harmonyVideoName,harmonyVideoLink,harmonySubcat:harmonySubcatValue,harmonyMelodyOffset:+(E('cvm-harmony-offset')?.value||0)}:{}),offsets:off.slice(),dv:dvs(),gv:gvs(),...(lbs()?{lb:lbs()}:{}),...(fls()?{fl:fls()}:{}),...(rss()?{rs:rss()}:{}),...(tls()?{tl:tls()}:{}),scoreSeq:M.notes.map(n=>({s:n.s,d:n.d,g:!!n.g,l:!!n.l,t:n.t||"",fl:!!n.fl,r:!!n.r})),...((E('cvm-staff-only')&&E('cvm-staff-only').checked)?{vw:'staff'}:((E('cvm-staff-on')&&E('cvm-staff-on').checked)?{vw:'both'}:{})),desc:'Creada por la profe en NUEVA VOC. Patrón: '+M.notes.map(n=>grado(n.s)+(n.d!==1?'('+n.d+')':'')+(n.g?' 〰':'')).join(' ')});
+    entries.push({id,name,cat,lv,tp,harmonySubcat:nvSub(id),drumOn:!!E('cvm-drum-enable')?.checked,drumStyle:E('cvm-drum-style')?.value||'Pop',meter:M.meter||4,swing:!!E('cvm-swing')?.checked,...(isHarmony?{k:'harmonyVideo',harmonyVideoUrl,harmonyVideoName,harmonyVideoLink,harmonySubcat:harmonySubcatValue,harmonyMelodyOffset:+(E('cvm-harmony-offset')?.value||0)}:{}),offsets:off.slice(),dv:dvs(),gv:gvs(),...(lbs()?{lb:lbs()}:{}),...(fls()?{fl:fls()}:{}),...(rss()?{rs:rss()}:{}),...(tls()?{tl:tls()}:{}),scoreSeq:M.notes.map(n=>({s:n.s,d:n.d,g:!!n.g,l:!!n.l,t:n.t||"",fl:!!n.fl,r:!!n.r})),...((E('cvm-staff-only')&&E('cvm-staff-only').checked)?{vw:'staff'}:((E('cvm-staff-on')&&E('cvm-staff-on').checked)?{vw:'both'}:{})),desc:'Creada por la profe en NUEVA VOC. Patrón: '+M.notes.map(n=>grado(n.s)+(n.d!==1?'('+n.d+')':'')+(n.g?' 〰':'')).join(' ')});
     ovr['x'+id]={ch:ch.slice()};
   }));
   const st=getLocalStore();st.exercises=(st.exercises||[]).concat(entries);st.exOvr=Object.assign({},st.exOvr||{},ovr);st.roster=st.roster||RO;
@@ -14493,7 +14498,7 @@ function wire(){
       const a=ex.sm||[],b=ex.dv||[],c=ex.gv||[];
       M.notes=Array.isArray(ex.scoreSeq)&&ex.scoreSeq.length?ex.scoreSeq.map(n=>({s:+n.s||0,d:+n.d||1,g:!!n.g,l:!!n.l,t:n.t||"",fl:!!n.fl,r:!!n.r})):a.map((x,i)=>({s:x,d:b[i]||1,g:!!c[i],l:!!(ex.tl||[])[i],t:(ex.lb||[])[i]||"",fl:!!(ex.fl||[])[i],r:!!(ex.rs||[])[i]}));
       if(E('cvm-staff-on')){E('cvm-staff-on').checked=(ex.vw==='both');if(E('cvm-staff-only'))E('cvm-staff-only').checked=(ex.vw==='staff');if((ex.vw==='staff'||ex.vw==='both')&&E('cvm-staff-box'))E('cvm-staff-box').open=true}M.meter=ex.meter===3?3:4;if(E('cvm-meter'))E('cvm-meter').value=String(M.meter);syncDrumStyles();M.sel=-1;
-      E('cvm-name').value=ex.n||'';E('cvm-bpm').value=Math.round(60000/(ex.tp||620));
+      E('cvm-name').value=ex.n||'';E('cvm-bpm').value=Math.round(60000/(ex.tp||620));if(E('cvm-drum-enable')){E('cvm-drum-enable').checked=!!ex.drumOn;syncDrumStyles();if(ex.drumStyle)E('cvm-drum-style').value=ex.drumStyle}
       const title=E('cvm').querySelector('h2');if(title)title.textContent='EDITOR VISUAL';
       const tabs=E('cvm').querySelector('.cv-tabs');if(tabs)tabs.hidden=true;
       const sourceStep=E('cvm-pv')?.closest('.cv-step');if(sourceStep)sourceStep.hidden=true;
@@ -14882,11 +14887,12 @@ renderAuthScreen();
     if(!ov){
       ov=document.createElement("div");ov.id="paparazzi-overlay";
       ov.style.cssText="position:fixed;inset:0;z-index:2147483000;background:rgba(15,8,28,.94);display:none;align-items:center;justify-content:center;padding:24px;text-align:center;color:#fff;font-weight:900;font-size:clamp(1.5rem,6vw,2.8rem);line-height:1.2";
-      ov.innerHTML='<div>FUERA PAPARAZZIS!<br>LAS FOTOS PARA EL ESCENARIO!<div style="font-size:3rem;margin-top:12px">💅</div></div>';
+      ov.innerHTML='<div>FUERA PAPARAZZIS!<br>LAS FOTOS PARA EL ESCENARIO!<div style="font-size:3rem;margin-top:12px">💅</div><button type="button" style="margin-top:18px;padding:10px 22px;cursor:pointer">VOLVER</button></div>';
+      ov.querySelector("button").onclick=()=>{ov.style.display="none"};
       document.body.append(ov);
     }
     ov.style.display="flex";
-    clearTimeout(ov.__hideTimer);ov.__hideTimer=setTimeout(()=>{ov.style.display="none"},2400);
+    ov.querySelector("button").focus();
   };
   document.addEventListener("keyup",e=>{
     const k=String(e.key||"").toLowerCase();

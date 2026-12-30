@@ -7375,13 +7375,20 @@ function exSeqFix(e){
 /* Clave para mostrar una sola vez los ejercicios repetidos (también las actividades con imágenes, sin cargar las imágenes enteras) */
 /* Ventana con desplegable de las subcategorías que ya existen */
 function pickSubcat(x,all,ok){
-  const extra=Object.values(getLocalStore().exerciseSubcategories||{}).flat().map(v=>String((v&&v.name)||v||"").trim());
-  const names=[...new Set([...all.map(subOf),...extra,subOf(x)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,"es"));
+  const st=getLocalStore(),CN=st.catNames||{},cat=String(x.cat||"Sin categoría"),found=new Map();
+  const add=(n,c)=>{n=String((n&&n.name)||n||"").trim();if(!n)return;c=String(CN[c]||c||"Sin categoría");const k=n.toLocaleUpperCase("es")+"@@"+c;if(!found.has(k))found.set(k,{n,c})};
+  [st.exSubcatList,st.exerciseSubcategories].forEach(o=>Object.entries(o||{}).forEach(([c,v])=>[].concat(v).forEach(n=>add(n,c))));
+  all.forEach(q=>add(subOf(q),q.cat));
+  const list=[...found.values()].sort((a,b)=>((b.c===cat)-(a.c===cat))||a.n.localeCompare(b.n,"es"));
   const w=document.createElement("div");w.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;display:flex;align-items:center;justify-content:center;padding:14px";
-  w.innerHTML='<div class="card" style="max-width:430px;width:100%;background:var(--cd,#fff);padding:14px"><h3 style="margin:0 0 6px">📂 Subcategoría de “'+esc(x.n)+'”</h3><select style="width:100%"><option value="">Sin subcategoría</option>'+names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join("")+'<option value="__new">＋ Crear una nueva…</option></select><input type="text" placeholder="Nombre de la nueva subcategoría" style="width:100%;margin-top:8px;display:none"><div class="row"></div></div>';
-  const sel=w.querySelector("select"),inp=w.querySelector("input");sel.value=subOf(x);
-  sel.onchange=()=>{inp.style.display=sel.value==="__new"?"block":"none";if(sel.value==="__new")inp.focus()};
-  w.querySelector(".row").append(mk("button","Guardar",()=>{const v=sel.value==="__new"?inp.value.trim():sel.value;if(sel.value==="__new"&&!v){toast("Escribí el nombre.");return}w.remove();ok(v)},"p"),mk("button","Cancelar",()=>w.remove()));
+  w.innerHTML='<div class="card" style="max-width:430px;width:100%;background:var(--cd,#fff);padding:14px"><h3 style="margin:0 0 6px">📂 Subcategoría de “'+esc(x.n)+'”</h3><div data-k="list" style="max-height:50vh;overflow-y:auto"></div><div class="row" data-k="new"><input type="text" placeholder="Nueva subcategoría" style="flex:1"></div><div class="row" data-k="end"></div></div>';
+  const q=k=>w.querySelector('[data-k="'+k+'"]'),done=v=>{w.remove();ok(v)},now=subOf(x).toLocaleUpperCase("es");
+  const option=(n,c,v,on)=>{const b=document.createElement("button");b.type="button";b.style.cssText="display:block;width:100%;text-align:left;margin:3px 0;text-transform:none"+(on?";outline:2px solid var(--ac)":"");b.innerHTML=esc(n)+(c?' <small class="mu" style="font-size:.7rem">en '+esc(c)+'</small>':"");b.onclick=()=>done(v);q("list").append(b)};
+  option("Sin subcategoría","","",!now);
+  list.forEach(s=>option(s.n,s.c,s.n,s.c===cat&&s.n.toLocaleUpperCase("es")===now));
+  const inp=w.querySelector("input");
+  q("new").append(mk("button","＋ Crear",()=>{const v=inp.value.trim();if(!v){toast("Escribí el nombre.");return}done(v)},"p"));
+  q("end").append(mk("button","Cancelar",()=>w.remove()));
   w.onclick=e=>{e.stopPropagation();if(e.target===w)w.remove()};
   document.body.append(w);
 }

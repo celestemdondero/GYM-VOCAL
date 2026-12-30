@@ -526,6 +526,7 @@ details.subcat>summary .mu{color:#3f7a73!important}
       <b id="dayl">0%</b>
     </div>
     <div class="pb"><b id="dayb" style="width:0"></b></div>
+    <div class="mu" style="font-size:.78rem;margin-top:6px">⚠️ Recordá que si estás cansado, fatigado o con dolor, no te recomiendo que cantes. Pero sí que hagas reposo y que trates de descansar e hidratarte siempre.</div>
     <div class="row" style="justify-content:space-between;align-items:center;gap:10px;margin-top:6px"><div class="mu" id="streak-lbl"></div></div>
   </div>
 
@@ -556,7 +557,7 @@ details.subcat>summary .mu{color:#3f7a73!important}
     <div class="row"><button class="p" onclick="startSono()">🎙 Medir volumen</button><button onclick="stopAll()">■ Parar</button></div>
     <div class="pb"><b id="snb" style="width:0"></b></div>
     <div class="big" id="snt">— dB</div>
-    <div class="mu">Referencia voz hablada (~1 m): 55–70 dB. Medición relativa en tiempo real.</div></div>
+    <div class="mu">Referencia voz hablada (~1 m): 55–70 dB. Medición aproximada. Para calibrar, compará con un medidor de dB y ajustá:</div><div class="row"><button type="button" onclick="sonoCal(-2)">− 2 dB</button><button type="button" onclick="sonoCal(2)">+ 2 dB</button></div></div>
 
     <div class="resource-module"><h2>🎵 ¿En qué tono está mi canción?</h2>
     <p class="mu">Subí un archivo de audio o pegá un link de YouTube / Spotify para que la app detecte la tonalidad.</p>
@@ -622,7 +623,9 @@ details.subcat>summary .mu{color:#3f7a73!important}
   <section id="t-tabs" class="card" hidden></section>
   <section id="t-alum" class="card" hidden></section>
   <section id="t-nuev" class="card" hidden></section>
-  <section id="t-ped" class="card" hidden><h2>Pedidos de acceso y evaluaciones</h2><div id="pdl"></div></section>
+  <section id="t-semaf" class="card" hidden></section>
+   <section id="t-mapavoz" class="card" hidden></section>
+   <section id="t-ped" class="card" hidden><h2>Pedidos de acceso y evaluaciones</h2><div id="pdl"></div></section>
   <section id="t-exall" class="card" hidden></section>
   <section id="t-recursos" class="card" hidden><h2>Recursos del Profesor</h2><div id="recsb"></div></section>
   <section id="t-teoprofe" class="card" hidden><h2>Clases Teóricas (Profe)</h2><div id="thypb"></div></section>
@@ -1859,10 +1862,10 @@ async function startSono(){
       if(run!==id)return;
       let sum=0;for(let i=0;i<buf.length;i++)sum+=buf[i]*buf[i];
       const rms=Math.sqrt(sum/buf.length);
-      const db=rms<0.0002?30:Math.round(Math.max(30,Math.min(110,96+20*Math.log10(rms))));
+      const db=sonoDb(rms);
       const pctBar=Math.max(2,Math.min(100,(db-30)/80*100));
       $("#snb").style.width=pctBar+"%";
-      $("#snt").textContent=db+" dB";
+      $("#snt").textContent=db+" dB · "+(db<55?"más suave":db>70?"más volumen":"como al hablar");
     });
   }catch(e){$("#snt").textContent=micMsg(e)}
 }
@@ -2556,20 +2559,20 @@ async function playKeys(semis,id,tempo,mode="up",p="s",dur=null,ch=null,gl=0,dv=
 
 /* RELAJACIÓN ÚNICA 15 PASOS CON ILUSTRACIONES EDITORIALES Y 18 GÉNEROS MUSICALES */
 const RELAX_15=[
-  {t:"1 · POSICIÓN NEUTRA Y POSTURA",d:"PARATE EN EL LUGAR SIENDO CONSCIENTE DE TU POSTURA, RELAJANDO HOMBROS Y RESPIRANDO MIENTRAS SOLTÁS HOMBROS Y MANDÍBULA (13 S).",pose:"neutral"},
+  {t:"1 · POSICIÓN NEUTRA Y POSTURA",d:"PARATE EN EL LUGAR SIENDO CONSCIENTE DE TU POSTURA, RELAJANDO HOMBROS Y RESPIRANDO MIENTRAS SOLTÁS HOMBROS Y MANDÍBULA (13 S). SIN DOLOR NI FUERZA: SI ALGO MOLESTA O TE MAREÁS, PARÁ.",pose:"neutral"},
   {t:"2 · REBOTES DE RODILLAS",d:"REBOTÁ DOBLANDO LAS RODILLAS, MIENTRAS SENTÍS CÓMO SE AFLOJAN LOS HOMBROS, LA MANDÍBULA Y LA LENGUA (13 S).",pose:"bounce"},
   {t:"3 · CÍRCULOS DE HOMBROS ATRÁS",d:"HACÉ CÍRCULOS CON LOS HOMBROS HACIA ATRÁS DE MENOR A MAYOR TAMAÑO (13 S).",pose:"sh_back"},
   {t:"4 · CÍRCULOS DE HOMBROS ADELANTE",d:"HACÉ CÍRCULOS CON LOS HOMBROS HACIA ADELANTE DE MENOR A MAYOR TAMAÑO (13 S).",pose:"sh_fwd"},
-  {t:"5 · INCLINACIÓN LATERAL DERECHA",d:"INCLINÁ LA CABEZA HACIA EL HOMBRO DERECHO Y CON EL BRAZO DERECHO PONÉ UNA MANO SOBRE LA CABEZA SIN EMPUJAR (13 S).",pose:"tilt_r"},
+  {t:"5 · INCLINACIÓN LATERAL DERECHA",d:"INCLINÁ LA CABEZA HACIA EL HOMBRO DERECHO Y CON EL BRAZO DERECHO PONÉ UNA MANO SOBRE LA CABEZA SIN EMPUJAR (13 S). LA MANO SOLO APOYA, NO TIRA.",pose:"tilt_r"},
   {t:"6 · ROTACIÓN DERECHA A LA AXILA",d:"AHÍ MISMO, SIN SOLTAR LA CABEZA, MIRÁ A LA AXILA DERECHA MIENTRAS EL MENTÓN QUIERE TOCAR EL PECHO (13 S).",pose:"axil_r"},
   {t:"7 · CENTRO Y REBOTE",d:"VOLVÉ AL CENTRO Y REBOTÁ SOBRE LAS RODILLAS VOLVIENDO A SOLTAR (13 S).",pose:"bounce"},
-  {t:"8 · INCLINACIÓN LATERAL IZQUIERDA",d:"INCLINÁ LA CABEZA HACIA EL HOMBRO IZQUIERDO Y CON EL BRAZO IZQUIERDO PONÉ UNA MANO SOBRE LA CABEZA SIN EMPUJAR (13 S).",pose:"tilt_l"},
+  {t:"8 · INCLINACIÓN LATERAL IZQUIERDA",d:"INCLINÁ LA CABEZA HACIA EL HOMBRO IZQUIERDO Y CON EL BRAZO IZQUIERDO PONÉ UNA MANO SOBRE LA CABEZA SIN EMPUJAR (13 S). LA MANO SOLO APOYA, NO TIRA.",pose:"tilt_l"},
   {t:"9 · ROTACIÓN IZQUIERDA A LA AXILA",d:"AHÍ MISMO, SIN SOLTAR LA CABEZA, MIRÁ A LA AXILA IZQUIERDA MIENTRAS EL MENTÓN QUIERE TOCAR EL PECHO Y AL FINAL VOLVÉ AL CENTRO (13 S).",pose:"axil_l"},
   {t:"10 · APERTURA DE MANDÍBULA",d:"ABRÍ Y CERRÁ LA MANDÍBULA VARIAS VECES CON TOTAL SUAVIDAD (13 S).",pose:"jaw_open"},
-  {t:"11 · CÍRCULOS DE MANDÍBULA (1)",d:"HACÉ CÍRCULOS CON LA MANDÍBULA, 4 PARA UN LADO (13 S).",pose:"jaw_c1"},
+  {t:"11 · CÍRCULOS DE MANDÍBULA (1)",d:"HACÉ CÍRCULOS CON LA MANDÍBULA, 4 PARA UN LADO (13 S). SI TENÉS MOLESTIAS EN LA ARTICULACIÓN DE LA MANDÍBULA, SALTEALO.",pose:"jaw_c1"},
   {t:"12 · CÍRCULOS DE MANDÍBULA (2)",d:"HACÉ CÍRCULOS CON LA MANDÍBULA, 4 PARA EL OTRO (13 S).",pose:"jaw_c2"},
   {t:"13 · LENGUA AFUERA",d:"ABRÍ LA MANDÍBULA SACANDO LA LENGUA Y VOLVIÉNDOLA A ENTRAR VARIAS VECES (13 S).",pose:"tongue"},
-  {t:"14 · PÉNDULO Y CAÍDA DE TORSO",d:"DEJÁ QUE LA CABEZA ROLE HACIA ABAJO HASTA DEJAR COLGANDO EL TORSO Y LOS BRAZOS HASTA QUE SUENE LA CAMPANITA (20 S).",pose:"pendulum"},
+  {t:"14 · PÉNDULO Y CAÍDA DE TORSO",d:"DEJÁ QUE LA CABEZA ROLE HACIA ABAJO HASTA DEJAR COLGANDO EL TORSO Y LOS BRAZOS HASTA QUE SUENE LA CAMPANITA (20 S). FLEXIONÁ LAS RODILLAS; SI TE MAREÁS O TE MOLESTA LA ESPALDA, NO BAJES.",pose:"pendulum"},
   {t:"15 · CAMPANITA Y SUBIDA LENTA",d:"🔔 ¡SONÓ LA CAMPANITA! SUBÍ MUY LENTAMENTE VÉRTEBRA POR VÉRTEBRA; LA CABEZA ES LO ÚLTIMO EN ELEVARSE (13 S).",pose:"rise"}
 ];
 
@@ -3122,7 +3125,7 @@ const BASE_STEPS=[
   {id:"sov3",cat:"SEMIOCLUIDOS",n:"Zumbido nasal (Humming) legato",lv:1,k:"voc",sm:[0,2,4,5,7],tp:640,d:"Resonancia en máscara."},
   {id:"sov4",cat:"SEMIOCLUIDOS",n:"Kazoo melódico en arpegio",lv:2,k:"voc",sm:[0,4,7,12,7,4,0],tp:580,d:"Proyección acústica con kazoo."},
   {id:"sov5",cat:"SEMIOCLUIDOS",n:"Vocal Fry a SOVT en escala",lv:2,k:"voc",sm:[0,2,3,5,7],tp:600,d:"Transición sutil desde fry."},
-  {id:"sov6",cat:"SEMIOCLUIDOS",n:"Tubo resonador largo",lv:3,k:"voc",sm:[0,3,5,7,10,12],tp:560,d:"Impedancia posterior óptima."},
+  {id:"sov6",cat:"SEMIOCLUIDOS",n:"Tubo resonador largo",lv:3,k:"voc",sm:[0,3,5,7,10,12],tp:560,d:"Cantá dentro del tubo, suave y parejo."},
   {id:"sov7",cat:"SEMIOCLUIDOS",n:"Oclusiones linguales continuas",lv:3,k:"voc",gl:1,sm:[0,5,12,5,0],tp:620,d:"Glissando con lengua en paladar."},
   {id:"sov8",cat:"SEMIOCLUIDOS",n:"SOVT Extremo con variaciones de presión",lv:4,k:"voc",sm:[0,2,4,5,7,9,11,12],tp:500,d:"Control avanzado de flujo."},
 
@@ -3655,7 +3658,7 @@ function kPitchMinigame(s, id){
         const m = f2m(f);
         const diff = m - tg;
         setPuckOffset(diff);
-        if(Math.abs(diff) <= 0.45){
+        if(Math.abs(diff) <= ([.45,.4,.35,.3,.25][(+s.lv||1)-1]||.45)){
           holdMs = Math.min(neededHold, holdMs + dt);
         } else {
           holdMs = Math.max(0, holdMs - dt * 0.65);
@@ -3684,9 +3687,9 @@ function kRunner(s,id){
     const b=$("#sinfo");b.innerHTML="";
     const LW=400,LH=240,GY=190,MAXJ=82,WALK=34;
     const LEVELS={
-      facil:{n:"😌 FÁCIL",tol:.6,goal:13,s0:78,sm:100,gap:1.25,jp0:.42,jsp:.42,cr0:.30,cr1:.42},
-      medio:{n:"🙂 INTERMEDIO",tol:.5,goal:18,s0:96,sm:140,gap:1,jp0:.48,jsp:.50,cr0:.30,cr1:.42},
-      dificil:{n:"🔥 DIFÍCIL",tol:.4,goal:25,s0:115,sm:170,gap:.9,jp0:.50,jsp:.47,cr0:.28,cr1:.38}
+      facil:{n:"😌 FÁCIL",tol:.45,goal:13,s0:78,sm:100,gap:1.25,jp0:.42,jsp:.42,cr0:.30,cr1:.42},
+      medio:{n:"🙂 INTERMEDIO",tol:.35,goal:18,s0:96,sm:140,gap:1,jp0:.48,jsp:.50,cr0:.30,cr1:.42},
+      dificil:{n:"🔥 DIFÍCIL",tol:.25,goal:25,s0:115,sm:170,gap:.9,jp0:.50,jsp:.47,cr0:.28,cr1:.38}
     };
     let GOAL=18,SPD0=96,SPDM=140,GAPK=1,JP0=.48,JSP=.50,CR0=.30,CR1=.42,PX=76,stageX=0,doneAt=0,conf=[];
     const setLevel=k=>{const L=LEVELS[k];TOL=L.tol;GOAL=L.goal;SPD0=L.s0;SPDM=L.sm;GAPK=L.gap;JP0=L.jp0;JSP=L.jsp;CR0=L.cr0;CR1=L.cr1};
@@ -4173,43 +4176,35 @@ function kPitch(s,id){
 }
 
 function kMdv(s,id){
-  return new Promise(async res=>{
-    const b=$("#sinfo"),up=meter("sm");b.innerHTML="";
-    const lab=mk("div","","","big"),bar=document.createElement("div");bar.className="pb";bar.innerHTML="<b></b>";
-    
-    const gearRow=document.createElement("div");gearRow.className="row";gearRow.style.justifyContent="flex-end";
-    renderMicSettingsGear(gearRow);
-    b.append(gearRow,lab,bar);
-
-    let passedNotes=0;
-    const totalNeeded=6;
-
-    while(passedNotes < totalNeeded && run===id){
-      const t=S.low+Math.floor(Math.random()*(S.high-S.low+1));
-      tone(t,1.3);
-      lab.textContent=`Nota ${passedNotes+1}/${totalNeeded}: ${ln(t)} (Sostené)`;
-      await sleep(1600);
-
-      let goodCount=0;
-      for(const p of["Subí el volumen 📈","Bajá el volumen suavemente 📉"]){
-        if(run!==id)return res(false);
-        lab.textContent=`Nota ${passedNotes+1}/${totalNeeded} [${ln(t)}] - ${p}`;
-        await sleep(2400);
-      }
-
-      passedNotes++;
-      toast(`¡Nota ${passedNotes}/${totalNeeded} aprobada! ✅`);
-
-      if(passedNotes < totalNeeded){
-        const btnMore = mk("button","DAME OTRA NOTA",null,"p");
-        const nextRow = document.createElement("div");nextRow.className="row";nextRow.append(btnMore);
-        b.append(nextRow);
-        await new Promise(r=>btnMore.onclick=r);
-        nextRow.remove();
-      }
-    }
-
-    handler=null;res(true);
+  return new Promise(res=>{
+    const b=$("#sinfo");b.innerHTML="";
+    const lab=mk("div","","","big"),fb=mk("div","","","mu"),row=document.createElement("div"),gear=document.createElement("div");
+    row.className=gear.className="row";renderMicSettingsGear(gear);b.append(gear,lab,fb,row);
+    const tol=[.6,.55,.5,.45,.4][(+s.lv||1)-1]||.6,avg=a=>a.reduce((x,y)=>x+y,0)/(a.length||1);
+    let n=0,t;
+    const next=()=>{
+      if(run!==id)return res(false);
+      const lo=S.low+2,hi=Math.max(lo,S.high-2);t=lo+Math.floor(Math.random()*(hi-lo+1));ready();
+    };
+    const ready=()=>{
+      lab.textContent=`Nota ${n+1}/6: ${ln(t)}. Empezá suave, sumá volumen y volvé a suave (6 s).`;
+      row.innerHTML="";row.append(mk("button","🔊 Oír la nota",()=>tone(t,1.3)),mk("button","🎙 Cantar",sing,"p"));
+    };
+    const sing=async()=>{
+      row.innerHTML="";const data=[];fb.textContent="Cantá ahora…";
+      try{await startMic((_,buf)=>{let q=0;for(const v of buf)q+=v*v;const f=detectPitch(buf,A().sampleRate);if(f>0)data.push({db:10*Math.log10(q/buf.length+1e-9),m:f2m(f),at:performance.now()})})}catch(_){ready();return}
+      await sleep(6500);handler=null;
+      if(run!==id)return res(false);
+      const dur=data.length?(data[data.length-1].at-data[0].at)/1000:0,k=Math.floor(data.length/3);
+      const d=data.map(x=>x.db),ini=avg(d.slice(0,k)),mid=avg(d.slice(k,2*k)),fin=avg(d.slice(2*k));
+      const inTune=data.filter(x=>Math.abs(x.m-t)<=tol).length/(data.length||1);
+      const err=data.length<20||dur<4?"Sostené la nota al menos 4 segundos.":inTune<.6?"La afinación se movió: mantené la misma nota.":mid-ini<3?"Falta crecer: empezá más suave y sumá volumen.":mid-fin<3?"Falta volver a suave al final.":"";
+      if(err){fb.textContent=err;ready();return}
+      n++;fb.textContent="✅ Muy bien: creciste, volviste a suave y sostuviste la nota.";
+      if(n>=6){res(true);return}
+      row.append(mk("button","Dame otra nota",next,"p"));
+    };
+    next();
   });
 }
 
@@ -6461,7 +6456,7 @@ function buildNav(){
   if(tm)document.body.classList.remove("stu-mode");
   if(tm){
     ensureTeacherExtraSections();
-    [["alum","👥 FICHAS"],["miruta","🗺️ MI HOJA DE RUTA"],["nuev","🎹 NUEVA VOC."],["exall","🎤 EJERCICIOS"],["recursos","📚 RECURSOS"],["teoprofe","🧠 TEÓRICAS"],["prorep","🎵 REPERTORIO"],["eva","📝 EVALUACIONES"],["prohist","📈 HISTORIAL"],["art","📖 ARTÍCULOS"],["ped","📩 PEDIDOS"],["tabs","🗂️ PESTAÑAS"],["cfg","⚙️ CONFIG"]].forEach(([k,t])=>{
+    [["semaf","🚦 SEMÁFORO"],["mapavoz","📈 MAPA DE VOZ"],["alum","👥 FICHAS"],["miruta","🗺️ MI HOJA DE RUTA"],["nuev","🎹 NUEVA VOC."],["exall","🎤 EJERCICIOS"],["recursos","📚 RECURSOS"],["teoprofe","🧠 TEÓRICAS"],["prorep","🎵 REPERTORIO"],["eva","📝 EVALUACIONES"],["prohist","📈 HISTORIAL"],["art","📖 ARTÍCULOS"],["ped","📩 PEDIDOS"],["tabs","🗂️ PESTAÑAS"],["cfg","⚙️ CONFIG"]].forEach(([k,t])=>{
       n.append(mk("button",t,()=>goTab(k)));
     });
     goTab("alum");renderAl();_deferJobs([renderNuevaVoc,renderPed,renderExall,renderRecursosProfe,renderTeoProfe,renderEva,renderTeacherRepertoire,renderTeacherHistory]);
@@ -6486,7 +6481,7 @@ function goTab(k){
     }
   });
   if(k==="teo"){try{TEO_OPEN=null;drawTeo()}catch(e){console.error(e)}try{teoCloudRefresh()}catch(_){}try{setTimeout(()=>{if(LIVE.last)liveApply(LIVE.last)},80)}catch(_){}}
-  if(k==="prorep")renderTeacherRepertoire();if(k==="prohist")renderTeacherHistory();
+  if(k==="semaf")drawSemaf();if(k==="mapavoz")drawMapaVoz();if(k==="prorep")renderTeacherRepertoire();if(k==="prohist")renderTeacherHistory();
   try{tabInit(k)}catch(e){console.error(e)}
 }
 
@@ -11447,7 +11442,7 @@ function tabInit(k){
 const CYC_MESES=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 const CYC_PH={
   mens:{n:"MENSTRUAL",c:"#f43f5e",t:"Los estrógenos y la progesterona están en su punto más bajo. Es una etapa en la que muchas personas sienten la voz más cansada, con menos brillo y menos reserva de energía, y a algunas se les nota algo más grave o menos estable. Puede haber retención de líquidos y los tejidos de los pliegues vocales pueden sentirse más congestionados. Ayuda dormir bien y descansar todo lo que puedas, tomar agua a lo largo del día y hacer vapores para sumar hidratación."},
-  fol:{n:"FOLICULAR",c:"#34d399",t:"Tu voz puede llegar a sentirse ágil, liviana y brillante. El aumento progresivo de estrógeno mejora la hidratación de los tejidos y regenera la mucosa de los pliegues vocales. Esta se vuelve más delgada, elástica y lubricada, lo que facilita el cierre glótico."},
+  fol:{n:"FOLICULAR",c:"#34d399",t:"Tu voz puede llegar a sentirse ágil, liviana y brillante. El aumento progresivo de estrógeno suele favorecer la hidratación de los tejidos, y muchas personas sienten la voz más flexible y cómoda. En general sucede esto, aunque varía de persona a persona (con anticonceptivos hormonales puede ser distinto)."},
   ovul:{n:"OVULATORIA",c:"#38bdf8",t:"El estrógeno alcanza su pico. Para muchas voces es un momento de buena sensación: más brillo, facilidad en el agudo y una voz que se siente liviana. Algunas personas también notan pequeños cambios de afinación o del pasaje por el cambio hormonal rápido. Aunque la voz se sienta muy bien, el descanso sigue importando: dormí bien, tomá agua durante el día y sumá vapores si sentís la garganta seca."},
   lut:{n:"LÚTEA",c:"#fbbf24",t:"Sube la progesterona, que tiende a espesar la mucosa y a retener líquido en los tejidos. Muchas personas sienten la voz algo más pesada, menos ágil y con más esfuerzo en los agudos suaves, y puede aparecer más cansancio vocal. Ayuda priorizar un buen descanso nocturno, tomar bastante agua durante el día y hacer vapores para mantener la hidratación."},
   pre:{n:"PREMENSTRUAL",c:"#c084fc",t:"La caída de estrógeno y progesterona puede traer retención de líquidos y congestión en los pliegues vocales. Algunas personas notan ronquera leve, pérdida de agudos, la voz más grave o más cansancio vocal. Es un buen momento para cuidar el sueño, descansar, tomar agua durante todo el día y hacer vapores. Si la voz cambia de golpe o aparece dolor, conviene consultar con un/a laringólogo/a o fonoaudiólogo/a."}
@@ -13672,6 +13667,7 @@ const HTML=`
     <button data-a="m">− PULSO</button><button data-a="p">+ PULSO</button><button data-a="c">⧉ DUPLICAR</button><button data-a="x">🗑 BORRAR</button>
   </div>
   <div class="row"><button id="cvm-gl" title="Une la nota seleccionada con la siguiente deslizando la voz">〰 GLISSANDO A LA SIGUIENTE NOTA (SÍ / NO)</button></div>
+  <div class="row"><button type="button" id="cvm-gr-rest">＋ AGREGAR SILENCIO</button><button type="button" id="cvm-gr-conv">NOTA ↔ SILENCIO</button></div><div class="mu">El silencio dura lo que marque la duración elegida y se agrega después de la nota seleccionada.</div>
   <div class="row" style="align-items:flex-end"><label style="flex:1">Letra / palabra / sílaba sobre la nota (opcional)<input type="text" id="cvm-nlabel" maxlength="80" placeholder="Ej: No / te / va / yas…"></label><button type="button" data-lb="PECHO">PECHO</button><button type="button" data-lb="CABEZA">CABEZA</button><button type="button" data-lb="">QUITAR TEXTO</button></div>
   <div class="cv-step" style="margin-top:8px;padding:9px">
     <b>Edición de fragmentos</b><div class="mu">Usá Ctrl/Cmd o Shift al tocar notas para seleccionar varias. Podés copiar, pegar o moverlas juntas en altura.</div>
@@ -14727,6 +14723,16 @@ function wire(){
       if(total()+curD()>Math.min(MAXSTEPS,maxBeats())){toast('Llegaste al máximo: 40 compases.');return}
       snap_();const last=M.notes.length?M.notes[M.notes.length-1].s:0;
       M.notes.push({s:last,d:curD(),g:false,t:'',fl:false,r:true});M.sel=M.notes.length-1;M.selected=[M.sel];M._fresh=M.sel;M._pgSel=1e6;refresh();
+    };
+    E('cvm-gr-rest').onclick=()=>{
+      if(total()+curD()>Math.min(MAXSTEPS,maxBeats())){toast('Llegaste al máximo de duración.');return}
+      snap_();const at=M.notes[M.sel]?M.sel+1:M.notes.length,prev=M.notes[at-1];
+      if(prev){prev.g=false;prev.l=false}
+      M.notes.splice(at,0,{s:prev?prev.s:0,d:curD(),g:false,t:'',fl:false,r:true});M.sel=at;M.selected=[at];M._pgSel=null;refresh();
+    };
+    E('cvm-gr-conv').onclick=()=>{
+      const ix=selIdx();if(!ix.length){toast('Tocá primero una nota.');return}
+      snap_();ix.forEach(i=>{const n=M.notes[i];if(!n)return;n.r=!n.r;if(n.r){n.g=n.l=false;const p=M.notes[i-1];if(p)p.g=p.l=false}});M._pgSel=null;refresh();
     };
     E('cvm-rest-conv').onclick=()=>{const idx=selIdx();if(!idx.length){toast('Tocá primero una nota de la partitura.');return}snap_();idx.forEach(i=>{const n=M.notes[i];if(n)n.r=!n.r});M._pgSel=null;refresh()};
     E('cvm-tie').onclick=()=>{
@@ -16094,6 +16100,47 @@ function uiExtra(){
   }
 }
 let uiT=0;new MutationObserver(()=>{clearTimeout(uiT);uiT=setTimeout(()=>{try{uiExtra()}catch(e){console.warn(e)}},80)}).observe(document.documentElement,{childList:true,subtree:true});
+</script>
+<script>
+function sonoOff(){return +(localStorage.getItem("GYM_SONO")||96)}
+function sonoCal(d){try{localStorage.setItem("GYM_SONO",sonoOff()+d)}catch(_){}toast("Calibración: "+(sonoOff()-96)+" dB")}
+let sonoPrev=null;
+function sonoDb(rms){const v=rms<0.0002?30:Math.max(30,Math.min(110,sonoOff()+20*Math.log10(rms)));sonoPrev=sonoPrev===null?v:sonoPrev*.8+v*.2;return Math.round(sonoPrev)}
+async function drawSemaf(){
+  const box=document.getElementById("t-semaf");box.innerHTML="<h2>🚦 Semáforo</h2><p class='mu'>Cargando…</p>";
+  const st=getLocalStore(),prog=Object.assign({},st.progress||{});
+  let fail=false;
+  if(USE_CLOUD&&FB_DB){try{(await FB_DB.collection("progress").get()).forEach(d=>prog[d.id]=d.data())}catch(_){fail=true}}
+  const rows=Object.entries(RO||st.roster||{}).filter(([_,v])=>!(v.active===false||v.off||v.paused||v.inactive)).map(([id,v])=>{
+    const p=prog[id]||{},ago=p.last?Math.max(0,Math.round((Date.parse(today())-Date.parse(p.last))/864e5)):null;
+    return{n:v.name||p.name||id,lv:v.lv||v.level||1,days:p.days||0,ago,o:ago===null?9999:ago};
+  }).sort((a,b)=>b.o-a.o);
+  box.innerHTML="<h2>🚦 Semáforo</h2><p class='mu'>🟢 practicó hace 3 días o menos · 🟡 hace 4 a 7 · 🔴 hace más de 7 o sin registro</p>"+(fail?"<p class='no'>No pude leer la nube: estos datos son solo de este dispositivo.</p>":"")+
+  "<div style='overflow-x:auto'><table style='width:100%;text-align:left'><tr><th></th><th>Alumno</th><th>Nivel</th><th>Días</th><th>Última práctica</th></tr>"+
+  rows.map(x=>`<tr><td>${x.o<=3?"🟢":x.o<=7?"🟡":"🔴"}</td><td>${esc(x.n)}</td><td>${esc(String(x.lv))}</td><td>${x.days}</td><td>${x.ago===null?"sin registro":x.ago===0?"hoy":"hace "+x.ago+" d"}</td></tr>`).join("")+"</table></div>";
+}
+const MAPA={};
+function drawMapaVoz(){
+  const box=document.getElementById("t-mapavoz");
+  box.innerHTML="<h2>📈 Mapa de voz (prueba)</h2><p class='mu'>Cantá distintas notas, de grave a aguda, primero lo más suave que puedas y después con más volumen, sin forzar. El gráfico marca el mínimo y el máximo que captó en cada nota. Usá siempre el mismo micrófono y la misma distancia.</p><div class='row'><button class='p' data-a='go'>🎙 Empezar</button><button data-a='stop'>⏹ Detener</button><button data-a='clr'>Borrar</button></div><div class='big' data-a='now'></div><canvas width='600' height='300' style='width:100%;background:#100b20;border-radius:12px'></canvas>";
+  const q=a=>box.querySelector("[data-a='"+a+"']"),c=box.querySelector("canvas").getContext("2d");
+  const paint=()=>{
+    c.clearRect(0,0,600,300);c.font="11px sans-serif";
+    const y=db=>280-(Math.max(30,Math.min(110,db))-30)*3.3,x=m=>30+(m-36)*(560/48);
+    c.fillStyle="#c4b5fd";for(let d=40;d<=100;d+=20)c.fillText(d+" dB",2,y(d));for(let m=36;m<=84;m+=12)c.fillText(ln(m),x(m),296);
+    Object.entries(MAPA).forEach(([m,v])=>{c.fillStyle="#38bdf8";c.fillRect(x(+m),y(v[1]),8,Math.max(3,y(v[0])-y(v[1])))});
+  };
+  let last=null,hold=0;
+  q("go").onclick=()=>startMic((_,buf)=>{
+    let s=0;for(const v of buf)s+=v*v;const f=detectPitch(buf,A().sampleRate);if(!(f>0)){hold=0;return}
+    const m=Math.round(f2m(f)),db=Math.round(sonoOff()+10*Math.log10(s/buf.length+1e-9));
+    hold=m===last?hold+1:0;last=m;q("now").textContent=ln(m)+" · "+db+" dB";
+    if(hold<8||m<36||m>84)return;
+    const v=MAPA[m]||(MAPA[m]=[db,db]);v[0]=Math.min(v[0],db);v[1]=Math.max(v[1],db);paint();
+  }).catch(()=>{});
+  q("stop").onclick=()=>{handler=null};q("clr").onclick=()=>{for(const k in MAPA)delete MAPA[k];paint()};
+  paint();
+}
 </script>
 </body>
 </html>
